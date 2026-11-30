@@ -513,6 +513,65 @@ describe('payments', () => {
 	});
 });
 
+describe('declines', () => {
+	const decline = {
+		firstName: 'Dee',
+		lastName: 'Clined',
+		email: 'dee@example.com',
+		source: 'luma',
+		status: 'declined',
+		ticketType: 'General',
+		answers: { 'Experience with Android': 'None' },
+		registeredAt: Timestamp.fromDate(new Date('2026-08-21T03:12:45Z')),
+		declinedSeenAt: serverTimestamp(),
+		importedAt: serverTimestamp(),
+		importedBy: 'priya@example.com',
+	};
+	const ref = (db: Firestore, ticket = 'gst-Dee') => doc(db, `events/syd/declines/${ticket}`);
+
+	test('organisers save the whole record, read it and remove it', async () => {
+		await assertSucceeds(setDoc(ref(priya()), decline));
+		await assertSucceeds(getDoc(ref(priya())));
+		await assertSucceeds(deleteDoc(ref(priya())));
+		for (const status of ['not-going', 'cancelled', 'refunded']) await assertSucceeds(setDoc(ref(priya(), `T-${status}`), { ...decline, status }));
+	});
+
+	test('a later import updates it, keeping when it was first seen', async () => {
+		await assertSucceeds(setDoc(ref(priya()), decline));
+		const { declinedSeenAt, ...later } = decline;
+		await assertSucceeds(updateDoc(ref(priya()), { ...later, status: 'refunded' }));
+		await assertFails(updateDoc(ref(priya()), { ...later, declinedSeenAt: serverTimestamp() }));
+		await assertFails(updateDoc(ref(priya()), { status: 'cancelled' }));
+	});
+
+	test('taking someone off the list saves their decline in the same write', async () => {
+		const db = priya();
+		const batch = writeBatch(db);
+		batch.set(ref(db, 'GOOGA001'), { ...decline, firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', source: 'bevy' });
+		batch.delete(doc(db, 'events/syd/attendees/GOOGA001'));
+		await assertSucceeds(batch.commit());
+	});
+
+	test('volunteers and other teams can’t see or change declines', async () => {
+		await assertSucceeds(setDoc(ref(priya()), decline));
+		await assertFails(getDoc(ref(tom())));
+		await assertFails(getDoc(ref(mel())));
+		await assertFails(setDoc(ref(tom(), 'T2'), { ...decline, importedBy: 'tom@example.com' }));
+		await assertFails(deleteDoc(ref(tom())));
+	});
+
+	test('declines hold an attendee’s record, a status and the import’s stamps, nothing else', async () => {
+		await assertFails(setDoc(ref(priya()), { ...decline, status: 'waitlist' }));
+		await assertFails(setDoc(ref(priya()), { ...decline, source: 'walk-in' }));
+		await assertFails(setDoc(ref(priya()), { ...decline, email: 'Dee@Example.com' }));
+		await assertFails(setDoc(ref(priya()), { ...decline, checkedInAt: null }));
+		await assertFails(setDoc(ref(priya()), { ...decline, importedBy: 'tom@example.com' }));
+		await assertFails(setDoc(ref(priya()), { ...decline, declinedSeenAt: Timestamp.now() }));
+		const { status, ...noStatus } = decline;
+		await assertFails(setDoc(ref(priya()), noStatus));
+	});
+});
+
 describe('prize draw', () => {
 	const win = (db: Firestore) => setDoc(doc(db, 'events/syd/draw/GOOGA001'), { result: 'won', drawnAt: serverTimestamp(), winnerNumber: 2 });
 
@@ -591,6 +650,13 @@ describe('organisers and teams', () => {
 		await assertFails(updateDoc(doc(tom(), 'admins/tom@example.com'), { name: 'Tom B', role: 'super-admin' }));
 		await assertFails(updateDoc(doc(tom(), 'admins/tom@example.com'), { name: 'Tom B', teamId: 'melbourne' }));
 		await assertFails(updateDoc(doc(tom(), 'admins/priya@example.com'), { name: 'Not Priya' }));
+	});
+
+	test('anyone chooses how their own imports start, and nobody else’s', async () => {
+		await assertSucceeds(updateDoc(doc(priya(), 'admins/priya@example.com'), { removeDeclinedOnImport: true }));
+		await assertFails(updateDoc(doc(priya(), 'admins/priya@example.com'), { removeDeclinedOnImport: 'yes' }));
+		await assertFails(updateDoc(doc(priya(), 'admins/priya@example.com'), { removeDeclinedOnImport: true, role: 'super-admin' }));
+		await assertFails(updateDoc(doc(priya(), 'admins/tom@example.com'), { removeDeclinedOnImport: true }));
 	});
 
 	test('super admins create and rename teams; nobody else does', async () => {

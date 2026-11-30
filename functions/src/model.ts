@@ -81,6 +81,28 @@ export interface PaymentDoc {
 	importedBy: string;
 }
 
+/**
+ * events/{eventId}/declines/{ticket}: someone an import found declined, not going, cancelled or
+ * refunded, with their whole record, for Analytics. Kept apart from the attendee list, so check-in,
+ * the counts and the prize draw never see them. Written by the dashboard's import, readable by
+ * organisers only. A ticket on the list too is someone who stayed on it: checked in, or not taken off.
+ */
+export interface DeclineDoc {
+	firstName: string;
+	lastName: string;
+	email: string;
+	source: 'bevy' | 'luma' | 'humanitix' | 'csv';
+	status: 'declined' | 'not-going' | 'cancelled' | 'refunded';
+	ticketType?: string;
+	answers?: Record<string, string>;
+	registeredAt?: Timestamp;
+	/** When an import first found them no longer coming: the platforms don't say when they declined. */
+	declinedSeenAt: Timestamp;
+	/** The latest import that saw them. */
+	importedAt: Timestamp;
+	importedBy: string;
+}
+
 /** teams/{teamId} */
 export interface TeamDoc {
 	name: string;
@@ -109,6 +131,8 @@ export interface AdminDoc {
 	/** Set when they sign in; "Invited" until then. */
 	name?: string | null;
 	lastSignInAt?: Timestamp;
+	/** Whether their imports start with "Take people no longer coming off the list" ticked (Profile). */
+	removeDeclinedOnImport?: boolean;
 }
 
 /** slugs/{slug}: claims an event link (firestore.rules). */

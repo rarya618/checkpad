@@ -67,7 +67,15 @@ export async function editOrganiser(db: Firestore, auth: Auth, authorization: st
 		if (moving) {
 			const target = db.doc(`admins/${changes.email}`);
 			if ((await tx.get(target)).exists) throw new ApiFailure('email-taken', 409);
-			tx.create(target, { role: changes.role, teamId: changes.teamId, name, invitedAt: FieldValue.serverTimestamp(), invitedBy: me });
+			tx.create(target, {
+				role: changes.role,
+				teamId: changes.teamId,
+				name,
+				invitedAt: FieldValue.serverTimestamp(),
+				invitedBy: me,
+				// Their own choices go with them
+				...(before.removeDeclinedOnImport !== undefined && { removeDeclinedOnImport: before.removeDeclinedOnImport }),
+			});
 			tx.delete(ref);
 		} else {
 			tx.update(ref, { role: changes.role, teamId: changes.teamId, ...(changes.name !== undefined && { name }) });

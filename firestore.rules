@@ -90,7 +90,7 @@ service cloud.firestore {
     }
 
     // admins/{email}: role, teamId, invitedAt, invitedBy, and name and lastSignInAt once they
-    // sign in. teamId is null for super admins, and for an organiser invited to start a new
+    // sign in, and removeDeclinedOnImport once they choose it on Profile. teamId is null for super admins, and for an organiser invited to start a new
     // team until they set it up when they first sign in, through the API (functions/src/teams.ts)
 
     function isAdminEntry(email, data) {
@@ -131,6 +131,12 @@ service cloud.firestore {
         && changes().hasOnly(['name'])
         && isText(request.resource.data.name, 200)
         && request.resource.data.name.trim() != '';
+
+      // How your imports start, from your Profile page
+      allow update: if isOrganiser()
+        && email == myEmail()
+        && changes().hasOnly(['removeDeclinedOnImport'])
+        && request.resource.data.removeDeclinedOnImport is bool;
 
       // Signing in records your name and when, which ends "Invited"
       allow update: if isOrganiser()
@@ -325,6 +331,39 @@ service cloud.firestore {
         // Organisers remove anyone; staff can undo a walk-in they added
         allow delete: if runsTeam(eventTeams(eventId))
           || (onTeam(eventTeams(eventId)) && resource.data.source == 'walk-in' && resource.data.checkedInBy == myEmail());
+      }
+
+      // events/{eventId}/declines/{ticket}: someone an import found declined, not going,
+      // cancelled or refunded, with their whole record, for Analytics. Apart from the attendee
+      // list, so check-in, the counts and the prize draw never see them. Organisers only, like
+      // the imports that write them: when an import first saw them stays, the latest import is stamped.
+
+      function isDecline(ticket, data) {
+        return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'status', 'declinedSeenAt', 'importedAt', 'importedBy'])
+          && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'status', 'ticketType', 'answers', 'registeredAt',
+            'declinedSeenAt', 'importedAt', 'importedBy'])
+          && ticket.size() <= 100
+          && isName(data.firstName)
+          && isText(data.lastName, 100)
+          && isEmail(data.email)
+          && data.source in ['bevy', 'luma', 'humanitix', 'csv']
+          && data.status in ['declined', 'not-going', 'cancelled', 'refunded']
+          && isText(data.get('ticketType', ''), 100)
+          && (!('answers' in data) || (data.answers is map && data.answers.size() <= 50))
+          && (!('registeredAt' in data) || data.registeredAt is timestamp)
+          && data.declinedSeenAt is timestamp
+          && data.importedAt == request.time
+          && data.importedBy == myEmail();
+      }
+
+      match /declines/{ticket} {
+        allow read, delete: if runsTeam(eventTeams(eventId));
+        allow create: if runsTeam(eventTeams(eventId))
+          && isDecline(ticket, request.resource.data)
+          && request.resource.data.declinedSeenAt == request.time;
+        allow update: if runsTeam(eventTeams(eventId))
+          && isDecline(ticket, request.resource.data)
+          && request.resource.data.declinedSeenAt == resource.data.declinedSeenAt;
       }
 
       // events/{eventId}/payments/{ticket}: what was paid for each imported ticket, its fees

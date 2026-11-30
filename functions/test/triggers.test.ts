@@ -71,13 +71,15 @@ describe('countAttendees', () => {
 });
 
 describe('cleanUpDeletedEvent', () => {
-	test('deletes the event’s attendees, payments, prize draw and links, and nothing else', async () => {
+	test('deletes the event’s attendees, declines, payments, prize draw and links, and nothing else', async () => {
 		await event.collection('attendees').doc('GOOGA001').set(person('a@example.com'));
+		await event.collection('declines').doc('GOOGA009').set({ ...person('d@example.com'), status: 'declined' });
 		await event.collection('draw').doc('GOOGA001').set({ result: 'won' });
 		await event.collection('payments').doc('GOOGA001').set({ source: 'humanitix', amounts: { paid: 5175 } });
 		await event.delete();
 		await eventually(async () => {
 			assert.equal((await event.collection('attendees').get()).size, 0);
+			assert.equal((await event.collection('declines').get()).size, 0);
 			assert.equal((await event.collection('draw').get()).size, 0);
 			assert.equal((await event.collection('payments').get()).size, 0);
 			assert.deepEqual((await db.collection('slugs').get()).docs.map((d) => d.id), ['someone-else']);
