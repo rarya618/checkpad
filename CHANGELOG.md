@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.7.2 (2026-11-30)
+
+- [organisers] People no longer coming who stay on the list are marked with their status, and the attendee total leaves them out unless they check in
+
 ## 1.7.1 (2026-11-30)
 
 - [organisers] Analytics shows who dropped out: people who registered, then declined, weren't going, cancelled or were refunded, and didn't come, on each event and compared across events
