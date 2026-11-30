@@ -9,6 +9,7 @@ import Select from '../components/Select';
 import {
 	byTicketType,
 	checkInMethods,
+	dropOuts,
 	formatDaysBefore,
 	eventResult,
 	eventsInRange,
@@ -34,6 +35,7 @@ import {
 	type EventResult,
 	type Person,
 } from '../lib/analytics';
+import { useDeclinesFor } from '../lib/declines';
 import { useEvents } from '../lib/events';
 import { useCanEditEvents, useMe } from '../lib/organisers';
 import { formatMoney, ticketSales, usePaymentsFor } from '../lib/payments';
@@ -65,6 +67,7 @@ const answerSeries: Series[] = [
 	{ name: 'Checked in', className: 'bg-dark-blue' },
 	{ name: 'Not checked in', className: HOLLOW },
 ];
+const dropOutSeries: Series[] = [{ name: 'Dropped out', className: 'bg-dark-blue' }];
 const LIST_LENGTH = 8;
 
 // Figma "Analytics" (across events) at 75% scale. Phones get the tiles two by two, and a
@@ -138,6 +141,17 @@ export default function AnalyticsPage() {
 	const allPayments = usePaymentsFor(included, canEdit);
 	const sales = useMemo(() => included.map((e) => ticketSales(allPayments[e.id] ?? [], rosters[e.id] ?? [])), [included, allPayments, rosters]);
 	const sold = sales.filter((s) => s !== null);
+
+	// Who dropped out, for organisers, at the events whose imports have recorded it
+	const allDeclines = useDeclinesFor(included, canEdit);
+	const drops = useMemo(
+		() => included.map((e) => (e.declinesRecordedAt && allDeclines?.[e.id] ? dropOuts(rosters[e.id] ?? [], allDeclines[e.id]) : null)),
+		[included, allDeclines, rosters],
+	);
+	const dropsRecorded = drops.filter((d) => d !== null);
+	// Pooled, like turnout: everyone who dropped out of everyone who registered, so big nights count by size
+	const droppedOut = dropsRecorded.reduce((n, d) => n + d.droppedOut, 0);
+	const droppable = dropsRecorded.reduce((n, d) => n + d.registered, 0);
 	const currency = sold.find((s) => s.currency)?.currency ?? null;
 	const earnedOf = (s: (typeof sales)[number]) => (s ? (s.totals[s.earnedKey] ?? 0) : 0);
 	const totalEarned = sold.reduce((n, s) => n + earnedOf(s), 0);
@@ -295,6 +309,43 @@ export default function AnalyticsPage() {
 								{(!loaded || ticketTypes.length > 1) && (
 									<ChartCard level={3} title="By ticket type" caption="Checked in of registered, across these events">
 										{!loaded ? <Loading /> : <TicketTypeRows types={ticketTypes} />}
+									</ChartCard>
+								)}
+								{canEdit && (
+									<ChartCard level={3} title="Dropped out by event" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
+										{!loaded || !allDeclines ? (
+											<Loading />
+										) : dropsRecorded.length ? (
+											<>
+												<p className="text-sm leading-normal text-med-blue">
+													<strong className="text-dark-blue">{percent(droppedOut, droppable)}%</strong> of the {droppable} who registered dropped out, across the{' '}
+													{dropsRecorded.length === 1 ? 'one event' : `${dropsRecorded.length} events`} that recorded it
+												</p>
+												<BarChart
+													label="Dropped out by event"
+													heading="Event"
+													series={dropOutSeries}
+													ticks={niceTicks(maxOf(dropsRecorded.map((d) => d.rate), 1))}
+													formatTick={(n) => `${n}%`}
+													bars={results.map((r, i) => {
+														const d = drops[i];
+														return {
+															label: axisLabel(r, i),
+															values: [d?.rate ?? 0],
+															cells: d ? undefined : ['–'],
+															title: r.event.name,
+															lines: d
+																? [`${d.droppedOut} of ${d.registered} registered dropped out · ${d.rate}%`, ...(d.cameAnyway ? [`${d.cameAnyway} came anyway`] : [])]
+																: ['Not recorded: import a Luma or Humanitix list again to add it'],
+														};
+													})}
+												/>
+											</>
+										) : (
+											<p className="text-sm text-med-blue">
+												Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import each event’s list again to add them.
+											</p>
+										)}
 									</ChartCard>
 								)}
 								{loaded &&
