@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byEmailDomain, dropOuts, topDomains } from './analytics';
+import { byEmailDomain, clubDomains, domainName, dropOuts, topDomains } from './analytics';
 
 const person = (ticket: string, checkedIn = false, walkIn = false) => ({ ticket, checkedInAt: checkedIn ? new Date() : null, walkIn });
 
@@ -48,5 +48,31 @@ describe('byEmailDomain', () => {
 		const list = ['a', 'b', 'c', 'd'].map((name, i) => ({ name, total: 4 - i, checkedIn: 1 }));
 		expect(topDomains(list, 3)).toEqual(list);
 		expect(topDomains(list, 2)).toEqual([list[0], list[1], { name: 'Other domains (2)', total: 3, checkedIn: 2 }]);
+	});
+});
+
+describe('clubDomains', () => {
+	it('names a domain without its country or generic ending', () => {
+		expect(['gmail.com', 'gmail.co.uk', 'gmail.com.au', 'unsw.edu.au', 'student.unsw.edu.au', 'google.de', 'localhost'].map(domainName)).toEqual([
+			'gmail',
+			'gmail',
+			'gmail',
+			'unsw',
+			'unsw',
+			'google',
+			'localhost',
+		]);
+	});
+
+	it('adds up domains with the same name, the largest variant first', () => {
+		const list = [
+			{ name: 'gmail.co.uk', total: 1, checkedIn: 1 },
+			{ name: 'outlook.com', total: 2, checkedIn: 0 },
+			{ name: 'gmail.com', total: 3, checkedIn: 1 },
+		];
+		expect(clubDomains(list)).toEqual([
+			{ name: 'gmail.com, gmail.co.uk', total: 4, checkedIn: 2 },
+			{ name: 'outlook.com', total: 2, checkedIn: 0 },
+		]);
 	});
 });

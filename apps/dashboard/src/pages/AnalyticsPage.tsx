@@ -30,6 +30,7 @@ import {
 	thinLabels,
 	topDomains,
 	byEmailDomain,
+	clubDomains,
 	turnoutBySignUp,
 	latestTeam,
 	turnoutVersus,
@@ -124,7 +125,7 @@ export default function AnalyticsPage() {
 	const signUps = useMemo(() => included.map((e) => registrations(e, rosters[e.id] ?? [])), [included, rosters]);
 	const anyDates = signUps.some((s) => s.medianDaysBefore !== null);
 	const signUpTurnout = useMemo(() => sumRows(included.map((e) => turnoutBySignUp(e, rosters[e.id] ?? []))).filter((g) => g.total), [included, rosters]);
-	const allDomains = useMemo(() => sumRows(included.map((e) => byEmailDomain(rosters[e.id] ?? []))), [included, rosters]);
+	const allDomains = useMemo(() => clubDomains(sumRows(included.map((e) => byEmailDomain(rosters[e.id] ?? [])))), [included, rosters]);
 	const domains = topDomains(allDomains);
 	const ticketTypes = useMemo(() => sumRows(included.map((e) => byTicketType(rosters[e.id] ?? []))).sort((a, b) => b.total - a.total), [included, rosters]);
 	// Questions asked at two or more of the events, their answers added up

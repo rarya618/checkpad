@@ -97,6 +97,47 @@ export function byEmailDomain(roster: Pick<RosterAttendee, 'email' | 'walkIn' | 
 	return [...domains.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
 }
 
+/** Second levels countries register under, as in co.uk, com.au, edu.au, ac.nz. */
+const COUNTRY_SECOND_LEVELS = new Set(['co', 'com', 'net', 'org', 'edu', 'ac', 'gov', 'govt', 'ne', 'or', 'go', 'gob', 'nic', 'id', 'sch', 'ltd', 'plc', 'asn', 'nom']);
+
+/**
+ * A domain's name without its ending: gmail for gmail.com, gmail.co.uk and gmail.com.au, unsw for
+ * unsw.edu.au and student.unsw.edu.au.
+ */
+export function domainName(domain: string) {
+	const labels = domain.toLowerCase().split('.').filter(Boolean);
+	if (labels.length < 2) return labels[0] ?? domain;
+	const tld = labels.pop()!;
+	if (tld.length === 2 && labels.length > 1 && COUNTRY_SECOND_LEVELS.has(labels[labels.length - 1])) labels.pop();
+	return labels[labels.length - 1];
+}
+
+/**
+ * Domains that differ only in their ending counted together, named after each one in it, largest
+ * first ("gmail.com, gmail.co.uk"). Run it after adding events up (sumRows), on whole domains.
+ */
+export function clubDomains(list: AnswerCount[]): AnswerCount[] {
+	const groups = new Map<string, { variants: AnswerCount[]; total: number; checkedIn: number }>();
+	for (const d of list) {
+		const key = domainName(d.name);
+		const g = groups.get(key) ?? { variants: [], total: 0, checkedIn: 0 };
+		g.variants.push(d);
+		g.total += d.total;
+		g.checkedIn += d.checkedIn;
+		groups.set(key, g);
+	}
+	return [...groups.values()]
+		.map((g) => ({
+			name: g.variants
+				.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+				.map((v) => v.name)
+				.join(', '),
+			total: g.total,
+			checkedIn: g.checkedIn,
+		}))
+		.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+
 /** The largest domains, the rest folded into "Other domains"; a lone leftover shows as itself. */
 export function topDomains(list: AnswerCount[], shown = SHOWN_DOMAINS): AnswerCount[] {
 	const sorted = [...list].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));

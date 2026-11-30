@@ -11,6 +11,7 @@ import {
 	arrivalTiming,
 	busiestBin,
 	byEmailDomain,
+	clubDomains,
 	byTicketType,
 	checkInMethods,
 	comparableEvents,
@@ -88,7 +89,7 @@ export default function EventAnalyticsPage() {
 	const registeredCount = roster.filter((a) => !a.walkIn).length;
 	const canEdit = useCanEditEvents();
 	const questions = useMemo(() => registrationQuestions(roster), [roster]);
-	const allDomains = useMemo(() => byEmailDomain(roster), [roster]);
+	const allDomains = useMemo(() => clubDomains(byEmailDomain(roster)), [roster]);
 	const domains = topDomains(allDomains);
 	const chartedQuestions = questions.filter((q) => q.answers.length);
 	const freeTextQuestions = questions.filter((q) => !q.answers.length);
