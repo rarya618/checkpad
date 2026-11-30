@@ -21,6 +21,7 @@ import {
 	niceTicks,
 	percent,
 	cameBack,
+	dropOuts,
 	laterEvents,
 	registeredNewVsReturning,
 	turnoutBySignUp,
@@ -34,6 +35,7 @@ import {
 	type Comparison,
 } from '../lib/analytics';
 import type { ImportPlan } from '../lib/attendeeImport';
+import { useDeclines } from '../lib/declines';
 import { useEvent, useEvents } from '../lib/events';
 import { useCanEditEvents } from '../lib/organisers';
 import { ticketSales, usePayments } from '../lib/payments';
@@ -90,6 +92,11 @@ export default function EventAnalyticsPage() {
 	// Ticket sales, for organisers, when the import saved what tickets cost
 	const payments = usePayments(event, canEdit);
 	const sales = useMemo(() => ticketSales(payments, roster), [payments, roster]);
+	// Who dropped out, for organisers: the rules show declines to nobody else
+	const declines = useDeclines(event, canEdit);
+	const dropped = useMemo(() => (declines ? dropOuts(roster, declines) : null), [roster, declines]);
+	// Imports before 1.7.0 didn't save them, and Bevy's files don't say, so none isn't nobody
+	const dropsRecorded = Boolean(event.declinesRecordedAt) || Boolean(declines?.length);
 
 	// First-timers need the earlier events of any of its teams, and the team average the owner team's
 	const events = useEvents();
@@ -230,6 +237,37 @@ export default function EventAnalyticsPage() {
 								</ChartCard>
 							)}
 						</div>
+						{canEdit && (registeredCount > 0 || dropsRecorded) && (
+							<ChartCard level={4} title="Dropped out" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
+								{!dropped ? (
+									<p className="text-xs text-med-blue">Loading…</p>
+								) : !dropsRecorded ? (
+									<div className="flex flex-col items-start gap-3">
+										<p className="text-xs text-med-blue">
+											Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import the attendee CSV again to add them.
+										</p>
+										<button type="button" onClick={() => setImporting({})} className={buttonClass('secondary')}>
+											Import attendees
+										</button>
+									</div>
+								) : (
+									<div className="flex flex-col gap-4 md:flex-row md:items-start">
+										<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
+											<Figure label="Dropped out" value={String(dropped.droppedOut)} />
+											<Figure label="Of registered" value={dropped.registered ? `${dropped.rate}%` : '–'} />
+											<Figure label="Came anyway" value={String(dropped.cameAnyway)} />
+										</dl>
+										<div className="flex min-w-0 flex-1 flex-col gap-3">
+											{dropped.droppedOut ? (
+												dropped.byStatus.map((s) => <CheckedInRow key={s.name} {...s} />)
+											) : (
+												<p className="text-xs text-med-blue">Nobody has dropped out, as of the last import.</p>
+											)}
+										</div>
+									</div>
+								)}
+							</ChartCard>
+						)}
 					</Section>
 
 					<Section level={3} title="Arrivals">
