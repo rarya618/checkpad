@@ -43,7 +43,37 @@ const store = liveStore<Decline[]>((eventId, emit, fail) =>
 	onSnapshot(collection(db, 'events', eventId, 'declines'), (snap) => emit(snap.docs.map(toDecline)), fail),
 );
 
-/** One event's declines, for organisers only; undefined while they load. */
-export function useDeclines(event: DashboardEvent) {
-	return store.use(event.id);
+// Several events' declines, keyed by their IDs joined with commas (as roster.ts does for lists)
+const manyStore = liveStore<Record<string, Decline[]>>((key, emit, fail) => {
+	const ids = key.split(',');
+	const all: Record<string, Decline[]> = {};
+	const stops = ids.map((id) =>
+		onSnapshot(
+			collection(db, 'events', id, 'declines'),
+			(snap) => {
+				all[id] = snap.docs.map(toDecline);
+				if (ids.every((i) => i in all)) emit({ ...all });
+			},
+			fail,
+		),
+	);
+	return () => stops.forEach((stop) => stop());
+});
+
+/** One event's declines, for organisers (the rules show them nobody else); undefined while they load or for anyone else. */
+export function useDeclines(event: DashboardEvent, organiser = true) {
+	return store.use(organiser ? event.id : null);
 }
+
+/** Declines of each event that records them, by event ID, for organisers; undefined while they load or for anyone else. */
+export function useDeclinesFor(events: DashboardEvent[], organiser: boolean) {
+	const key = events
+		.filter((e) => e.declinesRecordedAt)
+		.map((e) => e.id)
+		.sort()
+		.join(',');
+	const all = manyStore.use(organiser && key ? key : null);
+	return organiser && !key ? NONE : all;
+}
+
+const NONE: Record<string, Decline[]> = {};

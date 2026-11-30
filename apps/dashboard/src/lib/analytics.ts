@@ -1,6 +1,8 @@
 // Numbers for Figma "Event analytics" and "Analytics". They use only check-in times, walk-in
 // flags, imported ticket types and emails (docs/migration-plan.md, Analytics data).
 import { formatClockTime } from '@checkpad/shared/format';
+import type { DeclineStatus } from './attendeeImport';
+import type { Decline } from './declines';
 import type { DashboardEvent } from './events';
 import type { RosterAttendee } from './roster';
 
@@ -162,6 +164,52 @@ export interface EventResult {
 export function eventResult(event: DashboardEvent): EventResult {
 	const { registered, checkedIn, walkIns } = event.counts;
 	return { event, registered, checkedIn, walkIns, turnout: percent(checkedIn, registered) };
+}
+
+export const declineStatuses: { id: DeclineStatus; label: string }[] = [
+	{ id: 'declined', label: 'Declined' },
+	{ id: 'not-going', label: 'Not going' },
+	{ id: 'cancelled', label: 'Cancelled' },
+	{ id: 'refunded', label: 'Refunded' },
+];
+
+export interface DropOuts {
+	/** Registered, then declined, not going, cancelled or refunded on the platform, and didn't come. */
+	droppedOut: number;
+	/** Everyone who registered: the list's pre-registered, plus drop-outs taken off it. Walk-ins never registered. */
+	registered: number;
+	/** droppedOut of registered, as a whole percentage. */
+	rate: number;
+	/** Each status, as a share of the drop-outs; only those with anyone in them. */
+	byStatus: { name: string; checkedIn: number; total: number }[];
+	/** No longer coming on the platform, but checked in here anyway. */
+	cameAnyway: number;
+}
+
+/**
+ * Who dropped out of one event, from its declines and its list. A decline whose ticket is still on
+ * the list is someone the organiser left on it: they dropped out unless they checked in here.
+ */
+export function dropOuts(roster: Pick<RosterAttendee, 'ticket' | 'checkedInAt' | 'walkIn'>[], declines: Pick<Decline, 'ticket' | 'status'>[]): DropOuts {
+	const onList = new Map(roster.filter((a) => a.ticket).map((a) => [a.ticket!.toLowerCase(), a]));
+	const counts = new Map<DeclineStatus, number>();
+	let cameAnyway = 0;
+	let offList = 0;
+	for (const d of declines) {
+		const attendee = onList.get(d.ticket.toLowerCase());
+		if (!attendee) offList++;
+		if (attendee?.checkedInAt) cameAnyway++;
+		else counts.set(d.status, (counts.get(d.status) ?? 0) + 1);
+	}
+	const droppedOut = declines.length - cameAnyway;
+	const registered = roster.filter((a) => !a.walkIn).length + offList;
+	return {
+		droppedOut,
+		registered,
+		rate: percent(droppedOut, registered),
+		byStatus: declineStatuses.filter((s) => counts.get(s.id)).map((s) => ({ name: s.label, checkedIn: counts.get(s.id)!, total: droppedOut })),
+		cameAnyway,
+	};
 }
 
 /** Each email's first check-in: the start of the earliest event in `allEvents` they came to. */
