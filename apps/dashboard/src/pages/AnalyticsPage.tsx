@@ -28,6 +28,8 @@ import {
 	returningShare,
 	sumRows,
 	thinLabels,
+	topDomains,
+	byEmailDomain,
 	turnoutBySignUp,
 	latestTeam,
 	turnoutVersus,
@@ -122,6 +124,7 @@ export default function AnalyticsPage() {
 	const signUps = useMemo(() => included.map((e) => registrations(e, rosters[e.id] ?? [])), [included, rosters]);
 	const anyDates = signUps.some((s) => s.medianDaysBefore !== null);
 	const signUpTurnout = useMemo(() => sumRows(included.map((e) => turnoutBySignUp(e, rosters[e.id] ?? []))).filter((g) => g.total), [included, rosters]);
+	const domains = useMemo(() => topDomains(sumRows(included.map((e) => byEmailDomain(rosters[e.id] ?? [])))), [included, rosters]);
 	const ticketTypes = useMemo(() => sumRows(included.map((e) => byTicketType(rosters[e.id] ?? []))).sort((a, b) => b.total - a.total), [included, rosters]);
 	// Questions asked at two or more of the events, their answers added up
 	const repeatedQuestions = useMemo(() => {
@@ -388,6 +391,11 @@ export default function AnalyticsPage() {
 										{loaded ? <NoShows list={noShowList} /> : <Loading />}
 									</ChartCard>
 								</div>
+								{(!loaded || domains.length > 1) && (
+									<ChartCard level={3} title="Email domains" caption="Checked in of registered, by the domain of their email, across these events">
+										{loaded ? domains.map((d) => <CheckedInRow key={d.name} {...d} />) : <Loading />}
+									</ChartCard>
+								)}
 							</Section>
 							<Section level={2} title="Check-in">
 								<ChartCard level={3} title="How people checked in" caption="On the attendee page or by an organiser" legend={methodSeries}>

@@ -10,6 +10,7 @@ import {
 	arrivalBins,
 	arrivalTiming,
 	busiestBin,
+	byEmailDomain,
 	byTicketType,
 	checkInMethods,
 	comparableEvents,
@@ -29,6 +30,7 @@ import {
 	registrations,
 	teamAverage,
 	thinLabels,
+	topDomains,
 	turnoutVersus,
 	versusAverage,
 	walkInsVersus,
@@ -86,6 +88,7 @@ export default function EventAnalyticsPage() {
 	const registeredCount = roster.filter((a) => !a.walkIn).length;
 	const canEdit = useCanEditEvents();
 	const questions = useMemo(() => registrationQuestions(roster), [roster]);
+	const domains = useMemo(() => topDomains(byEmailDomain(roster)), [roster]);
 	const chartedQuestions = questions.filter((q) => q.answers.length);
 	const freeTextQuestions = questions.filter((q) => !q.answers.length);
 	const [importing, setImporting] = useState<{ done?: ImportPlan } | null>(null);
@@ -396,6 +399,12 @@ export default function EventAnalyticsPage() {
 								)}
 							</ChartCard>
 						</div>
+						{/* One domain (everyone on gmail.com) has nothing to break down */}
+						{domains.length > 1 && (
+							<ChartCard level={4} title="Email domains" caption={started ? 'Checked in of registered, by the domain of their email' : 'Registered, by the domain of their email'}>
+								{domains.map((d) => (started ? <CheckedInRow key={d.name} {...d} /> : <DomainCount key={d.name} {...d} />))}
+							</ChartCard>
+						)}
 						{/* The organiser's registration questions, from imports; nothing shows without them */}
 						{chartedQuestions.map((q) => (
 							<ChartCard key={q.question} level={4} title={q.question} caption={`${q.answered} answered`} legend={registrationSeries}>
@@ -487,6 +496,18 @@ function Summary({
 		);
 	}
 	return <p className="max-w-prose text-lg leading-normal text-pretty">{text}</p>;
+}
+
+/** Before the event, a domain's registrations alone: a check-in bar of zero would read as a result. */
+function DomainCount({ name, total }: { name: string; total: number }) {
+	return (
+		<div className="flex items-start gap-1.5 leading-normal">
+			<p className="min-w-0 flex-1 truncate text-sm font-bold" title={name}>
+				{name}
+			</p>
+			<p className="shrink-0 text-xs text-med-blue tabular-nums">{total} registered</p>
+		</div>
+	);
 }
 
 function Figure({ label, value }: { label: string; value: string }) {
