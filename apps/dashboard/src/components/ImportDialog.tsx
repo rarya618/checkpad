@@ -500,7 +500,7 @@ function leavingNote(plan: ImportPlan, platform: string | null) {
 	const n = plan.leaving.length;
 	const stay = plan.declinedCheckedIn.length;
 	const parts = [
-		`${n === 1 ? 'One person' : `${n} people`} on the list ${n === 1 ? 'has' : 'have'} declined, cancelled or been refunded ${platform ? `on ${platform}` : 'since'}. Their details are still saved for Analytics.`,
+		`${n === 1 ? 'One person' : `${n} people`} on the list ${n === 1 ? 'has' : 'have'} declined, cancelled or been refunded ${platform ? `on ${platform}` : 'since'}. Their details are still saved for Analytics. Left on the list, they aren’t counted in its total unless they check in.`,
 		stay > 0 && `${stay === 1 ? 'One more is' : `${stay} more are`} checked in here, so ${stay === 1 ? 'stays' : 'stay'} on the list.`,
 	];
 	return parts.filter(Boolean).join(' ');

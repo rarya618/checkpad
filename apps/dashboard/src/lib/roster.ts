@@ -18,7 +18,7 @@ import {
 	type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { myEmail } from './auth';
-import type { ImportPlan } from './attendeeImport';
+import type { DeclineStatus, ImportPlan } from './attendeeImport';
 import { useEvent, type DashboardEvent } from './events';
 import { db } from './firebase';
 import { liveStore } from './live';
@@ -41,6 +41,8 @@ export interface RosterAttendee extends Attendee {
 	checkedInBy?: string;
 	/** Checked in on the registration platform, and brought in by an import: nobody knows how. */
 	checkInImported?: boolean;
+	/** Declined, not going, cancelled or refunded on the platform, but still on the list: not counted unless they check in. */
+	noLongerComing?: DeclineStatus;
 }
 
 const EMPTY: RosterAttendee[] = [];
@@ -63,6 +65,7 @@ function toAttendee(snap: QueryDocumentSnapshot): RosterAttendee {
 		...(data.source === 'walk-in' && data.checkedInBy && { addedBy: data.checkedInBy }),
 		...(data.checkedInAt && data.checkedInBy && { checkedInBy: data.checkedInBy }),
 		...(data.checkedInAt && data.checkInImported && { checkInImported: true }),
+		...(data.noLongerComing && { noLongerComing: data.noLongerComing }),
 	};
 }
 
@@ -157,7 +160,7 @@ export function removeAttendee(event: DashboardEvent, attendeeId: string) {
 export async function importAttendees(
 	event: DashboardEvent,
 	roster: RosterAttendee[],
-	plan: Pick<ImportPlan, 'source' | 'allQuestions' | 'added' | 'updated' | 'payments' | 'strippedAnswers' | 'declines' | 'undeclined'>,
+	plan: Pick<ImportPlan, 'source' | 'allQuestions' | 'added' | 'updated' | 'payments' | 'strippedAnswers' | 'declines' | 'undeclined' | 'leaving' | 'declinedCheckedIn'>,
 	checkIns: ImportPlan['checkIns'] = [],
 	leaving: ImportPlan['leaving'] = [],
 ) {
@@ -168,6 +171,11 @@ export async function importAttendees(
 		return at ? { checkedInAt: Timestamp.fromDate(at), checkInImported: true } : { checkedInAt: null };
 	};
 	const added = new Set(plan.added.map((row) => row.ticket.toLowerCase()));
+	// People no longer coming who stay on the list are marked, so the counts leave them out
+	const status = new Map(plan.declines.map((d) => [d.ticket.toLowerCase(), d.status]));
+	const going = new Set(leaving.map((t) => t.toLowerCase()));
+	const staying = [...plan.leaving, ...plan.declinedCheckedIn].filter((t) => !going.has(t.toLowerCase()) && status.has(t.toLowerCase()));
+	const comingAgain = new Set(plan.undeclined.map((t) => t.toLowerCase()));
 	const writes = [
 		...plan.added.map((row) => ({
 			ref: doc(attendees(event.id), row.ticket),
@@ -194,7 +202,13 @@ export async function importAttendees(
 				// A file with questions replaces the answers; one without leaves them be
 				...(plan.allQuestions.length && { answers: Object.keys(row.answers).length ? row.answers : deleteField() }),
 				...(row.registeredAt && { registeredAt: Timestamp.fromDate(row.registeredAt) }),
+				...(comingAgain.has(row.ticket.toLowerCase()) && { noLongerComing: deleteField() }),
 			},
+			create: false,
+		})),
+		...staying.map((ticket) => ({
+			ref: doc(attendees(event.id), ids.get(ticket.toLowerCase()) ?? ticket),
+			data: { noLongerComing: status.get(ticket.toLowerCase())! },
 			create: false,
 		})),
 		// Questions left out lose their answers from people this file doesn't have, too
@@ -260,11 +274,17 @@ export interface RosterStats {
 export function rosterStats(roster: RosterAttendee[]): RosterStats {
 	let preRegistered = 0;
 	let walkIns = 0;
+	let notComing = 0;
 	for (const a of roster) {
-		if (!a.checkedInAt) continue;
+		if (!a.checkedInAt) {
+			// Still on the list but no longer coming: not expected, so not counted (as countChange does)
+			if (a.noLongerComing) notComing++;
+			continue;
+		}
 		if (a.walkIn) walkIns++;
 		else preRegistered++;
 	}
 	const checkedIn = preRegistered + walkIns;
-	return { total: roster.length, checkedIn, preRegistered, walkIns, notArrived: roster.length - checkedIn };
+	const total = roster.length - notComing;
+	return { total, checkedIn, preRegistered, walkIns, notArrived: total - checkedIn };
 }

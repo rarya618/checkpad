@@ -5,6 +5,7 @@ import more from '../assets/more.svg';
 import trash from '../assets/trash.svg';
 import undo from '../assets/undo.svg';
 import { myEmail } from '../lib/auth';
+import { declineStatuses } from '../lib/analytics';
 import { checkIn, undoCheckIn } from '../lib/checkIn';
 import type { DashboardEvent } from '../lib/events';
 import { useCanEditEvents } from '../lib/organisers';
@@ -126,15 +127,23 @@ function AttendeeRow({ event, attendee, removable, showTicket }: { event: Dashbo
 						</button>
 					</div>
 				) : (
-					<button
-						ref={actionRef}
-						type="button"
-						aria-label={`Check in ${name}`}
-						onClick={() => toggle(true)}
-						className={`${buttonClass('primary', 'sm')} whitespace-nowrap`}
-					>
-						Check in
-					</button>
+					<div className="flex items-center justify-end gap-3">
+						{/* Left on the list by the import: they can still check in, and count if they do */}
+						{attendee.noLongerComing && (
+							<span className="text-xs whitespace-nowrap text-med-blue" title="Not counted in the total unless they check in">
+								{declineStatuses.find((s) => s.id === attendee.noLongerComing)?.label}
+							</span>
+						)}
+						<button
+							ref={actionRef}
+							type="button"
+							aria-label={`Check in ${name}`}
+							onClick={() => toggle(true)}
+							className={`${buttonClass('primary', 'sm')} whitespace-nowrap`}
+						>
+							Check in
+						</button>
+					</div>
 				)}
 			</td>
 			{/* Not in Figma: the toast's Undo is the only other way to take a walk-in off the list */}
