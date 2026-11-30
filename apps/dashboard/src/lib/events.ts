@@ -24,6 +24,7 @@ import { liveStore } from './live';
 import { useMe, type Organiser } from './organisers';
 import type { RosterStats } from './roster';
 import { allTeams, WALK_IN_PREFIX } from './teams';
+import { scheduledMoments } from './checkInSchedule';
 
 export interface DashboardEvent extends CheckpadEvent {
 	/** The Firestore document ID; pages use the slug. */
@@ -44,6 +45,13 @@ export interface DashboardEvent extends CheckpadEvent {
 	/** Who last opened or closed self check-in, and when (ISO). */
 	selfCheckInChangedBy: string | null;
 	selfCheckInChangedAt: string | null;
+	/** Minutes before the start that self check-in opens by itself, and after the end that it
+	 *  closes; null to leave it to the organisers. */
+	autoOpen: number | null;
+	autoClose: number | null;
+	/** When the schedule will next open or close it (ISO); null once it has, or with none. */
+	autoOpenAt: string | null;
+	autoCloseAt: string | null;
 	/** Moved from the old check-in app, which didn't record who checked people in. */
 	migrated: boolean;
 	/** Registration questions its imports have seen → whether their answers are kept, so later imports follow the choice. */
@@ -55,7 +63,7 @@ export interface DashboardEvent extends CheckpadEvent {
 /** What New event and Event settings edit. */
 export type EventInput = Pick<
 	DashboardEvent,
-	'slug' | 'name' | 'description' | 'startsAt' | 'endsAt' | 'timeZone' | 'teamIds' | 'ownerTeamId' | 'walkInTicketTitle' | 'walkInVenue' | 'ticketUrl' | 'selfWalkIns' | 'selfCheckInOpen'
+	'slug' | 'name' | 'description' | 'startsAt' | 'endsAt' | 'timeZone' | 'teamIds' | 'ownerTeamId' | 'walkInTicketTitle' | 'walkInVenue' | 'ticketUrl' | 'selfWalkIns' | 'selfCheckInOpen' | 'autoOpen' | 'autoClose'
 >;
 
 const iso = (value: Timestamp | null | undefined) => value?.toDate().toISOString() ?? null;
@@ -84,6 +92,10 @@ function toEvent(snap: DocumentSnapshot): DashboardEvent {
 		counts: data.counts ?? { registered: 0, checkedIn: 0, walkIns: 0 },
 		selfCheckInChangedBy: data.statusChangedBy ?? null,
 		selfCheckInChangedAt: iso(data.statusChangedAt),
+		autoOpen: data.autoOpen ?? null,
+		autoClose: data.autoClose ?? null,
+		autoOpenAt: iso(data.autoOpenAt),
+		autoCloseAt: iso(data.autoCloseAt),
 		migrated: Boolean(data.legacyId),
 		importedQuestions: data.importedQuestions ?? {},
 		declinesRecordedAt: iso(data.declinesRecordedAt),
@@ -157,6 +169,7 @@ export function isSlugTaken(slug: string, except?: string) {
 }
 
 function eventFields(input: EventInput) {
+	const { opensAt, closesAt } = scheduledMoments(input);
 	return {
 		slug: input.slug,
 		name: input.name,
@@ -171,6 +184,10 @@ function eventFields(input: EventInput) {
 		ticketUrl: input.ticketUrl,
 		selfWalkIns: input.selfWalkIns,
 		status: input.selfCheckInOpen ? 'open' : 'closed',
+		autoOpen: input.autoOpen,
+		autoClose: input.autoClose,
+		autoOpenAt: opensAt && Timestamp.fromDate(opensAt),
+		autoCloseAt: closesAt && Timestamp.fromDate(closesAt),
 	};
 }
 
@@ -210,10 +227,15 @@ export function updateEvent(event: DashboardEvent, input: EventInput, by: string
 	return batch.commit();
 }
 
-/** Opens or closes self check-in from the Events page, recording `by` and when, as Event settings does. */
+/**
+ * Opens or closes self check-in from the Events page, recording `by` and when, as Event settings
+ * does. Opening it by hand is the scheduled opening come early, so the schedule won't open it
+ * again after someone closes it; a scheduled close still happens.
+ */
 export function setSelfCheckIn(event: DashboardEvent, open: boolean, by: string) {
 	return updateDoc(doc(db, 'events', event.id), {
 		status: open ? 'open' : 'closed',
+		...(open && { autoOpenAt: null }),
 		statusChangedBy: by,
 		statusChangedAt: serverTimestamp(),
 	});

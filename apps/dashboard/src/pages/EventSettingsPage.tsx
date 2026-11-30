@@ -1,10 +1,11 @@
 import { buttonClass } from '@checkpad/shared/button';
+import { SCHEDULED_BY } from '@checkpad/shared/events';
 import { formatClockTime } from '@checkpad/shared/format';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useBlocker, useNavigate, useParams } from 'react-router';
 import Dialog from '../components/Dialog';
-import { DateTimeFields, TeamFields, TicketUrlField, VenueField } from '../components/EventFields';
+import { CheckInScheduleFields, DateTimeFields, TeamFields, TicketUrlField, VenueField } from '../components/EventFields';
 import EventOverview from '../components/EventOverview';
 import { LinkField, TextAreaField, TextField } from '../components/Field';
 import FormCard from '../components/FormCard';
@@ -176,6 +177,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 								checked={form.selfCheckInOpen}
 								onChange={(on) => update('selfCheckInOpen', on)}
 							/>
+							<CheckInScheduleFields form={form} update={update} />
 						</FormCard>
 						<FormCard level={3} enter={1} title="Teams" description="Members of its teams see and run this event. Super admins see every event.">
 							<TeamFields form={form} onChange={(teams) => setForm((f) => ({ ...f, ...teams }))} teams={teams} me={me} event={event} />
@@ -255,5 +257,6 @@ function selfCheckInNote(event: DashboardEvent, draftOpen: boolean) {
 	// Open with no record of who opened it (seeded or migrated events): don't claim it never opened
 	if (!event.selfCheckInChangedBy || !event.selfCheckInChangedAt) return event.selfCheckInOpen ? 'Open now' : 'Not opened yet';
 	const time = formatClockTime(new Date(event.selfCheckInChangedAt), event.timeZone);
+	if (event.selfCheckInChangedBy === SCHEDULED_BY) return `${event.selfCheckInOpen ? 'Opened' : 'Closed'} automatically at ${time}`;
 	return `${event.selfCheckInOpen ? 'Opened' : 'Closed'} by ${event.selfCheckInChangedBy} at ${time}`;
 }

@@ -1,7 +1,8 @@
 import { countries } from '@checkpad/shared/countries';
+import { AUTO_CLOSE_MINUTES, AUTO_OPEN_MINUTES } from '@checkpad/shared/events';
 import { formatClockTime } from '@checkpad/shared/format';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { endsNextDay, formTimesError, isMultiDay, nextDay, shiftedEndDate, ticketUrlError, timeZoneLabel, withOwner, type EventForm } from '../lib/eventForm';
+import { endsNextDay, formTimes, formTimesError, isFullDate, isMultiDay, nextDay, shiftedEndDate, ticketUrlError, timeZoneLabel, withOwner, type EventForm } from '../lib/eventForm';
 import { ownsEvent, type DashboardEvent, type PastVenue } from '../lib/events';
 import type { Organiser } from '../lib/organisers';
 import { teamName, type Team } from '../lib/teams';
@@ -260,6 +261,71 @@ export function DateTimeFields({ form, update }: { form: EventForm; update: Upda
  * event there; typing narrows it, the matching part in bold. Arrow keys move through it, Enter
  * picks one (without submitting the form) and Escape closes it. Anything else typed is kept as is.
  */
+/** "30 minutes", "1 hour", "2 hours". */
+function duration(minutes: number) {
+	if (minutes % 60) return `${minutes} minutes`;
+	return minutes === 60 ? '1 hour' : `${minutes / 60} hours`;
+}
+
+/** The form's start and end, or null while they're part-typed. */
+function typedTimes(form: EventForm) {
+	if (!isFullDate(form.date) || !isFullDate(form.endDate || form.date) || !form.start || !form.end || !form.timeZone || formTimesError(form)) return null;
+	try {
+		const { startsAt, endsAt } = formTimes(form);
+		return { start: new Date(startsAt), end: new Date(endsAt) };
+	} catch {
+		return null;
+	}
+}
+
+// Self check-in on a schedule: a set time before the start and after the end, so it follows the
+// event if the event moves. Each option shows the time it comes to; the hint says what will happen.
+export function CheckInScheduleFields({ form, update, now = new Date() }: { form: EventForm; update: Update; now?: Date }) {
+	const times = typedTimes(form);
+	const minute = 60 * 1000;
+	const at = (from: Date | undefined, minutes: number) => (from ? formatClockTime(new Date(from.getTime() + minutes * minute), form.timeZone) : undefined);
+	const opensAt = times && form.autoOpen !== '' ? new Date(times.start.getTime() - Number(form.autoOpen) * minute) : null;
+	const closesAt = times && form.autoClose !== '' ? new Date(times.end.getTime() + Number(form.autoClose) * minute) : null;
+	const openHint =
+		form.autoOpen === ''
+			? 'Open it with the switch'
+			: !opensAt
+				? 'Opens by itself before the start'
+				: form.selfCheckInOpen
+					? 'It’s open already'
+					: opensAt <= now
+						? 'That time has passed: open it with the switch'
+						: `Opens by itself at ${formatClockTime(opensAt, form.timeZone)}`;
+	const closeHint =
+		form.autoClose === ''
+			? 'Close it with the switch'
+			: !closesAt
+				? 'Closes by itself after the end'
+				: closesAt <= now
+					? 'That time has passed: close it with the switch'
+					: `Closes by itself at ${formatClockTime(closesAt, form.timeZone)}`;
+	return (
+		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<SelectField label="Open self check-in" value={form.autoOpen} onChange={(e) => update('autoOpen', e.target.value)} hint={openHint}>
+				<option value="">By hand</option>
+				{AUTO_OPEN_MINUTES.map((m) => (
+					<option key={m} value={String(m)} data-detail={at(times?.start, -m)}>
+						{m === 0 ? 'At the start' : `${duration(m)} before`}
+					</option>
+				))}
+			</SelectField>
+			<SelectField label="Close self check-in" value={form.autoClose} onChange={(e) => update('autoClose', e.target.value)} hint={closeHint}>
+				<option value="">By hand</option>
+				{AUTO_CLOSE_MINUTES.map((m) => (
+					<option key={m} value={String(m)} data-detail={at(times?.end, m)}>
+						{m === 0 ? 'At the end' : `${duration(m)} after`}
+					</option>
+				))}
+			</SelectField>
+		</div>
+	);
+}
+
 export function VenueField({ label, value, onChange, venues, placeholder }: { label: string; value: string; onChange: (venue: string) => void; venues: PastVenue[]; placeholder?: string }) {
 	const listId = useId();
 	const [open, setOpen] = useState(false);

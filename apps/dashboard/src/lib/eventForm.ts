@@ -24,6 +24,10 @@ export interface EventForm {
 	walkInVenue: string;
 	selfWalkIns: boolean;
 	selfCheckInOpen: boolean;
+	/** Minutes before the start that self check-in opens by itself, and after the end that it
+	 *  closes, as the selects hold them: "30", or '' for never. */
+	autoOpen: string;
+	autoClose: string;
 }
 
 const timeZones = countries.flatMap((c) => c.timeZones);
@@ -114,6 +118,8 @@ export function eventToForm(event: DashboardEvent): EventForm {
 		walkInVenue: event.walkInVenue,
 		selfWalkIns: event.selfWalkIns,
 		selfCheckInOpen: event.selfCheckInOpen,
+		autoOpen: event.autoOpen === null ? '' : String(event.autoOpen),
+		autoClose: event.autoClose === null ? '' : String(event.autoClose),
 	};
 }
 
@@ -137,6 +143,8 @@ export function formToInput(form: EventForm, slug: string): EventInput {
 		ticketUrl: cleanTicketUrl(form.ticketUrl) ?? '',
 		selfWalkIns: form.selfWalkIns,
 		selfCheckInOpen: form.selfCheckInOpen,
+		autoOpen: form.autoOpen === '' ? null : Number(form.autoOpen),
+		autoClose: form.autoClose === '' ? null : Number(form.autoClose),
 	};
 }
 
@@ -241,6 +249,8 @@ const labels: Record<keyof EventForm, string> = {
 	walkInVenue: 'walk-in venue',
 	selfWalkIns: 'walk-in switch',
 	selfCheckInOpen: 'self check-in switch',
+	autoOpen: 'check-in schedule',
+	autoClose: 'check-in schedule',
 };
 
 /** Names of the settings that differ, e.g. ["event name", "time zone"]. */

@@ -3,7 +3,7 @@ import { teamTimeZone } from '@checkpad/shared/countries';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { today } from '../components/DatePicker';
-import { DateTimeFields, TeamFields, TicketUrlField, VenueField } from '../components/EventFields';
+import { CheckInScheduleFields, DateTimeFields, TeamFields, TicketUrlField, VenueField } from '../components/EventFields';
 import { LinkField, TextAreaField, TextField } from '../components/Field';
 import FormCard from '../components/FormCard';
 import { Spinner } from '@checkpad/shared/spinner';
@@ -33,6 +33,8 @@ const blank: EventForm = {
 	walkInVenue: '',
 	selfWalkIns: true,
 	selfCheckInOpen: false,
+	autoOpen: '',
+	autoClose: '',
 };
 
 // Figma "New event". Placeholders show the example values from the design.
@@ -164,6 +166,7 @@ export default function NewEventPage() {
 					</FormCard>
 					<FormCard title="When" enter={1}>
 						<DateTimeFields form={form} update={update} />
+						<CheckInScheduleFields form={form} update={update} />
 					</FormCard>
 				</div>
 				<div className="flex flex-col gap-5">
