@@ -252,7 +252,8 @@ function EventSettingsPage({ slug }: { slug: string }) {
 /** "Opened by Russal Arya at 16:45", or what saving will do if the switch has moved. */
 function selfCheckInNote(event: DashboardEvent, draftOpen: boolean) {
 	if (draftOpen !== event.selfCheckInOpen) return draftOpen ? 'Opens when you save' : 'Closes when you save';
-	if (!event.selfCheckInChangedBy || !event.selfCheckInChangedAt) return 'Not opened yet';
+	// Open with no record of who opened it (seeded or migrated events): don't claim it never opened
+	if (!event.selfCheckInChangedBy || !event.selfCheckInChangedAt) return event.selfCheckInOpen ? 'Open now' : 'Not opened yet';
 	const time = formatClockTime(new Date(event.selfCheckInChangedAt), event.timeZone);
 	return `${event.selfCheckInOpen ? 'Opened' : 'Closed'} by ${event.selfCheckInChangedBy} at ${time}`;
 }
