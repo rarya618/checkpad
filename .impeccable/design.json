@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-19T19:25:02.619Z",
+  "generatedAt": "2026-11-30T04:30:30.000Z",
   "title": "Design System: Checkpad",
   "extensions": {
     "colorMeta": {
@@ -203,6 +203,10 @@
       "status": {
         "displayName": "Status",
         "purpose": "The status indicator's label: bold, tightly tracked, navy (60% when closed)."
+      },
+      "google-button": {
+        "displayName": "Google Button",
+        "purpose": "Only the dashboard's \"Sign in with Google\" label: Google Sans Medium at 14/20, because Google's branding rules ask for it; only that label's letters are loaded."
       }
     },
     "shadows": [
@@ -345,8 +349,38 @@
       },
       {
         "name": "changelog-filter",
-        "value": "thumb slides 220ms cubic-bezier(0.16, 1, 0.3, 1); leaving items fade out 200ms before hiding, returning ones fade in; 120ms fades and no slide with reduced motion",
-        "purpose": "The changelog's segmented filter."
+        "value": "navy stretch of the line slides 220ms cubic-bezier(0.16, 1, 0.3, 1); leaving items fade out 200ms before hiding, returning ones fade in; jumps with 120ms fades under reduced motion",
+        "purpose": "The changelog's rail filter."
+      },
+      {
+        "name": "signin-screen-change",
+        "value": "old screen fades out over 180ms; heading and explanation rise 12px over 360ms cubic-bezier(0.16, 1, 0.3, 1), the action 50ms later",
+        "purpose": "Moving between the dashboard's sign-in screens, as a view transition; under reduced motion the screens just appear."
+      },
+      {
+        "name": "field-note-in",
+        "value": "4px drop, 180ms fade",
+        "purpose": "A message appearing under a sign-in field (a mistake, a refused code, Google's error); fade only under reduced motion."
+      },
+      {
+        "name": "code-refused-shake",
+        "value": "three swings of 6px, 5px, 3px over 320ms, replayed on every wrong try",
+        "purpose": "A refused sign-in code; dropped under reduced motion."
+      },
+      {
+        "name": "signed-in-tick",
+        "value": "field edge turns navy, spinner gives way to a self-drawing tick beside Signed in, dashboard fades in after ~750ms (400ms under reduced motion, tick appears whole)",
+        "purpose": "An accepted sign-in code: the sign-in screens' one authored moment."
+      },
+      {
+        "name": "docs-page-change",
+        "value": "90ms out, 160ms in; sidebar fill slides 220ms cubic-bezier(0.16, 1, 0.3, 1); a followed title travels to the new heading over 320ms",
+        "purpose": "Cross-document view transition between docs pages; header and sidebar stay put. Docs pages just change under reduced motion."
+      },
+      {
+        "name": "docs-menu",
+        "value": "unrolls 320ms cubic-bezier(0.16, 1, 0.3, 1), rolls up 200ms",
+        "purpose": "The phone \"All docs pages\" menu; opens at once under reduced motion."
       }
     ],
     "breakpoints": [
@@ -484,12 +518,12 @@
       "css": ".ds-eh { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; color: var(--color-dark-blue, #112d4e); max-width: 720px; padding-bottom: 16px; border-bottom: 1px solid rgb(17 45 78 / 0.12); } .ds-eh-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .ds-eh h1 { margin: 0; font-size: 1.875rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.025em; } .ds-eh-btns { display: flex; gap: 8px; } .ds-eh-btn { font: inherit; font-weight: 800; letter-spacing: -0.025em; color: var(--color-dark-blue, #112d4e); background: var(--color-light-blue, #dbe2ef); border: 0; border-radius: 8px; padding: 6px 24px; cursor: pointer; transition: background 150ms; } .ds-eh-btn:hover { background: #bbcbe3; } .ds-eh-btn:focus-visible { outline: 2px solid var(--color-med-blue, #3f72af); outline-offset: 2px; } .ds-eh-meta { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.5; color: var(--color-med-blue, #3f72af); } .ds-eh-meta b { display: inline-flex; align-items: center; gap: 6px; color: var(--color-dark-blue, #112d4e); font-weight: 700; letter-spacing: -0.025em; } .ds-eh-meta i { width: 6px; height: 6px; border-radius: 9999px; background: var(--color-dark-blue, #112d4e); } .ds-eh-meta a { color: inherit; text-underline-offset: 2px; } .ds-eh-meta a:hover { color: var(--color-dark-blue, #112d4e); }"
     },
     {
-      "name": "Segmented Filter",
+      "name": "Rail Filter",
       "kind": "chip",
       "refersTo": "",
-      "description": "The changelog's audience filter: a light-blue track whose white thumb slides to the chosen option; the choice lives in the URL.",
-      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Show changes for\"><button aria-pressed=\"true\">All changes</button><button aria-pressed=\"false\">For organisers</button><button aria-pressed=\"false\">For attendees</button></div>",
-      "css": ".ds-seg { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; display: inline-flex; gap: 0; padding: 4px; border-radius: 8px; background: var(--color-light-blue, #dbe2ef); } .ds-seg button { font: inherit; font-size: 1rem; line-height: 1.5; font-weight: 600; letter-spacing: -0.025em; color: rgb(17 45 78 / 0.7); background: transparent; border: 0; border-radius: 6px; padding: 6px 16px; cursor: pointer; transition: color 150ms, background 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-seg button:hover { color: var(--color-dark-blue, #112d4e); } .ds-seg button[aria-pressed=\"true\"] { color: var(--color-dark-blue, #112d4e); background: #fff; box-shadow: 0 4.5px 12px rgb(17 45 78 / 0.14); } .ds-seg button:focus-visible { outline: 2px solid var(--color-med-blue, #3f72af); outline-offset: 2px; }"
+      "description": "The changelog's audience filter: the timeline's 2px light-blue line turned on its side under three semibold labels; a navy stretch of the line, as wide as the chosen label, slides to it. The choice lives in the URL.",
+      "html": "<div class=\"ds-rail\" role=\"group\" aria-label=\"Show changes for\"><span class=\"ds-rail-line\" aria-hidden=\"true\"></span><button aria-pressed=\"true\"><span>Everyone</span></button><button aria-pressed=\"false\"><span>Organisers</span></button><button aria-pressed=\"false\"><span>Attendees</span></button></div>",
+      "css": ".ds-rail { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; position: relative; display: inline-flex; gap: 32px; } .ds-rail-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--color-light-blue, #dbe2ef); } .ds-rail button { position: relative; font: inherit; font-size: 1rem; line-height: 1.5; font-weight: 600; letter-spacing: -0.025em; color: rgb(17 45 78 / 0.7); background: transparent; border: 0; padding: 8px 0 12px; min-height: 44px; cursor: pointer; outline: none; transition: color 150ms cubic-bezier(0.4,0,0.2,1); } .ds-rail button:hover, .ds-rail button[aria-pressed=\"true\"] { color: var(--color-dark-blue, #112d4e); } .ds-rail button[aria-pressed=\"true\"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 9999px; background: var(--color-dark-blue, #112d4e); } .ds-rail button span { margin: 0 -4px; padding: 0 4px; border-radius: 2px; } .ds-rail button:focus-visible span { outline: 2px solid var(--color-med-blue, #3f72af); outline-offset: 2px; }"
     },
     {
       "name": "Changelog Timeline",
@@ -498,6 +532,22 @@
       "description": "Versions down a 2px light-blue line: the latest a solid navy node, older ones hollow med-blue rings; version and date right-aligned left of the line, changes with their who-it's-for label in a reading column to the right. A linked version's number turns med-blue.",
       "html": "<ol class=\"ds-tl\"><li><h3><a href=\"#\">1.0.2</a><time>20 November 2026</time></h3><span class=\"ds-tl-node ds-tl-latest\"></span><div><span class=\"ds-tl-for\">Organisers</span><p>Dashboard sign-in emails link to manage.checkpad.app instead of checkpad-app.firebaseapp.com</p></div></li><li><h3><a href=\"#\">1.0.1</a><time>20 November 2026</time></h3><span class=\"ds-tl-node\"></span><div><span class=\"ds-tl-for\">Organisers</span><p>Google sign-in goes through manage.checkpad.app instead of checkpad-app.firebaseapp.com</p></div></li></ol>",
       "css": ".ds-tl { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; color: var(--color-dark-blue, #112d4e); list-style: none; margin: 0; padding: 0; max-width: 680px; } .ds-tl li { position: relative; display: grid; grid-template-columns: 148px 1fr; column-gap: 48px; padding-bottom: 48px; } .ds-tl li:last-child { padding-bottom: 0; } .ds-tl li:not(:last-child)::before { content: ''; position: absolute; top: 8px; bottom: 0; left: 171px; width: 2px; background: var(--color-light-blue, #dbe2ef); } .ds-tl h3 { margin: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; } .ds-tl h3 a { color: inherit; text-decoration: none; font-size: 1.5rem; line-height: 1.5; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; } .ds-tl h3 a:hover { color: var(--color-med-blue, #3f72af); } .ds-tl time { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.025em; color: var(--color-med-blue, #3f72af); } .ds-tl-node { position: absolute; top: 8px; left: 164px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 9999px; border: 2px solid var(--color-med-blue, #3f72af); background: var(--color-off-white, #f9f7f7); } .ds-tl-latest { border: 0; background: var(--color-dark-blue, #112d4e); } .ds-tl-for { font-size: 0.875rem; line-height: 1.5; font-weight: 600; letter-spacing: -0.025em; color: var(--color-med-blue, #3f72af); } .ds-tl p { margin: 2px 0 0; font-size: 1rem; line-height: 1.75; color: rgb(17 45 78 / 0.85); }"
+    },
+    {
+      "name": "Sign in with Google",
+      "kind": "button",
+      "refersTo": "",
+      "description": "The sign-in screens' quiet second way in, styled to Google's branding rules: white pill, 1px #747775 edge, #1F1F1F Google Sans Medium 14/20, 40px tall; deepens to off-white on hover.",
+      "html": "<button class=\"ds-google\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"#EA4335\" d=\"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z\"/><path fill=\"#4285F4\" d=\"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z\"/><path fill=\"#FBBC05\" d=\"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z\"/><path fill=\"#34A853\" d=\"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z\"/></svg>Sign in with Google</button>",
+      "css": ".ds-google { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 1px solid #747775; border-radius: 9999px; background: #fff; color: #1f1f1f; font-family: 'Google Sans', var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; font-weight: 500; font-size: 0.875rem; line-height: 1.25rem; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1); } .ds-google:hover { background: var(--color-off-white, #f9f7f7); } .ds-google:focus-visible { outline: 2px solid var(--color-med-blue, #3f72af); outline-offset: 2px; }"
+    },
+    {
+      "name": "Wrong-door Panel",
+      "kind": "card",
+      "refersTo": "",
+      "description": "Foot of the dashboard's sign-in screens: one link per panel sending attendees to Help checking in and newcomers to the waitlist. Light blue at 50%, deepening to full light blue on hover as the drawn arrow nudges right.",
+      "html": "<a class=\"ds-door\" href=\"#\"><span class=\"ds-door-title\">Here to check in?</span><span class=\"ds-door-body\">Attendees don’t sign in. Use the event’s link or QR code from the organisers.</span><span class=\"ds-door-action\">Help checking in <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></span></a>",
+      "css": ".ds-door { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; display: flex; flex-direction: column; gap: 4px; max-width: 380px; padding: 20px; border-radius: 16px; background: rgb(219 226 239 / 0.5); color: var(--color-dark-blue, #112d4e); line-height: 1.5; text-decoration: none; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1); } .ds-door:hover { background: var(--color-light-blue, #dbe2ef); } .ds-door:focus-visible { outline: 2px solid var(--color-med-blue, #3f72af); outline-offset: 2px; } .ds-door-title { font-weight: 600; letter-spacing: -0.025em; } .ds-door-body { font-size: 0.875rem; color: rgb(17 45 78 / 0.8); } .ds-door-action { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 600; letter-spacing: -0.025em; } .ds-door-action svg { transition: transform 150ms cubic-bezier(0.4,0,0.2,1); } .ds-door:hover .ds-door-action svg { transform: translateX(2px); } @media (prefers-reduced-motion: reduce) { .ds-door-action svg { transition: none; } }"
     }
   ],
   "narrative": {
