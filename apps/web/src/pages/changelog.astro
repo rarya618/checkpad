@@ -1,23 +1,24 @@
 ---
 import changelog from '../../../../CHANGELOG.md?raw';
 import Footer from '../components/marketing/Footer.astro';
+import Icon from '../components/marketing/Icon.astro';
 import Nav from '../components/marketing/Nav.astro';
 import Layout from '../layouts/Layout.astro';
 
 // Not in Figma. Built from the root CHANGELOG.md, which `npm run release` drafts, so this page
 // updates with every release. Only the "## x.y.z (yyyy-mm-dd)" entries are shown: the file's
-// introduction is for whoever releases. Each line is tagged with who it's for, and the filter
-// keeps its choice in the URL (?for=organisers), which the dashboard's Profile page links to.
-// "changelog" is a reserved event link (RESERVED_SLUGS).
+// introduction is for whoever releases. Laid out as an index, one row per change, under a band for
+// each minor version. Each line is tagged with who it's for; the filter and the search keep their
+// choice in the URL (?for=organisers, ?q=import), and the dashboard's Profile page links to
+// ?for=organisers#vx.y.z. "changelog" is a reserved event link (RESERVED_SLUGS).
 
 const AUDIENCES = ['organisers', 'attendees'] as const;
 type Audience = (typeof AUDIENCES)[number];
 
-/** An entry's body: paragraphs, and bulleted lists of tagged changes. */
-type Change = { for: Audience[]; text: string };
-type Block = string | { list: Change[] };
+/** A row: a tagged change, or a release's prose line (which has no tag of its own). */
+type Row = { for: Audience[]; text: string; note?: true };
 
-function parseChange(line: string, version: string): Change {
+function parseChange(line: string, version: string): Row {
 	const match = line.match(/^\[([^\]]*)\]\s+(.*)$/);
 	const tags = match?.[1].split(',').map((t) => t.trim());
 	if (!match || !tags?.length || !tags.every((t): t is Audience => (AUDIENCES as readonly string[]).includes(t))) {
@@ -26,26 +27,45 @@ function parseChange(line: string, version: string): Change {
 	return { for: tags, text: match[2] };
 }
 
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const longDate = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const shortDate = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 const releases = changelog
 	.split(/\n(?=## )/)
 	.slice(1)
 	.map((entry) => {
 		const [heading, ...lines] = entry.trim().split('\n');
-		const match = heading.match(/^## (\S+) \((\d{4}-\d{2}-\d{2})\)$/);
+		const match = heading.match(/^## ((\d+\.\d+)\.\d+) \((\d{4}-\d{2}-\d{2})\)$/);
 		if (!match) throw new Error(`CHANGELOG.md: expected "## x.y.z (yyyy-mm-dd)", got "${heading}"`);
-		const [, version, day] = match;
-		const body: Block[] = [];
+		const [, version, minor, iso] = match;
+		const changes: Row[] = [];
+		const notes: string[] = [];
 		for (const line of lines.map((l) => l.trim()).filter(Boolean)) {
 			const item = line.match(/^- (.*)$/)?.[1];
-			const last = body.at(-1);
-			if (item === undefined) body.push(line);
-			else if (typeof last === 'object') last.list.push(parseChange(item, version));
-			else body.push({ list: [parseChange(item, version)] });
+			if (item === undefined) notes.push(line);
+			else changes.push(parseChange(item, version));
 		}
-		const date = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
-		const audiences = [...new Set(body.flatMap((b) => (typeof b === 'string' ? [] : b.list.flatMap((c) => c.for))))];
-		return { version, day, date, body, audiences };
+		// A prose line is for whoever the release's changes are for, and for no one in particular
+		// (shown under Everyone only) when the release has no changes
+		const audiences = [...new Set(changes.flatMap((c) => c.for))];
+		const rows: Row[] = [...notes.map((text): Row => ({ for: audiences, text, note: true })), ...changes];
+		return { version, minor, iso, date: shortDate.format(day(iso)), rows, audiences };
 	});
+
+/** Releases grouped under their minor version, newest first, each with its band's summary. */
+const minors = Map.groupBy(releases, (r) => r.minor)
+	.entries()
+	.map(([minor, list]) => {
+		const first = day(list.at(-1)!.iso);
+		const last = day(list[0].iso);
+		return {
+			minor,
+			releases: list,
+			summary: `${list.length} ${list.length === 1 ? 'release' : 'releases'} · ${longDate.formatRange(first, last)}`,
+		};
+	})
+	.toArray();
 
 const label = (audiences: Audience[]) =>
 	audiences.length === AUDIENCES.length ? 'Organisers and attendees' : audiences[0] === 'organisers' ? 'Organisers' : 'Attendees';
@@ -63,95 +83,116 @@ const filters = [
 <Layout title="Changelog · Checkpad" markdown="/changelog.md" description="What’s changed in Checkpad, version by version, for organisers and attendees.">
 	<Nav />
 	<main>
-		<article class="mx-auto w-full max-w-[880px] px-6 pt-10 pb-18 md:px-12 xl:pt-16 xl:pb-30">
+		<article class="mx-auto w-full max-w-[1440px] px-6 pt-10 pb-18 md:px-12 xl:px-30 xl:pt-16 xl:pb-30">
 			<header class="flex flex-col gap-3">
 				<h1 class="font-display text-5xl xl:text-6xl">Changelog</h1>
 				<p class="text-lg text-dark-blue/85 xl:text-xl">What’s changed in Checkpad, newest first, and who each change is for.</p>
 			</header>
 
 			<!-- Shown once the script below runs; without it every change is listed -->
-			<!-- The timeline's line turned on its side: the choice is a navy stretch of it that slides -->
-			<div
-				data-filter
-				hidden
-				role="group"
-				aria-label="Show changes for"
-				class="relative mt-8 inline-flex gap-6 sm:gap-8"
-			>
-				<span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-0.5 bg-light-blue"></span>
-				<span
-					data-thumb
-					aria-hidden="true"
-					class="absolute bottom-0 left-0 h-0.5 rounded-full bg-dark-blue motion-safe:data-ready:transition-[translate,width] motion-safe:duration-220 motion-safe:ease-(--ease-out-quick)"
-				></span>
-				{filters.map((f) => (
-					<button
-						type="button"
-						data-value={f.value}
-						aria-pressed={f.value === 'all' ? 'true' : 'false'}
-						class="relative pt-2 pb-3 text-base font-semibold tracking-tight text-dark-blue/70 outline-none transition-colors aria-pressed:text-dark-blue hover:text-dark-blue"
-					>
-						{/* The focus ring goes round the label, clear of the line under it */}
-						<span class="-mx-1 rounded-sm px-1 in-focus-visible:outline-2 in-focus-visible:outline-offset-2 in-focus-visible:outline-med-blue">{f.label}</span>
-					</button>
-				))}
+			<div data-tools hidden class="mt-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+				<!-- The choice is a navy stretch of the line under the options, which slides -->
+				<div role="group" aria-label="Show changes for" data-filter class="relative inline-flex gap-6 self-start sm:gap-8">
+					<span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-0.5 bg-light-blue"></span>
+					<span
+						data-thumb
+						aria-hidden="true"
+						class="absolute bottom-0 left-0 h-0.5 rounded-full bg-dark-blue motion-safe:data-ready:transition-[translate,width] motion-safe:duration-220 motion-safe:ease-(--ease-out-quick)"
+					></span>
+					{filters.map((f) => (
+						<button
+							type="button"
+							data-value={f.value}
+							aria-pressed={f.value === 'all' ? 'true' : 'false'}
+							class="relative pt-2 pb-3 text-base font-semibold tracking-tight text-dark-blue/70 outline-none transition-colors aria-pressed:text-dark-blue hover:text-dark-blue"
+						>
+							{/* The focus ring goes round the label, clear of the line under it */}
+							<span class="-mx-1 rounded-sm px-1 in-focus-visible:outline-2 in-focus-visible:outline-offset-2 in-focus-visible:outline-med-blue">{f.label}</span>
+						</button>
+					))}
+				</div>
+				<label class="relative block md:w-90">
+					<span class="sr-only">Search changes</span>
+					<Icon name="search" size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-dark-blue/70" />
+					<input
+						data-search
+						type="search"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder="Search changes"
+						class="w-full rounded-lg border-2 border-light-blue bg-white py-2.5 pr-3.5 pl-10 text-base text-dark-blue placeholder:text-dark-blue/70 outline-none transition-colors hover:border-med-blue/40 focus-visible:border-med-blue"
+					/>
+				</label>
 			</div>
+			<p data-status class="sr-only" aria-live="polite"></p>
 
-			<ol data-releases class="mt-10 flex flex-col xl:mt-12">
-				{releases.map((r, i) => (
-					<li
-						id={`v${r.version}`}
-						data-release
-						data-for={r.audiences.join(' ')}
-						data-last={i === releases.length - 1 ? '' : undefined}
-						class="group relative grid scroll-mt-(--header-height) gap-y-3 pb-12 pl-10 data-last:pb-0 md:grid-cols-[148px_1fr] md:gap-x-12 md:pl-0"
-					>
-						{/* The rail: from this version's node down to the next one */}
-						<span
-							aria-hidden="true"
-							class="absolute top-2 bottom-0 left-[7px] w-0.5 bg-light-blue group-data-last:hidden md:left-[171px]"
-						></span>
-						<span
-							aria-hidden="true"
-							class:list={[
-								'absolute top-2 left-0 size-4 rounded-full md:left-[164px]',
-								i === 0 ? 'bg-dark-blue' : 'border-2 border-med-blue bg-off-white',
-							]}
-						></span>
-						<h2 class="flex flex-wrap items-baseline gap-x-3 md:flex-col md:items-end md:gap-y-0.5 md:text-right">
-							<a href={`#v${r.version}`} class="font-display text-2xl leading-normal tabular-nums group-target:text-med-blue hover:text-med-blue">
-								{r.version}
-								{i === 0 && <span class="sr-only"> (latest)</span>}
-							</a>
-							<time datetime={r.day} class="text-sm font-semibold tracking-tight text-med-blue">{r.date}</time>
-						</h2>
-						<div class="flex flex-col gap-4 md:pt-1.5">
-							{r.body.map((block) =>
-								typeof block === 'string' ? (
-									<p class="text-base leading-7 text-dark-blue/85 xl:text-lg xl:leading-8">
-										{inline(block).map((part, n) => (n % 2 ? <code>{part}</code> : part))}
-									</p>
-								) : (
-									<ul class="flex flex-col gap-5">
-										{block.list.map((change, n) => (
-											<li data-change data-for={change.for.join(' ')} class="flex flex-col gap-0.5">
-												{/* One label for a run of lines for the same people, and none once filtered to them */}
-												{label(change.for) !== (n > 0 && label(block.list[n - 1].for)) && (
-													<span class="text-sm font-semibold tracking-tight text-med-blue in-data-filtered:hidden">{label(change.for)}</span>
-												)}
-												<span class="text-base leading-7 text-dark-blue/85 xl:text-lg xl:leading-8">
-													{inline(change.text).map((part, n) => (n % 2 ? <code>{part}</code> : part))}
-												</span>
-											</li>
-										))}
-									</ul>
-								),
-							)}
-						</div>
-					</li>
-				))}
-			</ol>
-			<p data-empty hidden class="mt-10 text-base leading-7 text-dark-blue/85 xl:text-lg">No changes for attendees yet.</p>
+			<table data-index class="mt-8 w-full max-md:block border-separate border-spacing-0 xl:mt-10">
+				<thead class="max-md:sr-only">
+					<tr class="text-left text-sm font-semibold tracking-tight text-med-blue">
+						<th scope="col" class="w-28 border-b-2 border-light-blue px-3 pb-2">Version</th>
+						<th scope="col" class="w-44 border-b-2 border-light-blue px-3 pb-2">For</th>
+						<th scope="col" class="border-b-2 border-light-blue px-3 pb-2">Change</th>
+						<th scope="col" class="w-36 border-b-2 border-light-blue px-3 pb-2 text-right">Date</th>
+					</tr>
+				</thead>
+				{minors.map((m, i) => [
+					<tbody data-band={m.minor} id={`v${m.minor}`} class="scroll-mt-(--header-height) max-md:block">
+						<tr class="max-md:block">
+							<th scope="colgroup" colspan="4" class:list={['p-0 text-left font-normal max-md:block', i === 0 ? 'pt-4' : 'pt-10']}>
+								<div
+									class:list={[
+										'flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg px-3 py-2.5',
+										i === 0 ? 'bg-dark-blue text-off-white' : 'bg-light-blue text-dark-blue',
+									]}
+								>
+									<h2 class="font-display text-2xl tabular-nums">
+										<a href={`#v${m.minor}`} class="hover:underline hover:underline-offset-4">{m.minor}</a>
+									</h2>
+									<span class:list={['text-sm font-semibold tracking-tight', i === 0 ? 'text-light-blue' : 'text-dark-blue/80']}>{m.summary}</span>
+								</div>
+							</th>
+						</tr>
+					</tbody>,
+					...m.releases.map((r, n) => (
+						<tbody data-release data-minor={m.minor} data-version={r.version} id={`v${r.version}`} class="group/release scroll-mt-(--header-height) max-md:block">
+							{r.rows.map((row) => (
+								<tr
+									data-row
+									data-for={row.for.join(' ')}
+									class="max-md:grid max-md:grid-cols-[1fr_auto] max-md:border-b max-md:border-light-blue max-md:py-4 group-target/release:bg-light-blue/40"
+								>
+									<td class="align-top max-md:order-1 md:border-b md:border-light-blue md:px-3 md:py-3.5">
+										<span data-lead class="font-display text-lg tabular-nums md:text-xl">
+											<a href={`#v${r.version}`} class="hover:text-med-blue">{r.version}</a>
+											{i === 0 && n === 0 && <span class="sr-only"> (latest)</span>}
+										</span>
+									</td>
+									<td class="align-top text-sm leading-6 font-semibold tracking-tight text-med-blue max-md:order-3 max-md:col-span-2 max-md:mt-1 md:border-b md:border-light-blue md:px-3 md:py-4">
+										{row.note ? <span class="sr-only">{row.for.length ? label(row.for) : 'Everyone'}</span> : label(row.for)}
+									</td>
+									<td
+										data-text
+										class:list={[
+											'align-top text-base leading-7 max-md:order-4 max-md:col-span-2 md:border-b md:border-light-blue md:px-3 md:py-3.5',
+											row.note ? 'text-dark-blue/70 italic' : 'text-dark-blue/85',
+										]}
+									>
+										{inline(row.text).map((part, k) => (k % 2 ? <code>{part}</code> : part))}
+									</td>
+									<td class="align-top text-right text-sm leading-7 text-dark-blue/70 tabular-nums max-md:order-2 max-md:self-baseline md:border-b md:border-light-blue md:px-3 md:py-3.5">
+										<time data-lead datetime={r.iso}>{r.date}</time>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					)),
+				])}
+			</table>
+
+			<div data-empty hidden class="mt-10 flex flex-col items-start gap-4">
+				<p data-empty-text class="text-lg text-dark-blue/85"></p>
+				<button type="button" data-clear class="text-base font-semibold text-med-blue underline underline-offset-4 hover:text-dark-blue">Clear search</button>
+			</div>
 		</article>
 	</main>
 	<Footer />
@@ -162,24 +203,66 @@ const filters = [
 		border-radius: var(--radius-md);
 		background: rgb(219 226 239 / 0.6);
 		padding-inline: calc(var(--spacing) * 1);
+		font-style: normal;
+	}
+
+	/* Rules run between releases; a release's own lines sit closer, without one */
+	@media (width >= 48rem) {
+		tr:not([hidden]):has(~ tr:not([hidden])) td {
+			border-bottom-color: transparent;
+			padding-bottom: calc(var(--spacing) * 1);
+		}
+	}
+	@media (width < 48rem) {
+		tr:not([hidden]):has(~ tr:not([hidden])) {
+			border-bottom-color: transparent;
+			padding-bottom: 0;
+		}
+	}
+
+	/* A release prints its version and date once, on its first row still shown; the rows after it
+	   keep them for screen readers */
+	tr:not([hidden]) ~ tr [data-lead] {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	::highlight(changelog-match) {
+		background-color: var(--color-light-blue);
+		color: var(--color-dark-blue);
+	}
+
+	input[type='search']::-webkit-search-cancel-button {
+		cursor: pointer;
 	}
 </style>
 
 <script>
-	// Filters the changes by who they're for, keeping the choice in the URL (?for=organisers).
-	// What drops out fades away before the rail closes up; what comes back fades in.
-	const group = document.querySelector<HTMLElement>('[data-filter]')!;
+	// Narrows the index to who a change is for and to what's typed in the search, keeping both in
+	// the URL (?for=organisers&q=import), and marks the words that matched.
+	const tools = document.querySelector<HTMLElement>('[data-tools]')!;
+	const group = tools.querySelector<HTMLElement>('[data-filter]')!;
 	const thumb = group.querySelector<HTMLElement>('[data-thumb]')!;
 	const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')];
-	const list = document.querySelector<HTMLElement>('[data-releases]')!;
-	const releases = [...list.querySelectorAll<HTMLElement>('[data-release]')];
+	const search = tools.querySelector<HTMLInputElement>('[data-search]')!;
+	const status = document.querySelector<HTMLElement>('[data-status]')!;
+	const bands = [...document.querySelectorAll<HTMLElement>('[data-band]')];
+	const releases = [...document.querySelectorAll<HTMLElement>('[data-release]')];
+	const table = document.querySelector<HTMLElement>('[data-index]')!;
 	const empty = document.querySelector<HTMLElement>('[data-empty]')!;
-	const fade = matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 200;
-	let current = 0;
+	const emptyText = empty.querySelector<HTMLElement>('[data-empty-text]')!;
+	const clear = empty.querySelector<HTMLButtonElement>('[data-clear]')!;
+	const highlights = 'highlights' in CSS ? CSS.highlights : null;
 
-	const shows = (el: HTMLElement, value: string) => value === 'all' || el.dataset.for!.split(' ').includes(value);
-	const fadeTo = (el: HTMLElement, opacity: number) =>
-		el.animate([{ opacity: 1 - opacity }, { opacity }], { duration: fade, easing: 'ease-out' }).finished.catch(() => {});
+	let audience = 'all';
+	let query = '';
+
+	const forAudience = (row: HTMLElement) => audience === 'all' || row.dataset.for!.split(' ').includes(audience);
+	const textOf = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-text]')!;
 
 	function moveThumb() {
 		const on = buttons.find((b) => b.getAttribute('aria-pressed') === 'true')!;
@@ -187,61 +270,107 @@ const filters = [
 		thumb.style.translate = `${on.offsetLeft}px 0`;
 	}
 
-	async function apply(value: string, animate: boolean) {
-		const run = ++current;
-		for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.value === value));
+	/** Ranges over each place `q` appears in the row's text, for the highlight. */
+	function matches(cell: HTMLElement, q: string) {
+		const ranges: Range[] = [];
+		const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const text = node.textContent!.toLowerCase();
+			for (let at = text.indexOf(q); at !== -1; at = text.indexOf(q, at + q.length)) {
+				const range = new Range();
+				range.setStart(node, at);
+				range.setEnd(node, at + q.length);
+				ranges.push(range);
+			}
+		}
+		return ranges;
+	}
+
+	function apply() {
+		for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.value === audience));
 		moveThumb();
 
-		// What changes, fading a whole release rather than each of its lines when it goes or comes back
-		const leaving: HTMLElement[] = [];
-		const arriving: HTMLElement[] = [];
+		const q = query.trim().toLowerCase();
+		const found: Range[] = [];
+		let shown = 0;
 		for (const release of releases) {
-			const show = shows(release, value);
-			if (release.hidden === !show) {
-				for (const change of release.querySelectorAll<HTMLElement>('[data-change]')) {
-					if (change.hidden === shows(change, value)) (change.hidden ? arriving : leaving).push(change);
+			// Typing a version, such as 1.4, finds every line in it
+			const versionMatch = q !== '' && release.dataset.version!.startsWith(q);
+			let any = false;
+			for (const row of release.querySelectorAll<HTMLElement>('[data-row]')) {
+				let show = forAudience(row);
+				if (show && q && !versionMatch) {
+					const ranges = matches(textOf(row), q);
+					show = ranges.length > 0;
+					found.push(...ranges);
 				}
-			} else (show ? arriving : leaving).push(release);
+				row.hidden = !show;
+				if (show) shown++;
+				any ||= show;
+			}
+			release.hidden = !any;
 		}
-		if (animate) await Promise.all(leaving.filter((el) => !el.hidden).map((el) => fadeTo(el, 0)));
-		if (run !== current) return;
+		for (const band of bands) band.hidden = releases.every((r) => r.dataset.minor !== band.dataset.band || r.hidden);
 
-		// Labels go and come back in the same step as the lines, not while they fade
-		list.toggleAttribute('data-filtered', value !== 'all');
+		highlights?.delete('changelog-match');
+		if (highlights && found.length) highlights.set('changelog-match', new Highlight(...found));
 
-		for (const el of releases.flatMap((r) => [r, ...r.querySelectorAll<HTMLElement>('[data-change]')])) el.hidden = !shows(el, value);
-		const visible = releases.filter((r) => !r.hidden);
-		for (const r of releases) r.toggleAttribute('data-last', r === visible.at(-1));
-		empty.textContent = `No changes for ${value} yet.`;
-		empty.hidden = visible.length > 0;
-		if (animate) for (const el of arriving) fadeTo(el, 1);
+		const who = audience === 'all' ? '' : ` for ${audience}`;
+		emptyText.textContent = q ? `No changes${who} match “${query.trim()}”.` : `No changes${who} yet.`;
+		clear.hidden = !q;
+		empty.hidden = shown > 0;
+		table.hidden = shown === 0;
+		status.textContent = q || audience !== 'all' ? `${shown} ${shown === 1 ? 'change' : 'changes'}` : '';
+	}
+
+	function save() {
+		const url = new URL(location.href);
+		if (audience === 'all') url.searchParams.delete('for');
+		else url.searchParams.set('for', audience);
+		if (query.trim()) url.searchParams.set('q', query.trim());
+		else url.searchParams.delete('q');
+		history.replaceState(null, '', url);
 	}
 
 	const params = new URLSearchParams(location.search);
-	let initial = buttons.some((b) => b.dataset.value === params.get('for')) ? params.get('for')! : 'all';
-	// A link to a version the filter would hide (say, an organiser following the dashboard to a
-	// release with nothing for organisers) opens on Everyone, so the version is there
+	audience = buttons.some((b) => b.dataset.value === params.get('for')) ? params.get('for')! : 'all';
+	query = params.get('q') ?? '';
+	search.value = query;
+	tools.hidden = false;
+	apply();
+
+	// A link to a version the filter or search hides (say, an organiser following the dashboard to
+	// a release with nothing for organisers) opens on everything, so the version is there
 	const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-	if (target?.matches('[data-release]') && !shows(target, initial)) {
-		initial = 'all';
-		params.delete('for');
-		history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
+	if (target?.hidden) {
+		audience = 'all';
+		query = search.value = '';
+		apply();
+		save();
+		// After the browser has had its own go at the hash, which found nothing while it was hidden
+		requestAnimationFrame(() => target.scrollIntoView());
 	}
-	group.hidden = false;
-	apply(initial, false);
 	// Only slide once it's in place, so the bar doesn't grow from nothing on load
 	requestAnimationFrame(() => requestAnimationFrame(() => thumb.toggleAttribute('data-ready', true)));
 
 	for (const b of buttons) {
 		b.addEventListener('click', () => {
-			const value = b.dataset.value!;
-			apply(value, true);
-			const url = new URL(location.href);
-			if (value === 'all') url.searchParams.delete('for');
-			else url.searchParams.set('for', value);
-			history.replaceState(null, '', url);
+			audience = b.dataset.value!;
+			apply();
+			save();
 		});
 	}
+	search.addEventListener('input', () => {
+		query = search.value;
+		apply();
+		save();
+	});
+	clear.addEventListener('click', () => {
+		query = search.value = '';
+		apply();
+		save();
+		search.focus();
+	});
 	// Fonts loading or the window resizing change the buttons' widths
 	new ResizeObserver(moveThumb).observe(group);
 </script>
