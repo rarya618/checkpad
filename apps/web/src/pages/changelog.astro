@@ -73,6 +73,9 @@ const label = (audiences: Audience[]) =>
 /** `code` spans, the only inline Markdown the changelog uses. */
 const inline = (text: string) => text.split(/`([^`]+)`/);
 
+/** The newest minor versions shown in full; older ones fold to their band. */
+const OPEN_MINORS = 2;
+
 const filters = [
 	{ value: 'all', label: 'Everyone' },
 	{ value: 'organisers', label: 'Organisers' },
@@ -111,18 +114,28 @@ const filters = [
 						</button>
 					))}
 				</div>
-				<label class="relative block md:w-90">
-					<span class="sr-only">Search changes</span>
+				<div class="relative md:w-90">
+					<label for="changelog-search" class="sr-only">Search changes</label>
 					<Icon name="search" size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-dark-blue/70" />
 					<input
+						id="changelog-search"
 						data-search
 						type="search"
 						autocomplete="off"
 						spellcheck="false"
 						placeholder="Search changes"
-						class="w-full rounded-lg border-2 border-light-blue bg-white py-2.5 pr-3.5 pl-10 text-base text-dark-blue placeholder:text-dark-blue/70 outline-none transition-colors hover:border-med-blue/40 focus-visible:border-med-blue"
+						class="w-full appearance-none rounded-lg border-2 border-light-blue bg-white py-2.5 pr-10 pl-10 text-base text-dark-blue placeholder:text-dark-blue/70 outline-none transition-colors hover:border-med-blue/40 focus-visible:border-med-blue"
 					/>
-				</label>
+					<button
+						type="button"
+						data-clear-input
+						hidden
+						aria-label="Clear search"
+						class="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-dark-blue/70 outline-none transition-colors hover:text-dark-blue focus-visible:outline-2 focus-visible:outline-med-blue"
+					>
+						<Icon name="x" size={18} />
+					</button>
+				</div>
 			</div>
 			<p data-status class="sr-only" aria-live="polite"></p>
 
@@ -130,7 +143,7 @@ const filters = [
 				<thead class="max-md:sr-only">
 					<tr class="text-left text-sm font-semibold tracking-tight text-med-blue">
 						<th scope="col" class="w-28 border-b-2 border-light-blue px-3 pb-2">Version</th>
-						<th scope="col" class="w-44 border-b-2 border-light-blue px-3 pb-2">For</th>
+						<th scope="col" class="w-56 border-b-2 border-light-blue px-3 pb-2">For</th>
 						<th scope="col" class="border-b-2 border-light-blue px-3 pb-2">Change</th>
 						<th scope="col" class="w-36 border-b-2 border-light-blue px-3 pb-2 text-right">Date</th>
 					</tr>
@@ -138,7 +151,7 @@ const filters = [
 				{minors.map((m, i) => [
 					<tbody data-band={m.minor} id={`v${m.minor}`} class="scroll-mt-(--header-height) max-md:block">
 						<tr class="max-md:block">
-							<th scope="colgroup" colspan="4" class:list={['p-0 text-left font-normal max-md:block', i === 0 ? 'pt-4' : 'pt-10']}>
+							<th scope="colgroup" colspan="4" class="p-0 pt-10 text-left font-normal max-md:block">
 								<div
 									class:list={[
 										'flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg px-3 py-2.5',
@@ -149,6 +162,19 @@ const filters = [
 										<a href={`#v${m.minor}`} class="hover:underline hover:underline-offset-4">{m.minor}</a>
 									</h2>
 									<span class:list={['text-sm font-semibold tracking-tight', i === 0 ? 'text-light-blue' : 'text-dark-blue/80']}>{m.summary}</span>
+									{/* Older minor versions fold to their band once the script runs */}
+									{i >= OPEN_MINORS && (
+										<button
+											type="button"
+											data-toggle
+											hidden
+											aria-expanded="false"
+											class="-my-3 ml-auto flex min-h-11 items-center gap-1 rounded-md py-3 text-sm font-semibold tracking-tight text-med-blue outline-none hover:text-dark-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-med-blue"
+										>
+											<span data-toggle-label></span>
+											<Icon name="chevron-right" size={16} class="transition-transform motion-safe:duration-220 motion-safe:ease-(--ease-out-quick) in-aria-expanded:rotate-90" />
+										</button>
+									)}
 								</div>
 							</th>
 						</tr>
@@ -167,7 +193,13 @@ const filters = [
 											{i === 0 && n === 0 && <span class="sr-only"> (latest)</span>}
 										</span>
 									</td>
-									<td class="align-top text-sm leading-6 font-semibold tracking-tight text-med-blue max-md:order-3 max-md:col-span-2 max-md:mt-1 md:border-b md:border-light-blue md:px-3 md:py-4">
+									{/* Most lines are for organisers, so theirs is the quiet label and the rest stand out */}
+									<td
+										class:list={[
+											'align-top text-sm leading-6 tracking-tight max-md:order-3 max-md:col-span-2 max-md:mt-1 md:border-b md:border-light-blue md:px-3 md:py-4 md:whitespace-nowrap',
+											row.for.join() === 'organisers' ? 'text-dark-blue/70' : 'font-semibold text-med-blue',
+										]}
+									>
 										{row.note ? <span class="sr-only">{row.for.length ? label(row.for) : 'Everyone'}</span> : label(row.for)}
 									</td>
 									<td
@@ -206,6 +238,11 @@ const filters = [
 		font-style: normal;
 	}
 
+	/* The first band still shown sits close under the column heads */
+	tbody:nth-child(1 of :not(thead, [hidden])) > tr > th {
+		padding-top: calc(var(--spacing) * 4);
+	}
+
 	/* Rules run between releases; a release's own lines sit closer, without one */
 	@media (width >= 48rem) {
 		tr:not([hidden]):has(~ tr:not([hidden])) td {
@@ -234,10 +271,13 @@ const filters = [
 	::highlight(changelog-match) {
 		background-color: var(--color-light-blue);
 		color: var(--color-dark-blue);
+		text-decoration: underline 2px var(--color-med-blue);
+		text-underline-offset: 4px;
 	}
 
+	/* The field draws its own clear button */
 	input[type='search']::-webkit-search-cancel-button {
-		cursor: pointer;
+		appearance: none;
 	}
 </style>
 
@@ -256,10 +296,14 @@ const filters = [
 	const empty = document.querySelector<HTMLElement>('[data-empty]')!;
 	const emptyText = empty.querySelector<HTMLElement>('[data-empty-text]')!;
 	const clear = empty.querySelector<HTMLButtonElement>('[data-clear]')!;
+	const clearInput = tools.querySelector<HTMLButtonElement>('[data-clear-input]')!;
 	const highlights = 'highlights' in CSS ? CSS.highlights : null;
 
 	let audience = 'all';
 	let query = '';
+	// Minor versions shown in full: the newest ones, and any the reader opens or links to. A search
+	// shows every match, folded or not.
+	const open = new Set(bands.filter((b) => !b.querySelector('[data-toggle]')).map((b) => b.dataset.band!));
 
 	const forAudience = (row: HTMLElement) => audience === 'all' || row.dataset.for!.split(' ').includes(audience);
 	const textOf = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-text]')!;
@@ -310,7 +354,19 @@ const filters = [
 			}
 			release.hidden = !any;
 		}
-		for (const band of bands) band.hidden = releases.every((r) => r.dataset.minor !== band.dataset.band || r.hidden);
+		for (const band of bands) {
+			const minor = band.dataset.band!;
+			const own = releases.filter((r) => r.dataset.minor === minor);
+			const count = own.reduce((n, r) => n + r.querySelectorAll('[data-row]:not([hidden])').length, 0);
+			band.hidden = count === 0;
+			const toggle = band.querySelector<HTMLButtonElement>('[data-toggle]');
+			if (!toggle) continue;
+			const unfolded = q !== '' || open.has(minor);
+			toggle.hidden = q !== '';
+			toggle.setAttribute('aria-expanded', String(unfolded));
+			toggle.querySelector('[data-toggle-label]')!.textContent = unfolded ? 'Hide changes' : `Show ${count} ${count === 1 ? 'change' : 'changes'}`;
+			if (!unfolded) for (const r of own) r.hidden = true;
+		}
 
 		highlights?.delete('changelog-match');
 		if (highlights && found.length) highlights.set('changelog-match', new Highlight(...found));
@@ -318,6 +374,7 @@ const filters = [
 		const who = audience === 'all' ? '' : ` for ${audience}`;
 		emptyText.textContent = q ? `No changes${who} match “${query.trim()}”.` : `No changes${who} yet.`;
 		clear.hidden = !q;
+		clearInput.hidden = !q;
 		empty.hidden = shown > 0;
 		table.hidden = shown === 0;
 		status.textContent = q || audience !== 'all' ? `${shown} ${shown === 1 ? 'change' : 'changes'}` : '';
@@ -337,19 +394,27 @@ const filters = [
 	query = params.get('q') ?? '';
 	search.value = query;
 	tools.hidden = false;
-	apply();
 
-	// A link to a version the filter or search hides (say, an organiser following the dashboard to
-	// a release with nothing for organisers) opens on everything, so the version is there
-	const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-	if (target?.hidden) {
-		audience = 'all';
-		query = search.value = '';
+	// A link to a version opens its minor version. One the filter or search hides (say, an organiser
+	// following the dashboard to a release with nothing for organisers) opens on everything, so the
+	// version is there.
+	function reveal() {
+		const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+		const minor = target?.dataset.band ?? target?.dataset.minor;
+		if (minor) open.add(minor);
 		apply();
-		save();
-		// After the browser has had its own go at the hash, which found nothing while it was hidden
+		if (!target || !minor) return;
+		if (target.hidden) {
+			audience = 'all';
+			query = search.value = '';
+			apply();
+			save();
+		}
+		// After the browser has had its own go at the hash, which may have found it folded away
 		requestAnimationFrame(() => target.scrollIntoView());
 	}
+	reveal();
+	addEventListener('hashchange', reveal);
 	// Only slide once it's in place, so the bar doesn't grow from nothing on load
 	requestAnimationFrame(() => requestAnimationFrame(() => thumb.toggleAttribute('data-ready', true)));
 
@@ -365,12 +430,25 @@ const filters = [
 		apply();
 		save();
 	});
-	clear.addEventListener('click', () => {
-		query = search.value = '';
-		apply();
-		save();
-		search.focus();
+	for (const button of [clear, clearInput]) {
+		button.addEventListener('click', () => {
+			query = search.value = '';
+			apply();
+			save();
+			search.focus();
+		});
+	}
+	search.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && search.value) clearInput.click();
 	});
+	for (const band of bands) {
+		band.querySelector('[data-toggle]')?.addEventListener('click', () => {
+			const minor = band.dataset.band!;
+			if (open.has(minor)) open.delete(minor);
+			else open.add(minor);
+			apply();
+		});
+	}
 	// Fonts loading or the window resizing change the buttons' widths
 	new ResizeObserver(moveThumb).observe(group);
 </script>
