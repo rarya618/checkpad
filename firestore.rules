@@ -188,7 +188,8 @@ service cloud.firestore {
           'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns'])
         && data.keys().hasOnly(['slug', 'name', 'description', 'status', 'startsAt', 'endsAt', 'timeZone', 'teamIds',
           'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns', 'walkInTicketTitle', 'walkInVenue',
-          'ticketUrl', 'statusChangedBy', 'statusChangedAt', 'legacyId', 'importedQuestions', 'declinesRecordedAt'])
+          'ticketUrl', 'statusChangedBy', 'statusChangedAt', 'legacyId', 'importedQuestions', 'declinesRecordedAt',
+          'autoOpen', 'autoClose', 'autoOpenAt', 'autoCloseAt'])
         && isSlug(data.slug)
         && isName(data.name)
         && isText(data.description, 500)
@@ -213,7 +214,18 @@ service cloud.firestore {
         // Registration questions its imports have seen → whether their answers are kept (at most 50 per file)
         && (!('importedQuestions' in data) || (data.importedQuestions is map && data.importedQuestions.size() <= 200))
         // When an import first saved who's no longer coming (declines, below)
-        && (!('declinesRecordedAt' in data) || data.declinesRecordedAt is timestamp);
+        && (!('declinesRecordedAt' in data) || data.declinesRecordedAt is timestamp)
+        // Self check-in on a schedule: minutes before the start and after the end, and the
+        // moments still to come, which a function acts on (functions/src/schedule.ts)
+        && isAutoMinutes(data.get('autoOpen', null))
+        && isAutoMinutes(data.get('autoClose', null))
+        && (data.get('autoOpenAt', null) == null || data.autoOpenAt is timestamp)
+        && (data.get('autoCloseAt', null) == null || data.autoCloseAt is timestamp);
+    }
+
+    // At most a day, as MAX_AUTO_MINUTES in packages/shared/src/events.ts; null for none
+    function isAutoMinutes(value) {
+      return value == null || (value is int && value >= 0 && value <= 1440);
     }
 
     // Where to get a ticket, or '' for none: a web address, as cleanTicketUrl in

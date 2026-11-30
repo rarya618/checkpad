@@ -264,6 +264,17 @@ describe('changing events', () => {
 		await assertFails(updateDoc(doc(tom(), 'events/syd'), { declinesRecordedAt: serverTimestamp() }));
 	});
 
+	test('organisers schedule self check-in: up to a day either side, at a time', async () => {
+		const set = (fields: Record<string, unknown>) => updateDoc(doc(priya(), 'events/syd'), fields);
+		await assertSucceeds(set({ autoOpen: 30, autoClose: 0, autoOpenAt: Timestamp.now(), autoCloseAt: null }));
+		await assertSucceeds(set({ autoOpen: null, autoClose: 1440, autoOpenAt: null }));
+		await assertFails(set({ autoOpen: -15 }));
+		await assertFails(set({ autoClose: 1441 }));
+		await assertFails(set({ autoOpen: 7.5 }));
+		await assertFails(set({ autoOpenAt: 'soon' }));
+		await assertFails(updateDoc(doc(tom(), 'events/syd'), { autoOpen: 30 }));
+	});
+
 	test('a ticket link is a web address, or empty for none', async () => {
 		const set = (ticketUrl: unknown) => updateDoc(doc(priya(), 'events/syd'), { ticketUrl });
 		await assertSucceeds(set('https://lu.ma/october-meetup'));

@@ -5,11 +5,13 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onDocumentCreated, onDocumentDeleted, onDocumentWritten } from 'firebase-functions/firestore';
 import { onRequest } from 'firebase-functions/https';
+import { onSchedule } from 'firebase-functions/scheduler';
 import { createHandler } from './api.js';
 import { mailer, resendApiKey } from './email.js';
 import { createEventPageHandler } from './eventPage.js';
 import { tracked } from './monitoring.js';
 import { sendInvite } from './organisers.js';
+import { runCheckInSchedules } from './schedule.js';
 import { cleanUpEvent, countChange } from './triggers.js';
 
 initializeApp();
@@ -53,4 +55,13 @@ export const cleanUpDeletedEvent = onDocumentDeleted({ ...trigger, document: 'ev
 /** Emails an organiser added from the dashboard (organisers.ts). */
 export const inviteOrganiser = onDocumentCreated({ ...trigger, document: 'admins/{email}', secrets: [resendApiKey] }, (event) =>
 	tracked('inviteOrganiser', () => sendInvite(db, mailer(db), { id: event.id, email: event.params.email, admin: event.data?.data() })),
+);
+
+/**
+ * Opens and closes self check-in on the events' schedules (schedule.ts). Every minute, so it
+ * switches within a minute of the time; one instance, so two runs never race.
+ */
+export const checkInSchedules = onSchedule(
+	{ schedule: 'every 1 minutes', region: 'australia-southeast1', maxInstances: 1, memory: '256MiB', retryCount: 0 },
+	() => tracked('checkInSchedules', () => runCheckInSchedules(db)).then(() => undefined),
 );

@@ -33,6 +33,13 @@ export interface EventDoc {
 	/** Who last opened or closed self check-in, and when: "Opened by Priya at 16:45". */
 	statusChangedBy?: string;
 	statusChangedAt?: Timestamp;
+	/** Minutes before the start that self check-in opens by itself, and after the end that it
+	 *  closes; null or absent to leave it to the organisers. */
+	autoOpen?: number | null;
+	autoClose?: number | null;
+	/** When those are still to come: schedule.ts switches it then and clears them. */
+	autoOpenAt?: Timestamp | null;
+	autoCloseAt?: Timestamp | null;
 	/** Registration questions its imports have seen → whether their answers are kept; later imports follow the choice. */
 	importedQuestions?: Record<string, boolean>;
 	/**

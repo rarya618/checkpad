@@ -2,7 +2,8 @@ export interface CheckpadEvent {
 	slug: string;
 	name: string;
 	description: string;
-	/** ISO timestamps. They don't open or close check-in; selfCheckInOpen does. */
+	/** ISO timestamps. They don't open or close check-in by themselves; selfCheckInOpen does,
+	 *  which the schedule (autoOpen, autoClose) can switch for the organisers. */
 	startsAt: string;
 	endsAt: string;
 	timeZone: string;
@@ -22,6 +23,18 @@ export interface Team {
 	slug: string;
 	name: string;
 }
+
+/**
+ * Who opened or closed self check-in when the schedule did it (statusChangedBy): the dashboard
+ * says "Opened automatically" rather than naming anyone.
+ */
+export const SCHEDULED_BY = 'schedule';
+
+/** How long before the start self check-in can open by itself, and after the end it can close, in minutes. */
+export const AUTO_OPEN_MINUTES = [0, 15, 30, 60] as const;
+export const AUTO_CLOSE_MINUTES = [0, 30, 60, 120] as const;
+/** The most firestore.rules allows either way: a day. */
+export const MAX_AUTO_MINUTES = 24 * 60;
 
 export type CheckInStatus = 'not-open' | 'open' | 'closed';
 
