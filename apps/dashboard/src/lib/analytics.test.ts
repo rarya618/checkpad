@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropOuts } from './analytics';
+import { byEmailDomain, dropOuts, topDomains } from './analytics';
 
 const person = (ticket: string, checkedIn = false, walkIn = false) => ({ ticket, checkedInAt: checkedIn ? new Date() : null, walkIn });
 
@@ -30,5 +30,23 @@ describe('dropOuts', () => {
 
 	it('is nothing out of nothing, not a share of it', () => {
 		expect(dropOuts([], [])).toEqual({ droppedOut: 0, registered: 0, rate: 0, byStatus: [], cameAnyway: 0 });
+	});
+});
+
+describe('byEmailDomain', () => {
+	const a = (email: string, checkedIn = false, walkIn = false) => ({ email, checkedInAt: checkedIn ? new Date() : null, walkIn });
+
+	it('counts registered people once per email, by lower-case domain, largest first', () => {
+		const roster = [a('x@Gmail.com', true), a('X@gmail.com'), a('y@gmail.com'), a('z@unsw.edu.au', true), a('w@walk.in', true, true)];
+		expect(byEmailDomain(roster)).toEqual([
+			{ name: 'gmail.com', total: 2, checkedIn: 1 },
+			{ name: 'unsw.edu.au', total: 1, checkedIn: 1 },
+		]);
+	});
+
+	it('folds the smallest domains together, unless only one is left over', () => {
+		const list = ['a', 'b', 'c', 'd'].map((name, i) => ({ name, total: 4 - i, checkedIn: 1 }));
+		expect(topDomains(list, 3)).toEqual(list);
+		expect(topDomains(list, 2)).toEqual([list[0], list[1], { name: 'Other domains (2)', total: 3, checkedIn: 2 }]);
 	});
 });

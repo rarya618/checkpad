@@ -71,6 +71,43 @@ export function byTicketType(roster: RosterAttendee[]) {
 	return [...types].map(([name, t]) => ({ name, ...t })).sort((a, b) => b.total - a.total);
 }
 
+/** Domains shown before the rest are folded into one row. */
+const SHOWN_DOMAINS = 8;
+
+/**
+ * Registered people (not walk-ins, who always check in) by their email's domain, each with how
+ * many checked in, largest first. Several tickets under one email count once. Every domain, so
+ * events add up (sumRows); fold them with topDomains to show.
+ */
+export function byEmailDomain(roster: Pick<RosterAttendee, 'email' | 'walkIn' | 'checkedInAt'>[]): AnswerCount[] {
+	const people = new Map<string, boolean>();
+	for (const a of roster) {
+		const email = a.email.trim().toLowerCase();
+		if (a.walkIn || !email.includes('@')) continue;
+		people.set(email, people.get(email) || Boolean(a.checkedInAt));
+	}
+	const domains = new Map<string, AnswerCount>();
+	for (const [email, checkedIn] of people) {
+		const name = email.slice(email.lastIndexOf('@') + 1);
+		const d = domains.get(name) ?? { name, total: 0, checkedIn: 0 };
+		d.total++;
+		if (checkedIn) d.checkedIn++;
+		domains.set(name, d);
+	}
+	return [...domains.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+
+/** The largest domains, the rest folded into "Other domains"; a lone leftover shows as itself. */
+export function topDomains(list: AnswerCount[], shown = SHOWN_DOMAINS): AnswerCount[] {
+	const sorted = [...list].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+	if (sorted.length <= shown + 1) return sorted;
+	const rest = sorted.slice(shown);
+	return [
+		...sorted.slice(0, shown),
+		{ name: `Other domains (${rest.length})`, total: rest.reduce((n, d) => n + d.total, 0), checkedIn: rest.reduce((n, d) => n + d.checkedIn, 0) },
+	];
+}
+
 export interface AnswerCount {
 	name: string;
 	total: number;
