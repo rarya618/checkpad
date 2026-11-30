@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.8.1 (2026-11-30)
+
+- [organisers, attendees] The changelog lists every change as a row, grouped under each minor version, with older versions folded away until you open them
+- [organisers, attendees] Search the changelog: type a word or a version number, and the lines that match are marked
+
 ## 1.8.0 (2026-11-30)
 
 - [organisers] Self check-in can open and close by itself: in Event settings or New event, choose how long before the start it opens and how long after the end it closes
