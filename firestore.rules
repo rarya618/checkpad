@@ -188,7 +188,7 @@ service cloud.firestore {
           'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns'])
         && data.keys().hasOnly(['slug', 'name', 'description', 'status', 'startsAt', 'endsAt', 'timeZone', 'teamIds',
           'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns', 'walkInTicketTitle', 'walkInVenue',
-          'ticketUrl', 'statusChangedBy', 'statusChangedAt', 'legacyId', 'importedQuestions'])
+          'ticketUrl', 'statusChangedBy', 'statusChangedAt', 'legacyId', 'importedQuestions', 'declinesRecordedAt'])
         && isSlug(data.slug)
         && isName(data.name)
         && isText(data.description, 500)
@@ -211,7 +211,9 @@ service cloud.firestore {
         && isText(data.get('walkInVenue', ''), 200)
         && isTicketUrl(data.get('ticketUrl', ''))
         // Registration questions its imports have seen → whether their answers are kept (at most 50 per file)
-        && (!('importedQuestions' in data) || (data.importedQuestions is map && data.importedQuestions.size() <= 200));
+        && (!('importedQuestions' in data) || (data.importedQuestions is map && data.importedQuestions.size() <= 200))
+        // When an import first saved who's no longer coming (declines, below)
+        && (!('declinesRecordedAt' in data) || data.declinesRecordedAt is timestamp);
     }
 
     // Where to get a ticket, or '' for none: a web address, as cleanTicketUrl in

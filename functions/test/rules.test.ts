@@ -258,6 +258,12 @@ describe('changing events', () => {
 		await assertFails(updateDoc(doc(tom(), 'events/syd'), { importedQuestions: { 'University Email': false } }));
 	});
 
+	test('organisers mark when an import first recorded who dropped out', async () => {
+		await assertSucceeds(updateDoc(doc(priya(), 'events/syd'), { declinesRecordedAt: serverTimestamp() }));
+		await assertFails(updateDoc(doc(priya(), 'events/syd'), { declinesRecordedAt: 'yesterday' }));
+		await assertFails(updateDoc(doc(tom(), 'events/syd'), { declinesRecordedAt: serverTimestamp() }));
+	});
+
 	test('a ticket link is a web address, or empty for none', async () => {
 		const set = (ticketUrl: unknown) => updateDoc(doc(priya(), 'events/syd'), { ticketUrl });
 		await assertSucceeds(set('https://lu.ma/october-meetup'));

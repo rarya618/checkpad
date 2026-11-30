@@ -35,6 +35,11 @@ export interface EventDoc {
 	statusChangedAt?: Timestamp;
 	/** Registration questions its imports have seen → whether their answers are kept; later imports follow the choice. */
 	importedQuestions?: Record<string, boolean>;
+	/**
+	 * When an import first saved who's no longer coming (declines), from a file with a status
+	 * column; absent before then, so Analytics can tell no drop-outs from none recorded.
+	 */
+	declinesRecordedAt?: Timestamp;
 }
 
 /** events/{eventId}/attendees/{ticket} */

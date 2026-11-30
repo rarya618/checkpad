@@ -117,6 +117,11 @@ describe('planFromText', () => {
 		expect(p.added.map((r) => r.ticket)).toEqual(['t2']);
 	});
 
+	it('knows whether the file says who’s coming at all', () => {
+		expect(plan('First name,Email,Ticket,Approval status\nA,a@example.com,T1,approved\n').tracksStatus).toBe(true);
+		expect(plan('First name,Email,Ticket\nA,a@example.com,T1\n').tracksStatus).toBe(false);
+	});
+
 	it('skips declined rows the database wouldn’t take', () => {
 		const p = plan('First name,Email,Ticket,Status\nA,not-an-email,T1,declined\n');
 		expect(p.declines).toEqual([]);

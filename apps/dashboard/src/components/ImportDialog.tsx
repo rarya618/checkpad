@@ -7,7 +7,7 @@ import upload from '../assets/upload.svg';
 import x from '../assets/x.svg';
 import { importCount, planImport, skippedCount, sourceName, type ImportError, type ImportOptions, type ImportPlan } from '../lib/attendeeImport';
 import { useDeclines } from '../lib/declines';
-import { setImportedQuestions, type DashboardEvent } from '../lib/events';
+import { markDeclinesRecorded, setImportedQuestions, type DashboardEvent } from '../lib/events';
 import { useMe } from '../lib/organisers';
 import { importAttendees, useRoster } from '../lib/roster';
 import { showToast } from '../lib/toast';
@@ -124,8 +124,10 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 		const questions = { ...event.importedQuestions, ...Object.fromEntries(plan.allQuestions.map((q) => [q, !skipQuestions.includes(q)])) };
 		const changed = Object.keys(questions).some((q) => event.importedQuestions[q] !== questions[q]);
 		const remember = changed ? setImportedQuestions(event, questions) : Promise.resolve();
+		// From the first file that says who's coming, Analytics can count who dropped out
+		const recorded = plan.tracksStatus && !event.declinesRecordedAt ? markDeclinesRecorded(event) : Promise.resolve();
 		// The list shows them straight away; the toast waits until they're saved
-		Promise.all([importAttendees(event, roster, plan, checkIns, goes), remember]).then(
+		Promise.all([importAttendees(event, roster, plan, checkIns, goes), remember, recorded]).then(
 			() => showToast(message, skipped || plan.declines.length ? { label: 'Details', onClick: () => onImported?.(ran) } : undefined),
 			() => showToast('The import stopped partway. Import the same file again to finish it.'),
 		);

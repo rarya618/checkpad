@@ -120,6 +120,8 @@ export interface ImportPlan {
 	declinedCheckedIn: string[];
 	/** Saved declines whose ticket the file has as coming again: their decline is removed. */
 	undeclined: string[];
+	/** The file has a status column, so it says who's no longer coming (Bevy's exports don't). */
+	tracksStatus: boolean;
 	/**
 	 * Check-ins the file records for people who aren't checked in here, imported only when the
 	 * organiser asks. Check-ins made here always stay as they are.
@@ -374,6 +376,7 @@ export function planFromText(
 		leaving: [],
 		declinedCheckedIn: [],
 		undeclined: [],
+		tracksStatus: index.status >= 0,
 		checkIns: [],
 		checkInsWithoutTime: [],
 		sharedEmails: [],

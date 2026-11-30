@@ -48,6 +48,8 @@ export interface DashboardEvent extends CheckpadEvent {
 	migrated: boolean;
 	/** Registration questions its imports have seen → whether their answers are kept, so later imports follow the choice. */
 	importedQuestions: Record<string, boolean>;
+	/** When an import first saved who's no longer coming (ISO); null until one with a status column has, so Analytics doesn't read none as nobody. */
+	declinesRecordedAt: string | null;
 }
 
 /** What New event and Event settings edit. */
@@ -84,6 +86,7 @@ function toEvent(snap: DocumentSnapshot): DashboardEvent {
 		selfCheckInChangedAt: iso(data.statusChangedAt),
 		migrated: Boolean(data.legacyId),
 		importedQuestions: data.importedQuestions ?? {},
+		declinesRecordedAt: iso(data.declinesRecordedAt),
 	};
 }
 
@@ -247,6 +250,11 @@ export function ownsEvent(me: Pick<Organiser, 'role' | 'teamId'>, event: Pick<Da
 /** Remembers the registration questions the event's imports have seen and which of them are kept (Import attendees). */
 export function setImportedQuestions(event: DashboardEvent, questions: Record<string, boolean>) {
 	return updateDoc(doc(db, 'events', event.id), { importedQuestions: questions });
+}
+
+/** Marks the event as having its drop-outs recorded, by the first import whose file says who's coming. */
+export function markDeclinesRecorded(event: DashboardEvent) {
+	return updateDoc(doc(db, 'events', event.id), { declinesRecordedAt: serverTimestamp() });
 }
 
 /** A venue a team has used, and the last of its events there. */
