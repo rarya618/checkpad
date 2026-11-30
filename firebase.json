@@ -106,6 +106,15 @@
           ]
         },
         {
+          "source": "/email/*.woff2",
+          "headers": [
+            {
+              "key": "Access-Control-Allow-Origin",
+              "value": "*"
+            }
+          ]
+        },
+        {
           "source": "/_astro/**",
           "headers": [
             {
