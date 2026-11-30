@@ -136,7 +136,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'The ticket number. This is how people are matched when you import again.',
 					'Ticket type, shown in the attendee list and in Analytics.',
 					'When they registered, for Analytics’ Registrations section: when people signed up, day by day, and which of them came.',
-					'Status. Only people who are going are imported.',
+					'Status. Only people who are going are added to the list. People who declined, aren’t going, cancelled or were refunded are saved apart, for Analytics (below).',
 					'What each ticket cost, and the discount and access codes used. These are saved apart from the attendee list, where only organisers can see them, and each import replaces them, so refunds show up. Free tickets with no code aren’t saved.',
 					'Check-ins, only if you turn on Import check-ins. People checked in on the platform but not in Checkpad are checked in at the time the platform recorded. Use it when the platform ran check-in, not alongside Checkpad.',
 				],
@@ -145,7 +145,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 			'Rows are skipped, with the reason and the row numbers shown before you import, when they:',
 			{
 				list: [
-					'are on the waitlist, waiting for approval, declined, invited but not registered, not going, cancelled or refunded',
+					'are on the waitlist, waiting for approval, or invited but not registered',
 					'have no email address, or one that isn’t valid',
 					'have no first name or no ticket number',
 					'repeat a ticket number from an earlier row',
@@ -153,7 +153,9 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'have the email of a walk-in already on the list',
 				],
 			},
-			'Importing again adds new people and updates the names, ticket types, answers and registration dates of people already on the list. It doesn’t change anyone’s email, undo or move a check-in made in Checkpad, or remove anyone: people who cancel after an import stay on the list.',
+			'People the file has as declined, not going, cancelled or refunded are counted under Not coming. Their names, emails, ticket types, answers and registration dates are saved apart from the attendee list, for Analytics: they can’t check in, and they aren’t in the counts, the prize draw or Export attendance. If someone comes again in a later file, they’re added to the list as usual.',
+			'Importing again adds new people and updates the names, ticket types, answers and registration dates of people already on the list. It doesn’t change anyone’s email, or undo or move a check-in made in Checkpad.',
+			'If people already on the list have since declined, cancelled or been refunded, the import offers Take people no longer coming off the list. Ticked, they leave the list, and their details are still saved for Analytics. People who have checked in stay on the list either way. To have it ticked whenever you import, turn on Take people no longer coming off the list under Importing attendees on your Profile page.',
 			{ tip: 'Walk-ins added by mistake can be removed from the attendee list: choose Remove walk-in from their row’s menu.' },
 		],
 	},

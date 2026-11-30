@@ -185,8 +185,13 @@ events/{eventId}/attendees/{ticket}  firstName, lastName, email (lowercase), sou
 events/{eventId}/payments/{ticket}   source, amounts (name → cents: price, paid, passedOnFees, earnings…),
                                      currency?, discountCode?, accessCode?, gateway?, importedAt, importedBy
                                      (organisers only; replaced by each import)
+events/{eventId}/declines/{ticket}   firstName, lastName, email, source, status ('declined' | 'not-going' |
+                                     'cancelled' | 'refunded'), ticketType?, answers?, registeredAt?,
+                                     declinedSeenAt (the first import that found it), importedAt, importedBy
+                                     (organisers only, for Analytics; a ticket also on the list stayed on it)
 events/{eventId}/draw/{ticket}       result ('won' | 'not-here'), drawnAt, winnerNumber?
-admins/{email}                       role, teamId?, invitedAt, invitedBy, lastSignInAt?
+admins/{email}                       role, teamId?, invitedAt, invitedBy, lastSignInAt?,
+                                     removeDeclinedOnImport? (their own default, from Profile)
                                      (teamId null for super admins, and for an organiser invited
                                      to start a new team until they set it up on first sign-in)
 teams/{teamId}                       name, slug, walkInTicketPrefix, country?, city?, timeZone?,
@@ -196,7 +201,7 @@ signInCodes/{hash of email}          hash, wrongTries, expireAt (the latest emai
                                      deleted when used, after five wrong tries, or by a TTL policy)
 ```
 
-Imports write in batches of at most 500, so a large import isn't all-or-nothing; it stays safe to re-run because it merges by ticket number. One importer reads every platform's CSV, matching columns by name (`apps/dashboard/src/lib/attendeeImport.ts`). Luma has no tickets, so its guests are filed under their `guest_id` and the check-in confirmation hides it; a status column (Luma's `approval_status`) keeps the waitlist, pending, declined and invited guests out. Columns that aren't a known field or one the platform adds (payments, phone numbers, ad tracking) are the organiser's registration questions, saved in `answers`.
+Imports write in batches of at most 500, so a large import isn't all-or-nothing; it stays safe to re-run because it merges by ticket number. One importer reads every platform's CSV, matching columns by name (`apps/dashboard/src/lib/attendeeImport.ts`). Luma has no tickets, so its guests are filed under their `guest_id` and the check-in confirmation hides it; a status column (Luma's `approval_status`) keeps the waitlist, pending and invited guests out. People declined, not going, cancelled or refunded are saved whole in `declines` instead, on every import, and leave the attendee list when the organiser ticks "Take people no longer coming off the list" (its default is theirs to set on Profile), unless they've checked in. Keeping them apart from `attendees` means check-in, the counts, the prize draw and export never need to leave them out. Columns that aren't a known field or one the platform adds (payments, phone numbers, ad tracking) are the organiser's registration questions, saved in `answers`.
 
 Prize draw results are saved per event, so a refresh or a second organiser's laptop doesn't lose the winners or redraw someone. The old app kept them only in the browser tab. Anyone in `draw` is out of the pool; Start over deletes the event's `draw` documents. An admin with no `lastSignInAt` shows as "Invited" on the Organisers page.
 
