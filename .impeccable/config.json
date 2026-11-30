@@ -50,6 +50,12 @@
         ],
         "createdAt": "2026-11-20T17:21:29.834Z",
         "reason": "Measured in a browser: every text colour is at least 4.96:1 in light and 10.3:1 in dark mode (the dark colours sit in a prefers-color-scheme block)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-11-30T07:22:32.860Z",
+        "reason": "Brand font used across apps/web and apps/dashboard; issue #3 asks the emails to match it and the user asked for steps 2 and 3"
       }
     ]
   }
