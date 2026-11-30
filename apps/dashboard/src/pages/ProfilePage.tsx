@@ -3,19 +3,20 @@ import { findCountry } from '@checkpad/shared/countries';
 import { useState } from 'react';
 import { TextField } from '../components/Field';
 import FormCard from '../components/FormCard';
+import { SwitchRow } from '../components/Switch';
 import PageHeader from '../components/PageHeader';
 import TeamLink from '../components/TeamLink';
 import { signOut, useSession } from '../lib/auth';
 import { WEB_URL } from '../lib/config';
-import { roleLabel, saveMyName, useMe, type Organiser } from '../lib/organisers';
+import { roleLabel, saveMyName, saveRemoveDeclinedOnImport, useMe, type Organiser } from '../lib/organisers';
 import { usePageArrival } from '../lib/pageTransition';
 import { teamName, useTeams, type Team } from '../lib/teams';
 import { showToast } from '../lib/toast';
 
 const VERSION = import.meta.env.VITE_CHECKPAD_VERSION;
 
-// The signed-in organiser's own page: their name (the one thing they change here; firestore.rules),
-// their address and role, their team and its link, and how they're signed in. Email, role and
+// The signed-in organiser's own page: their name and how their imports start (the things they
+// change here; firestore.rules), their address and role, their team and its link, and how they're signed in. Email, role and
 // team are a super admin's to change, on Organisers.
 
 /** What your role lets you do, in your own team's terms. */
@@ -36,6 +37,7 @@ export default function ProfilePage() {
 			<div className="flex max-w-2xl flex-col gap-5 px-6 pt-3.5 pb-7">
 				<Details me={me} team={team ? team.name : me.teamId ? teamName(teams, me.teamId) : null} />
 				{team && <TeamCard team={team} />}
+				{me.role !== 'team-member' && <Imports me={me} />}
 				<SigningIn />
 				{/* Which version is live, for telling apart what you see from what was just deployed,
 				    and what changed in it for organisers (apps/web/src/pages/changelog.astro) */}
@@ -108,6 +110,20 @@ function TeamCard({ team }: { team: Team }) {
 			<div className="@container">
 				<TeamLink team={team} />
 			</div>
+		</FormCard>
+	);
+}
+
+/** How the import dialog starts, so organisers who always choose the same needn't each time. */
+function Imports({ me }: { me: Organiser }) {
+	return (
+		<FormCard title="Importing attendees" description="How each import starts. You can still change it for one import.">
+			<SwitchRow
+				label="Take people no longer coming off the list"
+				note="People the file has as declined, not going, cancelled or refunded leave the attendee list, unless they’ve checked in. Their details are saved for Analytics either way."
+				checked={me.removeDeclinedOnImport}
+				onChange={(remove) => saveRemoveDeclinedOnImport(me, remove).catch(() => showToast('Couldn’t save that. Try again.'))}
+			/>
 		</FormCard>
 	);
 }

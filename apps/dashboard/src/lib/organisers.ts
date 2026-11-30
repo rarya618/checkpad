@@ -41,6 +41,8 @@ export interface Organiser {
 	teamId: string | null;
 	/** Invited but hasn't signed in yet. */
 	invited: boolean;
+	/** Whether imports start with "Take people no longer coming off the list" ticked; their own choice, on Profile. */
+	removeDeclinedOnImport: boolean;
 }
 
 function toOrganiser(snap: DocumentSnapshot): Organiser {
@@ -53,6 +55,7 @@ function toOrganiser(snap: DocumentSnapshot): Organiser {
 		role: data.role,
 		teamId: data.teamId ?? null,
 		invited: !data.lastSignInAt,
+		removeDeclinedOnImport: data.removeDeclinedOnImport === true,
 	};
 }
 
@@ -146,6 +149,11 @@ export function inviteOrganiser(email: string, role: Role, teamId: string | null
 /** Your own name, from the Profile page (firestore.rules lets you change only that). */
 export function saveMyName(me: Organiser, name: string) {
 	return updateDoc(doc(db, 'admins', me.id), { name: name.trim() });
+}
+
+/** Your own default for imports, from the Profile page. */
+export function saveRemoveDeclinedOnImport(me: Organiser, remove: boolean) {
+	return updateDoc(doc(db, 'admins', me.id), { removeDeclinedOnImport: remove });
 }
 
 /** What went wrong with a change to an organiser, for the dialog to say. */

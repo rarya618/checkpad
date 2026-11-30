@@ -5,8 +5,10 @@ import chevron from '../assets/chevron-small.svg';
 import fileIcon from '../assets/file.svg';
 import upload from '../assets/upload.svg';
 import x from '../assets/x.svg';
-import { importCount, planImport, skippedCount, sourceName, type ImportError, type ImportPlan } from '../lib/attendeeImport';
+import { importCount, planImport, skippedCount, sourceName, type ImportError, type ImportOptions, type ImportPlan } from '../lib/attendeeImport';
+import { useDeclines } from '../lib/declines';
 import { setImportedQuestions, type DashboardEvent } from '../lib/events';
+import { useMe } from '../lib/organisers';
 import { importAttendees, useRoster } from '../lib/roster';
 import { showToast } from '../lib/toast';
 import Dialog from './Dialog';
@@ -26,10 +28,16 @@ interface Props {
 
 export default function ImportDialog({ event, onClose, onImported, done }: Props) {
 	const roster = useRoster(event.slug);
+	// Declines earlier imports saved, so this one updates them rather than saving them again
+	const declines = useDeclines(event);
+	const savedDeclines = declines?.map((d) => d.ticket);
 	const [result, setResult] = useState<ImportPlan | ImportError | null>(done ?? null);
 	// Both off by default: an import otherwise never checks anyone in, and keeps one ticket per email
 	const [withCheckIns, setWithCheckIns] = useState(false);
 	const [keepSharedEmails, setKeepSharedEmails] = useState(false);
+	// Whether people no longer coming leave the list starts as the organiser chose on Profile
+	const takeOffByDefault = useMe().removeDeclinedOnImport;
+	const [takeOff, setTakeOff] = useState(takeOffByDefault);
 	// Questions whose answers aren't imported, starting from what this event's earlier imports chose
 	const leftOutBefore = Object.keys(event.importedQuestions).filter((q) => !event.importedQuestions[q]);
 	const [skipQuestions, setSkip] = useState<string[]>(leftOutBefore);
@@ -57,24 +65,39 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 	// Check-ins for people already on the list; new people's are counted in "New"
 	const added = new Set(plan?.added.map((row) => row.ticket.toLowerCase()));
 	const checkInsOnList = checkIns.filter((c) => !added.has(c.ticket.toLowerCase())).length;
+	// People on the list no longer coming who leave it, if the organiser chooses
+	const leaving = done ? done.leaving : takeOff ? (plan?.leaving ?? []) : [];
+
+	async function replan(chosen: File, options: ImportOptions) {
+		setResult(await planImport(chosen, roster, { savedDeclines, ...options }));
+	}
 
 	async function read(chosen: File) {
 		setFile(chosen);
 		setWithCheckIns(false);
 		setKeepSharedEmails(false);
+		setTakeOff(takeOffByDefault);
 		setSkip(leftOutBefore);
-		setResult(await planImport(chosen, roster, { skipQuestions: leftOutBefore }));
+		await replan(chosen, { skipQuestions: leftOutBefore });
 	}
+
+	// A file read before the saved declines arrived is read again with them
+	const declinesLoaded = declines !== undefined;
+	useEffect(() => {
+		if (declinesLoaded && file && !done) replan(file, { keepSharedEmails, skipQuestions });
+		// Only when they arrive: the choices re-read the file themselves
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [declinesLoaded]);
 
 	async function toggleSharedEmails(keep: boolean) {
 		setKeepSharedEmails(keep);
-		if (file) setResult(await planImport(file, roster, { keepSharedEmails: keep, skipQuestions }));
+		if (file) await replan(file, { keepSharedEmails: keep, skipQuestions });
 	}
 
 	async function toggleQuestion(question: string, keep: boolean) {
 		const next = keep ? skipQuestions.filter((q) => q !== question) : [...skipQuestions, question];
 		setSkip(next);
-		if (file) setResult(await planImport(file, roster, { keepSharedEmails, skipQuestions: next }));
+		if (file) await replan(file, { keepSharedEmails, skipQuestions: next });
 	}
 
 	// On a re-import, questions this event hasn't seen before are pointed out: they arrive ticked.
@@ -86,16 +109,24 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 
 	function runImport() {
 		if (!plan) return;
-		const ran = { ...plan, checkIns };
+		// Anyone checked in here since the file was read stays on the list
+		const checkedIn = new Set(roster.filter((a) => a.checkedInAt).map((a) => a.id));
+		const goes = leaving.filter((ticket) => !checkedIn.has(ticket));
+		const ran = { ...plan, checkIns, leaving: goes };
 		const skipped = skippedCount(plan);
-		const message = `Imported ${count} attendee${count === 1 ? '' : 's'}${checkIns.length ? `, ${checkIns.length} checked in` : ''}${skipped ? `. ${skipped} row${skipped === 1 ? '' : 's'} skipped` : ''}`;
+		const message = [
+			`Imported ${count} attendee${count === 1 ? '' : 's'}`,
+			checkIns.length ? `, ${checkIns.length} checked in` : '',
+			goes.length ? `, ${goes.length} taken off the list` : '',
+			skipped ? `. ${skipped} row${skipped === 1 ? '' : 's'} skipped` : '',
+		].join('');
 		// Remember this file's questions and which are kept, alongside earlier files' that this one doesn't have
 		const questions = { ...event.importedQuestions, ...Object.fromEntries(plan.allQuestions.map((q) => [q, !skipQuestions.includes(q)])) };
 		const changed = Object.keys(questions).some((q) => event.importedQuestions[q] !== questions[q]);
 		const remember = changed ? setImportedQuestions(event, questions) : Promise.resolve();
 		// The list shows them straight away; the toast waits until they're saved
-		Promise.all([importAttendees(event, roster, plan, checkIns), remember]).then(
-			() => showToast(message, skipped ? { label: 'Details', onClick: () => onImported?.(ran) } : undefined),
+		Promise.all([importAttendees(event, roster, plan, checkIns, goes), remember]).then(
+			() => showToast(message, skipped || plan.declines.length ? { label: 'Details', onClick: () => onImported?.(ran) } : undefined),
 			() => showToast('The import stopped partway. Import the same file again to finish it.'),
 		);
 		onClose();
@@ -117,8 +148,13 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 							Choose another file
 						</button>
 					) : (
-						<button type="button" disabled={!plan || count === 0} onClick={runImport} className={`${buttonClass('primary')} disabled:opacity-50`}>
-							{plan ? `Import ${count} attendee${count === 1 ? '' : 's'}` : 'Import'}
+						<button
+							type="button"
+							disabled={!plan || !declinesLoaded || (count === 0 && plan.declines.length === 0)}
+							onClick={runImport}
+							className={`${buttonClass('primary')} disabled:opacity-50`}
+						>
+							{plan && count > 0 ? `Import ${count} attendee${count === 1 ? '' : 's'}` : 'Import'}
 						</button>
 					)}
 				</>
@@ -181,13 +217,14 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 				</div>
 			)}
 
-			{plan && !done && (plan.sharedEmails.length > 0 || plan.checkIns.length > 0) && (
+			{plan && !done && (plan.sharedEmails.length > 0 || plan.checkIns.length > 0 || plan.leaving.length > 0) && (
 				<fieldset className="flex flex-col gap-2">
 					<legend className="mb-2 text-sm font-bold">Options</legend>
 					{plan.sharedEmails.length > 0 && (
 						<Option label="Keep tickets that share an email" note={sharedEmailNote(plan)} checked={keepSharedEmails} onChange={toggleSharedEmails} />
 					)}
 					{plan.checkIns.length > 0 && <Option label="Import check-ins" note={checkInNote(plan, platform)} checked={withCheckIns} onChange={setWithCheckIns} />}
+					{plan.leaving.length > 0 && <Option label="Take people no longer coming off the list" note={leavingNote(plan, platform)} checked={takeOff} onChange={setTakeOff} />}
 				</fieldset>
 			)}
 
@@ -201,6 +238,8 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 						{plan.updated.length > 0 && <Tally label="Updated" note={`Name, ticket type or answers changed${platform ? ` in ${platform}` : ''}`} count={plan.updated.length} />}
 						{plan.unchanged > 0 && <Tally label="Unchanged" note="Already up to date" count={plan.unchanged} />}
 						{checkInsOnList > 0 && <Tally label="Checked in" note={`Already on the list, at the times ${platform ?? 'the file'} recorded`} count={checkInsOnList} />}
+						{plan.declines.length > 0 && <Tally label="Not coming" note="Declined, not going, cancelled or refunded: saved for Analytics" count={plan.declines.length} />}
+						{leaving.length > 0 && <Tally label="Taken off the list" note="No longer coming, and not checked in here" count={leaving.length} />}
 						<Skipped plan={plan} />
 					</dl>
 				</section>
@@ -450,6 +489,17 @@ function checkInNote(plan: ImportPlan, platform: string | null) {
 	const parts = [
 		`${n} ${n === 1 ? 'person is' : 'people are'} checked in ${platform ? `on ${platform}` : 'in the file'} but not here. They’re checked in at the times ${platform ? 'it' : 'the file'} recorded.`,
 		missing > 0 && `${missing === 1 ? 'One row has' : `${missing} rows have`} no check-in time we can read, so ${missing === 1 ? 'it stays' : 'they stay'} as they are.`,
+	];
+	return parts.filter(Boolean).join(' ');
+}
+
+/** "4 people on the list have declined, cancelled or been refunded on Luma…" */
+function leavingNote(plan: ImportPlan, platform: string | null) {
+	const n = plan.leaving.length;
+	const stay = plan.declinedCheckedIn.length;
+	const parts = [
+		`${n === 1 ? 'One person' : `${n} people`} on the list ${n === 1 ? 'has' : 'have'} declined, cancelled or been refunded ${platform ? `on ${platform}` : 'since'}. Their details are still saved for Analytics.`,
+		stay > 0 && `${stay === 1 ? 'One more is' : `${stay} more are`} checked in here, so ${stay === 1 ? 'stays' : 'stay'} on the list.`,
 	];
 	return parts.filter(Boolean).join(' ');
 }

@@ -82,6 +82,17 @@ export function parseCents(text: string): number | undefined {
 	return minus || innerMinus || /^\(.*\)$/.test(text.trim()) ? -cents : cents;
 }
 
+/** Statuses that mean someone registered and is no longer coming, saved as declines. */
+export type DeclineStatus = 'declined' | 'not-going' | 'cancelled' | 'refunded';
+
+/** Someone the file says is no longer coming: their record, saved apart from the list. */
+export interface ImportDecline extends Omit<ImportRow, 'payment'> {
+	status: DeclineStatus;
+	/** Saved by an earlier import already, so it's updated, keeping when it was first seen. */
+	saved: boolean;
+	// `ticket` is the saved decline's or the list's spelling of it, when either has one
+}
+
 /** Someone the file has as checked in who isn't checked in here yet, and when they arrived. */
 export interface ImportCheckIn {
 	ticket: string;
@@ -101,6 +112,14 @@ export interface ImportPlan {
 	unchanged: number;
 	/** Reason → spreadsheet row numbers (the header is row 1). */
 	skipped: Map<string, number[]>;
+	/** Everyone the file says is no longer coming (declined, not going, cancelled, refunded), saved for Analytics. */
+	declines: ImportDecline[];
+	/** Of them, people on the list who haven't checked in here: taken off it when the organiser asks. Their tickets. */
+	leaving: string[];
+	/** Of them, people already checked in here, who stay on the list whatever the organiser chooses. Their tickets. */
+	declinedCheckedIn: string[];
+	/** Saved declines whose ticket the file has as coming again: their decline is removed. */
+	undeclined: string[];
 	/**
 	 * Check-ins the file records for people who aren't checked in here, imported only when the
 	 * organiser asks. Check-ins made here always stay as they are.
@@ -126,6 +145,8 @@ export interface ImportOptions {
 	keepSharedEmails?: boolean;
 	/** Questions not to save answers to; answers already saved to them are removed. */
 	skipQuestions?: string[];
+	/** Tickets of the declines earlier imports saved for this event. */
+	savedDeclines?: string[];
 }
 
 export type ImportError =
@@ -190,10 +211,14 @@ const notComing: Record<string, string> = {
 	pending: 'Waiting for approval',
 	declined: 'Declined',
 	invited: 'Invited but not registered',
-	notgoing: 'Not going',
-	cancelled: 'Cancelled',
-	canceled: 'Cancelled',
-	refunded: 'Refunded',
+};
+// Statuses that mean they registered and then stopped coming: saved, not just skipped
+const noLongerComing: Record<string, DeclineStatus> = {
+	declined: 'declined',
+	notgoing: 'not-going',
+	cancelled: 'cancelled',
+	canceled: 'cancelled',
+	refunded: 'refunded',
 };
 
 const MAX_QUESTIONS = 50; // firestore.rules
@@ -327,6 +352,7 @@ export function planFromText(
 	const codeCols = keys.flatMap((k, col) => (codeColumns[k] ? [{ col, name: codeColumns[k] }] : []));
 
 	const byTicket = new Map(roster.filter((a) => a.ticket).map((a) => [a.ticket!.toLowerCase(), a]));
+	const savedDeclines = new Map((options.savedDeclines ?? []).map((t) => [t.toLowerCase(), t]));
 	// One ticket per person, unless asked otherwise: people register twice (once under an account
 	// handle, say), and the counts and turnout are per person. Walk-ins count too, always, so a
 	// late list doesn't add them again.
@@ -344,6 +370,10 @@ export function planFromText(
 		updated: [],
 		unchanged: 0,
 		skipped: new Map(),
+		declines: [],
+		leaving: [],
+		declinedCheckedIn: [],
+		undeclined: [],
 		checkIns: [],
 		checkInsWithoutTime: [],
 		sharedEmails: [],
@@ -358,7 +388,8 @@ export function planFromText(
 		const rowNumber = i + 2;
 
 		const status = cell(index.status);
-		if (!coming.has(key(status))) return skip(notComing[key(status)] ?? `Status is “${status}”`, rowNumber);
+		const declined = noLongerComing[key(status)];
+		if (!coming.has(key(status)) && !declined) return skip(notComing[key(status)] ?? `Status is “${status}”`, rowNumber);
 
 		let firstName = cell(index.firstName);
 		let lastName = cell(index.lastName);
@@ -401,6 +432,22 @@ export function planFromText(
 		seen.add(row.ticket.toLowerCase());
 
 		const existing = byTicket.get(row.ticket.toLowerCase());
+		if (declined) {
+			// The whole record, for Analytics; what this file doesn't say comes from the list
+			const { payment: _, ...person } = row;
+			if (existing) {
+				if (!person.ticketType && existing.ticketType) person.ticketType = existing.ticketType;
+				if (!plan.allQuestions.length && existing.answers) person.answers = existing.answers;
+				if (!person.registeredAt && existing.registeredAt) person.registeredAt = existing.registeredAt;
+			}
+			const savedAs = savedDeclines.get(row.ticket.toLowerCase());
+			plan.declines.push({ ...person, ticket: savedAs ?? existing?.ticket ?? row.ticket, status: declined, saved: savedAs !== undefined });
+			// Walk-ins have Checkpad's own tickets, so a file never declines one
+			if (existing && !existing.walkIn) (existing.checkedInAt ? plan.declinedCheckedIn : plan.leaving).push(existing.ticket!);
+			return;
+		}
+		const wasDeclined = savedDeclines.get(row.ticket.toLowerCase());
+		if (wasDeclined) plan.undeclined.push(wasDeclined);
 		// A ticket already on the list is updated whatever its email; a new one needs a new email
 		if (!existing && (onList.has(row.email) || seenEmails.has(row.email))) {
 			if (walkedIn.has(row.email)) return skip('Already on the list as a walk-in', rowNumber);

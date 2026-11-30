@@ -152,12 +152,14 @@ export function removeAttendee(event: DashboardEvent, attendeeId: string) {
  * Writes 500 at a time, so a large import isn't all or nothing; it's safe to run again.
  * `checkIns` checks people in at the platform's times: new people as they're added, and people
  * already on the list one by one afterwards, so anyone checked in here meanwhile stays as they are.
+ * Saves everyone no longer coming apart too (declines.ts), and takes `leaving` off the list.
  */
 export async function importAttendees(
 	event: DashboardEvent,
 	roster: RosterAttendee[],
-	plan: Pick<ImportPlan, 'source' | 'allQuestions' | 'added' | 'updated' | 'payments' | 'strippedAnswers'>,
+	plan: Pick<ImportPlan, 'source' | 'allQuestions' | 'added' | 'updated' | 'payments' | 'strippedAnswers' | 'declines' | 'undeclined'>,
 	checkIns: ImportPlan['checkIns'] = [],
+	leaving: ImportPlan['leaving'] = [],
 ) {
 	const ids = new Map(roster.map((a) => [a.id.toLowerCase(), a.id]));
 	const arrived = new Map(checkIns.map((c) => [c.ticket.toLowerCase(), c.at]));
@@ -201,16 +203,41 @@ export async function importAttendees(
 			data: { answers: Object.keys(answers).length ? answers : deleteField() },
 			create: false,
 		})),
+		// Everyone no longer coming, saved before anyone leaves the list, so nobody's record is lost
+		...plan.declines.map(({ ticket, saved, status, ...row }) => ({
+			ref: doc(db, 'events', event.id, 'declines', ticket),
+			data: {
+				firstName: row.firstName,
+				lastName: row.lastName,
+				email: row.email,
+				source: plan.source,
+				status,
+				importedAt: serverTimestamp(),
+				importedBy: myEmail(),
+				...(saved ? {} : { declinedSeenAt: serverTimestamp() }),
+				...(row.ticketType && { ticketType: row.ticketType }),
+				...(Object.keys(row.answers).length ? { answers: row.answers } : saved && plan.allQuestions.length ? { answers: deleteField() } : {}),
+				...(row.registeredAt && { registeredAt: Timestamp.fromDate(row.registeredAt) }),
+			},
+			create: !saved,
+		})),
 		...plan.payments.map(({ ticket, payment }) => ({
 			ref: doc(db, 'events', event.id, 'payments', ids.get(ticket.toLowerCase()) ?? ticket),
 			data: { source: plan.source, ...payment, importedAt: serverTimestamp(), importedBy: myEmail() },
 			create: true,
 		})),
 	];
-	for (let i = 0; i < writes.length; i += 500) {
+	const deletes = [
+		// Coming again: no longer a decline
+		...plan.undeclined.map((ticket) => doc(db, 'events', event.id, 'declines', ticket)),
+		...leaving.map((ticket) => doc(attendees(event.id), ids.get(ticket.toLowerCase()) ?? ticket)),
+	];
+	const all = [...writes, ...deletes.map((ref) => ({ ref, data: null, create: false }))];
+	for (let i = 0; i < all.length; i += 500) {
 		const batch = writeBatch(db);
-		for (const { ref, data, create } of writes.slice(i, i + 500)) {
-			if (create) batch.set(ref, data);
+		for (const { ref, data, create } of all.slice(i, i + 500)) {
+			if (!data) batch.delete(ref);
+			else if (create) batch.set(ref, data);
 			else batch.update(ref, data);
 		}
 		await batch.commit();

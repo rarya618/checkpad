@@ -82,6 +82,47 @@ describe('planFromText', () => {
 		expect(skippedCount(p)).toBe(2);
 	});
 
+	it('saves people no longer coming, whole, rather than skipping them', () => {
+		const p = plan('First name,Email,Ticket,Status,Ticket type,Why?\nA,a@example.com,T1,declined,VIP,Busy\nB,B@example.com,T2,Not going,,\nC,c@example.com,T3,Refunded,,\nD,d@example.com,T4,canceled,,\n');
+		expect(p.added).toEqual([]);
+		expect(skippedCount(p)).toBe(0);
+		expect(p.declines.map((d) => [d.ticket, d.status, d.saved])).toEqual([
+			['T1', 'declined', false],
+			['T2', 'not-going', false],
+			['T3', 'refunded', false],
+			['T4', 'cancelled', false],
+		]);
+		expect(p.declines[0]).toMatchObject({ firstName: 'A', email: 'a@example.com', ticketType: 'VIP', answers: { 'Why?': 'Busy' } });
+		expect(p.declines[1].email).toBe('b@example.com');
+	});
+
+	it('offers to take declined people off the list, never anyone checked in or a walk-in', () => {
+		const roster = [
+			{ ticket: 'T1', email: 'a@example.com', firstName: 'A', lastName: '', ticketType: 'VIP', checkedInAt: null, walkIn: false },
+			{ ticket: 'T2', email: 'b@example.com', firstName: 'B', lastName: '', checkedInAt: new Date(), walkIn: false },
+			{ ticket: 'T3', email: 'c@example.com', firstName: 'C', lastName: '', checkedInAt: null, walkIn: false },
+		];
+		const p = plan('First name,Email,Ticket,Status\nA,a@example.com,t1,declined\nB,b@example.com,T2,cancelled\nC,c@example.com,T3,approved\nE,e@example.com,T5,declined\n', roster);
+		expect(p.leaving).toEqual(['T1']);
+		expect(p.declinedCheckedIn).toEqual(['T2']);
+		expect(p.unchanged).toBe(1);
+		// The list's spelling of the ticket, and what it knows that the file doesn't
+		expect(p.declines[0]).toMatchObject({ ticket: 'T1', ticketType: 'VIP' });
+	});
+
+	it('updates declines already saved, and removes them for people coming again', () => {
+		const p = plan('First name,Email,Ticket,Status\nA,a@example.com,t1,declined\nB,b@example.com,t2,approved\n', [], { savedDeclines: ['T1', 'T2'] });
+		expect(p.declines.map((d) => [d.ticket, d.saved])).toEqual([['T1', true]]);
+		expect(p.undeclined).toEqual(['T2']);
+		expect(p.added.map((r) => r.ticket)).toEqual(['t2']);
+	});
+
+	it('skips declined rows the database wouldn’t take', () => {
+		const p = plan('First name,Email,Ticket,Status\nA,not-an-email,T1,declined\n');
+		expect(p.declines).toEqual([]);
+		expect(p.skipped.get('Email address isn’t valid')).toEqual([2]);
+	});
+
 	it('skips rows the database wouldn’t take', () => {
 		const p = plan('First name,Email,Ticket\nA,,T1\nB,not-an-email,T2\nC,c@example.com,\nD,d@example.com,a/b\nE,e@example.com,T5\nF,f@example.com,t5\n');
 		expect(p.skipped).toEqual(
