@@ -2,7 +2,7 @@ import { buttonClass } from '@checkpad/shared/button';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { Section, SectionRail } from '../components/AnalyticsSections';
-import { AnswerRow, BarChart, ChartCard, CheckedInRow, LineChart, MANY_TICKET_TYPES, SplitBar, StatTile, TicketTypeRows, type Series } from '../components/Charts';
+import { AnswerRow, BarChart, ChartCard, CheckedInRow, DomainMix, LineChart, MANY_TICKET_TYPES, SplitBar, StatTile, TicketTypeRows, type Series } from '../components/Charts';
 import EventOverview from '../components/EventOverview';
 import { EventTicketSales } from '../components/TicketSales';
 import PageHeader from '../components/PageHeader';
@@ -88,7 +88,8 @@ export default function EventAnalyticsPage() {
 	const registeredCount = roster.filter((a) => !a.walkIn).length;
 	const canEdit = useCanEditEvents();
 	const questions = useMemo(() => registrationQuestions(roster), [roster]);
-	const domains = useMemo(() => topDomains(byEmailDomain(roster)), [roster]);
+	const allDomains = useMemo(() => byEmailDomain(roster), [roster]);
+	const domains = topDomains(allDomains);
 	const chartedQuestions = questions.filter((q) => q.answers.length);
 	const freeTextQuestions = questions.filter((q) => !q.answers.length);
 	const [importing, setImporting] = useState<{ done?: ImportPlan } | null>(null);
@@ -402,6 +403,7 @@ export default function EventAnalyticsPage() {
 						{/* One domain (everyone on gmail.com) has nothing to break down */}
 						{domains.length > 1 && (
 							<ChartCard level={4} title="Email domains" caption={started ? 'Checked in of registered, by the domain of their email' : 'Registered, by the domain of their email'}>
+								<DomainMix domains={allDomains} />
 								{domains.map((d) => (started ? <CheckedInRow key={d.name} {...d} /> : <DomainCount key={d.name} {...d} />))}
 							</ChartCard>
 						)}
