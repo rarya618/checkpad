@@ -416,7 +416,7 @@ export function CheckEmailPage() {
 					)}
 				</button>
 				. Wrong address?{' '}
-				<Link to={differentEmail} onClick={toDifferentEmail} className={textLink}>
+				<Link to={differentEmail} onClick={toDifferentEmail} className={`${textLink} whitespace-nowrap`}>
 					Use a different email
 				</Link>
 				.
