@@ -222,6 +222,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 		body: [
 			'The event’s Analytics shows who came: arrivals every 15 minutes, turnout by ticket type, walk-ins, how early people arrived, first-timers and how people checked in. The Analytics page in the sidebar compares turnout across all your events.',
 			'For a paid event whose import brought in what tickets cost, organisers also see Ticket sales: your earnings, every amount the platform reported added up, earnings by ticket type, and each discount or access code with how many of its tickets came. Team members don’t see it.',
+			'Organisers see who dropped out too: people who registered, then declined, weren’t going, cancelled or were refunded on the platform, and didn’t come, as a share of everyone who registered. Imports from Luma or Humanitix save them; Bevy’s export doesn’t say who dropped out, and lists imported before 30 November 2026 don’t include them, so import those again to add them. The Analytics page compares drop-outs across the events that recorded them.',
 			'To report attendance back, use the event’s options menu:',
 			{
 				list: [
