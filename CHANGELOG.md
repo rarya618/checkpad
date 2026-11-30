@@ -4,6 +4,12 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.7.0 (2026-11-30)
+
+- [organisers] Imports save people who declined, aren't going, cancelled or were refunded, apart from the attendee list, so Analytics can show who dropped out
+- [organisers] Imports can take people who are no longer coming off the attendee list, unless they've checked in; choose whether that's ticked by default under Importing attendees on Profile
+- [attendees] The privacy policy says what's kept if you decline, cancel or are refunded
+
 ## 1.6.2 (2026-11-28)
 
 - [organisers] Importing a list leaves out registration dates that don't exist, such as 30 February, instead of saving them as a day in the next month
