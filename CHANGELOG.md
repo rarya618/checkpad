@@ -4,6 +4,14 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.8.0 (2026-11-30)
+
+- [organisers] Self check-in can open and close by itself: in Event settings or New event, choose how long before the start it opens and how long after the end it closes
+- [organisers] Share is the main button at the top of an event's pages
+- [organisers] Imports remove the payment of anyone no longer coming, so Ticket sales leaves out refunded and cancelled tickets
+- [organisers] An event's status line no longer says self check-in hasn't opened while it's open
+- [organisers] An event no team runs shows No team as its owner instead of a blank, New event stays beside the Events title on phones, Use a different email stays on one line, and scrollbars are navy
+
 ## 1.7.2 (2026-11-30)
 
 - [organisers] People no longer coming who stay on the list are marked with their status, and the attendee total leaves them out unless they check in
