@@ -77,7 +77,8 @@ export default function EventsPage() {
 				actionsRowOnPhones={summaries.length > FILTER_FROM}
 				actions={
 					(canEdit || summaries.length > FILTER_FROM) && (
-						<div className="flex w-full items-center gap-4 md:w-auto">
+						// Full width on phones only with the filter, which takes the row; New event alone stays beside the title
+						<div className={`flex items-center gap-4 ${summaries.length > FILTER_FROM ? 'w-full md:w-auto' : ''}`}>
 							{summaries.length > FILTER_FROM && (
 								<label className="flex h-9 min-w-0 flex-1 items-center gap-4 rounded-lg border border-dark-blue/32 px-4 focus-within:outline-2 focus-within:outline-med-blue md:w-[230px] md:flex-initial">
 									<img src={magnifyingGlass} alt="" width={15} height={15} />
