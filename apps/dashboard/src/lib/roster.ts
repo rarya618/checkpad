@@ -155,7 +155,7 @@ export function removeAttendee(event: DashboardEvent, attendeeId: string) {
  * Writes 500 at a time, so a large import isn't all or nothing; it's safe to run again.
  * `checkIns` checks people in at the platform's times: new people as they're added, and people
  * already on the list one by one afterwards, so anyone checked in here meanwhile stays as they are.
- * Saves everyone no longer coming apart too (declines.ts), and takes `leaving` off the list.
+ * Saves everyone no longer coming apart too (declines.ts), drops their payments, and takes `leaving` off the list.
  */
 export async function importAttendees(
 	event: DashboardEvent,
@@ -244,6 +244,9 @@ export async function importAttendees(
 	const deletes = [
 		// Coming again: no longer a decline
 		...plan.undeclined.map((ticket) => doc(db, 'events', event.id, 'declines', ticket)),
+		// No longer coming: the payment an earlier import saved isn't a sale any more (the file
+		// gives none for them), so Ticket sales doesn't count refunded or cancelled tickets
+		...plan.declines.map(({ ticket }) => doc(db, 'events', event.id, 'payments', ids.get(ticket.toLowerCase()) ?? ticket)),
 		...leaving.map((ticket) => doc(attendees(event.id), ids.get(ticket.toLowerCase()) ?? ticket)),
 	];
 	const all = [...writes, ...deletes.map((ref) => ({ ref, data: null, create: false }))];

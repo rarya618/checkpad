@@ -550,11 +550,13 @@ describe('declines', () => {
 		await assertFails(updateDoc(ref(priya()), { status: 'cancelled' }));
 	});
 
-	test('taking someone off the list saves their decline in the same write', async () => {
+	test('taking someone off the list saves their decline and drops their payment in the same write', async () => {
 		const db = priya();
 		const batch = writeBatch(db);
 		batch.set(ref(db, 'GOOGA001'), { ...decline, firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', source: 'bevy' });
 		batch.delete(doc(db, 'events/syd/attendees/GOOGA001'));
+		// Their payment goes too, saved or not
+		batch.delete(doc(db, 'events/syd/payments/GOOGA001'));
 		await assertSucceeds(batch.commit());
 	});
 
