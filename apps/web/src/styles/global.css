@@ -108,6 +108,8 @@ section[id] {
 /* Reserve the scrollbar's space so locking scroll under the menu doesn't shift the page */
 html {
 	scrollbar-gutter: stable;
+	/* In the palette rather than the browser's grey */
+	scrollbar-color: color-mix(in oklab, var(--color-dark-blue) 25%, transparent) transparent;
 }
 
 /* Home page motion (index.astro). One authored moment, in the hero: the dashboard lands, the
