@@ -264,7 +264,7 @@ service cloud.firestore {
       function isAttendee(ticket, data) {
         return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'checkedInAt'])
           && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'checkedInAt', 'checkedInBy', 'jobTitle',
-            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported'])
+            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing'])
           && ticket.size() <= 100
           && isName(data.firstName)
           && isText(data.lastName, 100)
@@ -276,7 +276,9 @@ service cloud.firestore {
           // When they registered on the platform, from imports
           && (!('registeredAt' in data) || data.registeredAt is timestamp)
           // Checked in on the platform, from imports that bring check-ins in: a time that's passed, by nobody here
-          && (!('checkInImported' in data) || isImportedCheckIn(data));
+          && (!('checkInImported' in data) || isImportedCheckIn(data))
+          // No longer coming on the platform, but left on the list: out of the counts unless they check in
+          && (!('noLongerComing' in data) || data.noLongerComing in ['declined', 'not-going', 'cancelled', 'refunded']);
       }
 
       function isImportedCheckIn(data) {
@@ -322,7 +324,7 @@ service cloud.firestore {
           && request.resource.data.importedAt == request.time
           && request.resource.data.importedBy == myEmail();
         allow update: if runsTeam(eventTeams(eventId))
-          && changes().hasOnly(['firstName', 'lastName', 'ticketType', 'answers', 'registeredAt'])
+          && changes().hasOnly(['firstName', 'lastName', 'ticketType', 'answers', 'registeredAt', 'noLongerComing'])
           && isAttendee(ticket, request.resource.data);
         allow update: if runsTeam(eventTeams(eventId))
           && changes().hasOnly(['checkedInAt', 'checkInImported'])

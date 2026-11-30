@@ -558,6 +558,14 @@ describe('declines', () => {
 		await assertSucceeds(batch.commit());
 	});
 
+	test('an import marks someone left on the list as no longer coming, and clears it', async () => {
+		const ticket = doc(priya(), 'events/syd/attendees/GOOGA001');
+		await assertSucceeds(updateDoc(ticket, { noLongerComing: 'refunded' }));
+		await assertSucceeds(updateDoc(ticket, { noLongerComing: deleteField() }));
+		await assertFails(updateDoc(ticket, { noLongerComing: 'maybe' }));
+		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { noLongerComing: 'cancelled' }));
+	});
+
 	test('volunteers and other teams can’t see or change declines', async () => {
 		await assertSucceeds(setDoc(ref(priya()), decline));
 		await assertFails(getDoc(ref(tom())));

@@ -68,6 +68,11 @@ export interface AttendeeDoc {
 	/** When and by whom they were first imported; re-imports leave these be. Absent on walk-ins and attendees imported before these were added. */
 	importedAt?: Timestamp;
 	importedBy?: string;
+	/**
+	 * Declined, not going, cancelled or refunded on the platform, but left on the list by the
+	 * import (declines/{ticket} has the rest): out of counts.registered unless they check in.
+	 */
+	noLongerComing?: 'declined' | 'not-going' | 'cancelled' | 'refunded';
 }
 
 /**

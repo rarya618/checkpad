@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { beforeEach, describe, test } from 'node:test';
 import { initializeApp } from 'firebase-admin/app';
-import { getFirestore, Timestamp, type DocumentData } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore, Timestamp, type DocumentData } from 'firebase-admin/firestore';
 import { clearFirestore } from '../scripts/emulator.ts';
 
 const PROJECT = 'demo-checkpad';
@@ -58,6 +58,24 @@ describe('countAttendees', () => {
 
 		await event.collection('attendees').doc('GDGWALKIN0001').delete();
 		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 2, checkedIn: 1, walkIns: 0 }));
+	});
+
+	test('leaves people no longer coming out of registered, unless they check in', async () => {
+		const ref = event.collection('attendees').doc('GOOGA001');
+		await ref.set(person('a@example.com'));
+		await event.collection('attendees').doc('GOOGA002').set(person('b@example.com'));
+		await eventually(async () => assert.equal((await event.get()).get('counts.registered'), 2));
+
+		await ref.update({ noLongerComing: 'cancelled' });
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 1, checkedIn: 0, walkIns: 0 }));
+		// They came anyway
+		await ref.update({ checkedInAt: Timestamp.now() });
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 2, checkedIn: 1, walkIns: 0 }));
+		await ref.update({ checkedInAt: null });
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 1, checkedIn: 0, walkIns: 0 }));
+		// Coming again in a later file
+		await ref.update({ noLongerComing: FieldValue.delete() });
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 2, checkedIn: 0, walkIns: 0 }));
 	});
 
 	test('a rush of check-ins is counted exactly', async () => {

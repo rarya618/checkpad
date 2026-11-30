@@ -9,7 +9,8 @@ const DAY = 24 * 60 * 60 * 1000;
 
 function tally(attendee: DocumentData | undefined) {
 	return {
-		registered: attendee ? 1 : 0,
+		// Someone no longer coming who stayed on the list counts only if they turn up anyway
+		registered: attendee && (!attendee.noLongerComing || attendee.checkedInAt) ? 1 : 0,
 		checkedIn: attendee?.checkedInAt ? 1 : 0,
 		walkIns: attendee?.source === 'walk-in' ? 1 : 0,
 	};
