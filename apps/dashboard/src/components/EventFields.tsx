@@ -457,6 +457,12 @@ export function TeamFields({ form, onChange, teams, me, event }: TeamFieldsProps
 						: 'Its organisers choose the teams and can delete the event.'
 				}
 			>
+				{/* An event with no team yet would otherwise show an empty select. Picking a team is one-way */}
+				{!form.ownerTeam && (
+					<option value="" disabled>
+						No team
+					</option>
+				)}
 				{ownerChoices.map((t) => (
 					<option key={t.id} value={t.id}>
 						{t.name}
