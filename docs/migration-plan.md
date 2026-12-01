@@ -188,7 +188,9 @@ events/{eventId}/attendees/{ticket}  firstName, lastName, email (lowercase), sou
                                      ticketTitle?, ticketVenue?, bevyOrderNumber?, answers? (question → answer),
                                      importedAt?, importedBy? (set by the import that first added them),
                                      noLongerComing? (status, when an import left someone no longer
-                                     coming on the list: not in counts.registered unless checked in)
+                                     coming on the list: not in counts.registered unless checked in),
+                                     checkInMethod? ('name' | 'email' | 'walk-in': how they checked
+                                     themselves in; cleared when staff check them in or undo it)
 events/{eventId}/payments/{ticket}   source, amounts (name → cents: price, paid, passedOnFees, earnings…),
                                      currency?, discountCode?, accessCode?, gateway?, importedAt, importedBy
                                      (organisers only; replaced by each import)

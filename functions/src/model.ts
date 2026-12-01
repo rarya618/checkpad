@@ -49,6 +49,8 @@ export interface EventDoc {
 	declinesRecordedAt?: Timestamp;
 }
 
+export type CheckInMethod = 'name' | 'email' | 'walk-in';
+
 /** events/{eventId}/attendees/{ticket} */
 export interface AttendeeDoc {
 	firstName: string;
@@ -60,6 +62,11 @@ export interface AttendeeDoc {
 	checkedInAt: Timestamp | null;
 	/** The organiser who checked them in from the dashboard; absent for self check-in. */
 	checkedInBy?: string | null;
+	/**
+	 * How they checked themselves in on the check-in page: found by name, by email, or added as a
+	 * walk-in. Absent when staff checked them in (checkedInBy), an import did, or before this was kept.
+	 */
+	checkInMethod?: CheckInMethod;
 	/** True when an import brought in a check-in from the registration platform (checkedInAt is when it was). */
 	checkInImported?: boolean;
 	jobTitle?: string;

@@ -276,7 +276,7 @@ service cloud.firestore {
       function isAttendee(ticket, data) {
         return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'checkedInAt'])
           && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'checkedInAt', 'checkedInBy', 'jobTitle',
-            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing'])
+            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing', 'checkInMethod'])
           && ticket.size() <= 100
           && isName(data.firstName)
           && isText(data.lastName, 100)
@@ -290,7 +290,9 @@ service cloud.firestore {
           // Checked in on the platform, from imports that bring check-ins in: a time that's passed, by nobody here
           && (!('checkInImported' in data) || isImportedCheckIn(data))
           // No longer coming on the platform, but left on the list: out of the counts unless they check in
-          && (!('noLongerComing' in data) || data.noLongerComing in ['declined', 'not-going', 'cancelled', 'refunded']);
+          && (!('noLongerComing' in data) || data.noLongerComing in ['declined', 'not-going', 'cancelled', 'refunded'])
+          // How they checked themselves in, written by the check-in API (functions/src/checkin.ts)
+          && (!('checkInMethod' in data) || data.checkInMethod in ['name', 'email', 'walk-in']);
       }
 
       function isImportedCheckIn(data) {
@@ -309,10 +311,12 @@ service cloud.firestore {
       match /attendees/{ticket} {
         allow read: if onTeam(eventTeams(eventId));
 
-        // Staff check people in and undo it, which makes an imported check-in their own
+        // Staff check people in and undo it, which makes an imported check-in their own, and
+        // clears how they checked themselves in
         allow update: if onTeam(eventTeams(eventId))
-          && changes().hasOnly(['checkedInAt', 'checkedInBy', 'checkInImported'])
+          && changes().hasOnly(['checkedInAt', 'checkedInBy', 'checkInImported', 'checkInMethod'])
           && !('checkInImported' in request.resource.data)
+          && (!changes().hasAny(['checkInMethod']) || !('checkInMethod' in request.resource.data))
           && isCheckInChange(request.resource.data);
 
         // A walk-in, checked in as they're added, with the event's next walk-in number:

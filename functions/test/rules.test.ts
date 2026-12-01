@@ -358,6 +358,23 @@ describe('checking people in', () => {
 		await assertFails(updateDoc(doc(mel(), 'events/syd/attendees/GOOGA001'), { checkedInAt: serverTimestamp(), checkedInBy: 'mel@example.com' }));
 	});
 
+	test('checking in or undoing clears how someone checked themselves in, and can’t set it', async () => {
+		await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'events/syd/attendees/GOOGA001'), { checkedInAt: serverTimestamp(), checkInMethod: 'name' }));
+		await assertSucceeds(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { checkedInAt: null, checkedInBy: null, checkInMethod: deleteField() }));
+		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { checkedInAt: serverTimestamp(), checkedInBy: 'tom@example.com', checkInMethod: 'email' }));
+		await assertSucceeds(checkIn(tom(), 'tom@example.com'));
+	});
+
+	test('dashboards from before checkInMethod still check people in', async () => {
+		await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'events/syd/attendees/GOOGA001'), { checkInMethod: 'email' }));
+		await assertSucceeds(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { checkedInAt: null, checkedInBy: null }));
+	});
+
+	test('imports still update someone who checked themselves in', async () => {
+		await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'events/syd/attendees/GOOGA001'), { checkedInAt: serverTimestamp(), checkInMethod: 'name' }));
+		await assertSucceeds(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { firstName: 'Janet' }));
+	});
+
 	test('team members can’t change who someone is', async () => {
 		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { email: 'other@example.com' }));
 		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { firstName: 'Janet' }));

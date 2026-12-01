@@ -114,11 +114,11 @@ export function useRosters(events: DashboardEvent[]) {
 	return manyStore.use(key || null) ?? {};
 }
 
-/** Checks someone in as the signed-in organiser, or undoes it. Either way it's no longer an imported check-in. */
+/** Checks someone in as the signed-in organiser, or undoes it. Either way it's no longer an imported check-in or a self check-in. */
 export function setCheckedIn(event: DashboardEvent, attendeeId: string, checkedIn: boolean) {
 	const ref = doc(attendees(event.id), attendeeId);
 	const change = checkedIn ? { checkedInAt: serverTimestamp(), checkedInBy: myEmail() } : { checkedInAt: null, checkedInBy: null };
-	return updateDoc(ref, { ...change, checkInImported: deleteField() });
+	return updateDoc(ref, { ...change, checkInImported: deleteField(), checkInMethod: deleteField() });
 }
 
 export function nextWalkInTicket(event: DashboardEvent) {
