@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.9.0 (2026-12-01)
+
+- [attendees] The check-in confirmation shows your full name, not just your first name
+
 ## 1.8.4 (2026-12-01)
 
 - [organisers] The docs say Luma can't take check-ins from Checkpad, so keep the attendance CSV as the record
