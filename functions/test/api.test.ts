@@ -130,14 +130,15 @@ describe('GET /events/:slug', () => {
 });
 
 describe('POST /events/:slug/check-in', () => {
-	test('checks in by email, ignoring case and spaces, and returns no personal details beyond the first name', async () => {
+	test('checks in by email, ignoring case and spaces, and returns no personal details beyond the name', async () => {
 		const { status, body } = await call('/events/test-meetup/check-in', { email: '  Jane@Example.COM ' });
 		assert.equal(status, 200);
 		assert.equal(body.status, 'checked-in');
 		assert.equal(body.firstName, 'Jane');
+		assert.equal(body.lastName, 'Doe');
 		assert.equal(body.ticket, 'GOOGA001');
 		assert.equal(body.alreadyCheckedIn, false);
-		assert.deepEqual(Object.keys(body).sort(), ['alreadyCheckedIn', 'checkedInAt', 'firstName', 'status', 'ticket']);
+		assert.deepEqual(Object.keys(body).sort(), ['alreadyCheckedIn', 'checkedInAt', 'firstName', 'lastName', 'status', 'ticket']);
 		assert.equal((await settledCounts()).checkedIn, 2);
 	});
 
@@ -198,6 +199,7 @@ describe('POST /events/:slug/walk-in', () => {
 		assert.equal(status, 200);
 		assert.equal(body.ticket, 'TESTWALKIN0001');
 		assert.equal(body.firstName, 'Ada');
+		assert.equal(body.lastName, 'Lovelace');
 		const saved = (await db.doc(`events/${e1}/attendees/TESTWALKIN0001`).get()).data()!;
 		assert.equal(saved.source, 'walk-in');
 		assert.equal(saved.email, 'new@example.com');

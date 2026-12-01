@@ -303,7 +303,7 @@ export default function CheckInFlow({ event, children }: Props) {
 }
 
 function Confirmation({ event, result }: { event: PublicEvent; result: CheckedIn }) {
-	const { firstName, ticket, checkedInAt, alreadyCheckedIn } = result;
+	const { firstName, lastName, ticket, checkedInAt, alreadyCheckedIn } = result;
 	const note = 'Show this to one of the organisers';
 	return (
 		<section
@@ -316,7 +316,7 @@ function Confirmation({ event, result }: { event: PublicEvent; result: CheckedIn
 			<div data-checkin-step className="flex w-full flex-col items-center gap-7.5">
 				<div className="flex flex-col items-center gap-1">
 					<p data-confirm="status" className="text-2xl text-med-blue">{alreadyCheckedIn ? 'You’re already checked in' : 'You’re checked in'}</p>
-					<h1 data-confirm="name" className="font-display text-5xl break-words">{firstName}</h1>
+					<h1 data-confirm="name" className="font-display text-5xl break-words">{`${firstName} ${lastName}`.trim()}</h1>
 				</div>
 				{/* Figma "Checked in with ticket (mobile-first)" */}
 				{ticket && (

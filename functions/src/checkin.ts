@@ -85,14 +85,14 @@ function checkInFrom(tx: Transaction, matches: QuerySnapshot): CheckedIn | null 
 	const used = docs.find((d) => (d.data() as AttendeeDoc).checkedInAt);
 	if (used) {
 		const a = used.data() as AttendeeDoc;
-		return { status: 'checked-in', firstName: a.firstName, ticket: shownTicket(used.id, a), checkedInAt: a.checkedInAt!.toDate().toISOString(), alreadyCheckedIn: true };
+		return { status: 'checked-in', firstName: a.firstName, lastName: a.lastName ?? '', ticket: shownTicket(used.id, a), checkedInAt: a.checkedInAt!.toDate().toISOString(), alreadyCheckedIn: true };
 	}
 	const doc = docs[0];
 	const a = doc.data() as AttendeeDoc;
 	const now = Timestamp.now();
 	// Someone whose imported check-in was undone is checked in here now
 	tx.update(doc.ref, { checkedInAt: now, checkInImported: FieldValue.delete() });
-	return { status: 'checked-in', firstName: a.firstName, ticket: shownTicket(doc.id, a), checkedInAt: now.toDate().toISOString(), alreadyCheckedIn: false };
+	return { status: 'checked-in', firstName: a.firstName, lastName: a.lastName ?? '', ticket: shownTicket(doc.id, a), checkedInAt: now.toDate().toISOString(), alreadyCheckedIn: false };
 }
 
 export async function checkIn(db: Firestore, slug: string, body: { email?: unknown }): Promise<CheckInResponse> {
@@ -129,7 +129,7 @@ export async function walkIn(db: Firestore, slug: string, body: { email?: unknow
 		const attendee: AttendeeDoc = { firstName, lastName, email, source: 'walk-in', checkedInAt: now };
 		tx.create(ref.collection('attendees').doc(ticket), attendee);
 		tx.update(ref, { walkInCounter: number });
-		return { status: 'checked-in', firstName, ticket, checkedInAt: now.toDate().toISOString(), alreadyCheckedIn: false };
+		return { status: 'checked-in', firstName, lastName, ticket, checkedInAt: now.toDate().toISOString(), alreadyCheckedIn: false };
 	});
 }
 
