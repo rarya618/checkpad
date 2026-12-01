@@ -56,9 +56,9 @@ export interface NameSearchResponse {
 }
 
 /**
- * POST /api/events/:slug/check-in-by-name with { id, hint? }. The confirmation shows the last
- * initial and no ticket, so a search reveals no more than its results do. A look-alike needs the
- * hint: the last four characters before the @ in their email.
+ * POST /api/events/:slug/check-in-by-name with { id, hint? }. The confirmation shows their full
+ * name, to find their badge by, but no ticket. A look-alike needs the hint: the last four letters
+ * or numbers before the @ in their email.
  */
 export type NameCheckInResponse = CheckedIn | { status: 'needs-hint' } | { status: 'wrong-hint' };
 

@@ -260,12 +260,12 @@ describe('checking in by name', () => {
 		assert.deepEqual((await search('zed')).body, { matches: [] });
 	});
 
-	test('checks someone in, showing no more than the search did, and notes how', async () => {
+	test('checks someone in with their full name but no ticket, and notes how', async () => {
 		const { status, body } = await checkInByName({ id: (await jane()).id });
 		assert.equal(status, 200);
 		assert.equal(body.status, 'checked-in');
 		assert.equal(body.firstName, 'Jane');
-		assert.equal(body.lastName, 'D.');
+		assert.equal(body.lastName, 'Doe');
 		assert.equal(body.ticket, null);
 		assert.equal(body.alreadyCheckedIn, false);
 		const saved = (await db.doc(`events/${e1}/attendees/GOOGA001`).get()).data()!;

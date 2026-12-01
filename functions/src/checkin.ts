@@ -20,7 +20,7 @@ import {
 	type Transaction,
 } from 'firebase-admin/firestore';
 import type { AttendeeDoc, CheckInMethod, EventDoc, TeamDoc } from './model.js';
-import { lastInitial, pickByName, searchByName, type Searchable } from './nameSearch.js';
+import { pickByName, searchByName, type Searchable } from './nameSearch.js';
 
 /** A failure the attendee site handles, sent back as { error: code } with this status. */
 export class ApiFailure extends Error {
@@ -210,8 +210,8 @@ export async function checkInByName(db: Firestore, slug: string, body: { id?: un
 	});
 	if (!result) throw new ApiFailure('invalid', 400);
 	person.checkedIn = true;
-	// No more than the search showed: whoever tapped the name may not be them
-	return { ...result, lastName: lastInitial(result.lastName), ticket: null };
+	// Their full name, to find their badge by, but no ticket: whoever tapped the name may not be them
+	return { ...result, ticket: null };
 }
 
 /**

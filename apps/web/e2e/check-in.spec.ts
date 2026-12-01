@@ -82,12 +82,12 @@ test.describe('checking in', () => {
 		await expect(page.getByLabel('Email')).toBeVisible();
 	});
 
-	test('searching by name checks someone in, showing only their first name and last initial', async ({ page }) => {
+	test('searching by name checks someone in, showing their full name but no ticket', async ({ page }) => {
 		await page.goto('/checkpad-demo');
 		await page.getByLabel('Your name').fill('JANE');
 		await page.getByRole('button', { name: 'Jane D.' }).click();
 		await expect(page.getByText('You’re checked in')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Jane D.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Jane Doe' })).toBeVisible();
 		await expect(page.getByText('GOOGA263290115')).toHaveCount(0);
 	});
 
