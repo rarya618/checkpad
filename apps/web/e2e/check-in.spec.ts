@@ -36,7 +36,9 @@ async function setDoc(path: string, fields: Record<string, string | boolean | Da
 	expect(res.ok).toBe(true);
 }
 
+/** Checks in by email: the page opens on the name search, so this switches to email first. */
 async function checkIn(page: Page, email: string) {
+	await page.getByRole('button', { name: 'Use your email instead' }).click();
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('button', { name: 'Check in' }).click();
 }
@@ -77,6 +79,60 @@ test.describe('checking in', () => {
 		await checkIn(page, 'stranger@example.com');
 		await expect(page.getByRole('heading', { name: 'You’re not on the list' })).toBeVisible();
 		await page.getByRole('button', { name: 'Try another email' }).click();
+		await expect(page.getByLabel('Email')).toBeVisible();
+	});
+
+	test('searching by name checks someone in, showing only their first name and last initial', async ({ page }) => {
+		await page.goto('/checkpad-demo');
+		await page.getByLabel('Your name').fill('JANE');
+		await page.getByRole('button', { name: 'Jane D.' }).click();
+		await expect(page.getByText('You’re checked in')).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Jane D.' })).toBeVisible();
+		await expect(page.getByText('GOOGA263290115')).toHaveCount(0);
+	});
+
+	test('someone already checked in shows as checked in, and tapping them says so', async ({ page }) => {
+		await page.goto('/checkpad-demo');
+		await checkIn(page, 'jane@example.com');
+		await expect(page.getByText('You’re checked in')).toBeVisible();
+		await page.reload();
+		await page.getByLabel('Your name').fill('doe');
+		await expect(page.getByRole('button', { name: 'Jane D. Checked in' })).toBeVisible();
+		await page.getByRole('button', { name: 'Jane D.' }).click();
+		await expect(page.getByText('You’re already checked in')).toBeVisible();
+	});
+
+	test('two people who’d look the same are told apart by the end of their email', async ({ page }) => {
+		await setDoc('events/checkpad-demo/attendees/GOOGA999', { firstName: 'Jane', lastName: 'Dunn', email: 'jane.dunn@example.com', source: 'bevy' });
+		await page.goto('/checkpad-demo');
+		await page.getByLabel('Your name').fill('jane');
+		await expect(page.getByRole('button', { name: 'Jane D.' })).toHaveCount(1);
+		await page.getByRole('button', { name: 'Jane D.' }).click();
+		await expect(page.getByRole('heading', { name: 'There’s more than one Jane D.' })).toBeVisible();
+		await page.getByLabel('End of your email').fill('zzzz');
+		await page.getByRole('button', { name: 'Check in' }).click();
+		await expect(page.getByText('That doesn’t match. Check your email and try again.')).toBeVisible();
+		await page.getByLabel('End of your email').fill('DUNN');
+		await page.getByRole('button', { name: 'Check in' }).click();
+		await expect(page.getByText('You’re checked in')).toBeVisible();
+	});
+
+	test('someone who can’t find their name adds themselves, with the name they typed', async ({ page }) => {
+		await page.goto('/checkpad-demo');
+		await page.getByLabel('Your name').fill('New Person');
+		await expect(page.getByText('No one by that name is on the list.')).toBeVisible();
+		await page.getByRole('button', { name: 'Can’t find me' }).click();
+		await expect(page.getByLabel('First name')).toHaveValue('New');
+		await expect(page.getByLabel('Last name')).toHaveValue('Person');
+		await page.getByLabel('Email').fill('new.person@example.com');
+		await page.getByRole('button', { name: 'Check in' }).click();
+		await expect(page.getByText('CPWALKIN0001')).toBeVisible();
+	});
+
+	test('with walk-ins off, someone who can’t find their name tries their email', async ({ page }) => {
+		await page.goto('/checkpad-demo-registered-only');
+		await page.getByLabel('Your name').fill('stranger');
+		await page.getByRole('button', { name: 'Can’t find me' }).click();
 		await expect(page.getByLabel('Email')).toBeVisible();
 	});
 
@@ -250,7 +306,7 @@ test.describe('open and closed', () => {
 
 	test('closing check-in while the page is open stops the next attempt', async ({ page }) => {
 		await page.goto('/checkpad-demo');
-		await expect(page.getByLabel('Email')).toBeVisible();
+		await expect(page.getByLabel('Your name')).toBeVisible();
 		await setDoc('events/checkpad-demo', { status: 'closed' });
 		await checkIn(page, 'jane@example.com');
 		await expect(page.getByRole('heading', { name: 'Check-in closed' })).toBeVisible();
@@ -267,7 +323,7 @@ test.describe('links', () => {
 		await setDoc('events/gdg-september-meetup', { status: 'open' });
 		await page.goto('/team/gdg-sydney');
 		await expect(page).toHaveURL('/gdg-september-meetup');
-		await expect(page.getByLabel('Email')).toBeVisible();
+		await expect(page.getByLabel('Your name')).toBeVisible();
 	});
 
 	test('with nothing open, a team link goes to the team’s next event', async ({ page }) => {
