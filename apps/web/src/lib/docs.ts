@@ -230,6 +230,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'Export attendance (CSV): who registered and who came, with their answers to the registration questions, for any other platform.',
 				],
 			},
+			'Luma can’t take check-ins from another app, by file or otherwise, so a Luma event’s guest list won’t show who came. Keep the attendance CSV as your record instead.',
 			'Deleting an event deletes its attendee list.',
 		],
 	},
