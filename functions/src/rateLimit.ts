@@ -18,6 +18,15 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const rateLimit = () => Number(process.env.CHECKIN_RATE_LIMIT) || 500;
 
 /**
+ * Name searches allowed per network, per event, per window, counted apart from check-ins so a
+ * room typing names can't use up the check-ins' limit. A search runs as someone pauses typing,
+ * a few per person, so this allows a big room on one network. It can't stop someone at the
+ * event listing first names and initials, which is what a search shows (nameSearch.ts).
+ * Override with SEARCH_RATE_LIMIT.
+ */
+export const searchRateLimit = () => Number(process.env.SEARCH_RATE_LIMIT) || 2000;
+
+/**
  * Counts one attempt by `who` (an IP address, or an email for sign-in) at `what` (an event link,
  * "sign-in" or "sign-in-code"), and says whether it's within `limit` for this window: ten minutes,
  * unless `windowMs` says otherwise.

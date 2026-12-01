@@ -39,6 +39,29 @@ export type CheckInResponse = CheckedIn | { status: 'not-registered'; selfWalkIn
  *  the list is checked in under their own ticket instead of getting a walk-in one. */
 export type WalkInResponse = CheckedIn;
 
+/** Someone on the list whose name matches, as the name search shows them: never an email or last name. */
+export interface NameMatch {
+	/** Opaque: what to check in with. Look-alikes share one result. */
+	id: string;
+	/** First name and last initial: "Sam K.". */
+	name: string;
+	checkedIn: boolean;
+	/** More than one person shows as this name, so checking in asks for the end of their email. */
+	needsHint: boolean;
+}
+
+/** POST /api/events/:slug/search with { query }: up to five matches, none until it's two characters. */
+export interface NameSearchResponse {
+	matches: NameMatch[];
+}
+
+/**
+ * POST /api/events/:slug/check-in-by-name with { id, hint? }. The confirmation shows the last
+ * initial and no ticket, so a search reveals no more than its results do. A look-alike needs the
+ * hint: the last four characters before the @ in their email.
+ */
+export type NameCheckInResponse = CheckedIn | { status: 'needs-hint' } | { status: 'wrong-hint' };
+
 /** GET /api/teams/:slug: where a team's permanent link should go right now. */
 export interface TeamTarget {
 	team: { slug: string; name: string };

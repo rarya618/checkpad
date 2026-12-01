@@ -8,16 +8,17 @@ import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import type { Request, Response } from 'firebase-functions/https';
-import { ApiFailure, checkIn, getEvent, teamTarget, walkIn } from './checkin.js';
+import { ApiFailure, checkIn, checkInByName, getEvent, searchNames, teamTarget, walkIn } from './checkin.js';
 import type { Mailer } from './email.js';
 import { reportError } from './monitoring.js';
 import { sendSignInLink, signInWithCode } from './organisers.js';
-import { allowAttempt, DAY_MS } from './rateLimit.js';
+import { allowAttempt, DAY_MS, searchRateLimit } from './rateLimit.js';
 import { deleteTeam, setUpTeam } from './teams.js';
 
 const SLUG = '([a-z0-9-]+)';
 const EVENT_ROUTE = new RegExp(`^/events/${SLUG}/?$`);
-const ACTION_ROUTE = new RegExp(`^/events/${SLUG}/(check-in|walk-in)/?$`);
+const ACTION_ROUTE = new RegExp(`^/events/${SLUG}/(check-in|check-in-by-name|walk-in)/?$`);
+const SEARCH_ROUTE = new RegExp(`^/events/${SLUG}/search/?$`);
 const TEAM_ROUTE = new RegExp(`^/teams/${SLUG}/?$`);
 const SIGN_IN_ROUTE = /^\/auth\/sign-in-link\/?$/;
 const SIGN_IN_CODE_ROUTE = /^\/auth\/sign-in-code\/?$/;
@@ -67,7 +68,16 @@ export function createHandler(db: Firestore, auth: Auth, mail: () => Mailer) {
 				const [, slug, action] = match;
 				if (!(await allowAttempt(db, clientIp(req), slug))) return fail(res, 429, 'rate-limited');
 				const body = (req.body ?? {}) as Record<string, unknown>;
-				return void res.json(action === 'check-in' ? await checkIn(db, slug, body) : await walkIn(db, slug, body));
+				const run = { 'check-in': checkIn, 'check-in-by-name': checkInByName, 'walk-in': walkIn }[action as 'check-in'];
+				return void res.json(await run(db, slug, body));
+			}
+			// A POST, so names typed stay out of the request logs
+			if ((match = path.match(SEARCH_ROUTE))) {
+				if (req.method !== 'POST') return fail(res, 405, 'invalid');
+				res.set('Cache-Control', 'no-store');
+				const slug = match[1];
+				if (!(await allowAttempt(db, clientIp(req), `${slug}|search`, Date.now(), searchRateLimit()))) return fail(res, 429, 'rate-limited');
+				return void res.json(await searchNames(db, slug, (req.body ?? {}) as Record<string, unknown>));
 			}
 			if (SIGN_IN_ROUTE.test(path)) {
 				if (req.method !== 'POST') return fail(res, 405, 'invalid');

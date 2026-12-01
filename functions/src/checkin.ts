@@ -1,15 +1,26 @@
 // What the attendee site can ask for. Every answer carries only what the attendee screens
 // show: never the attendee list, and never anyone's email or last name.
-import type { ApiErrorCode, CheckedIn, CheckInResponse, PublicEvent, TeamTarget, WalkInResponse } from '@checkpad/shared/api';
+import { createHash } from 'node:crypto';
+import type {
+	ApiErrorCode,
+	CheckedIn,
+	CheckInResponse,
+	NameCheckInResponse,
+	NameSearchResponse,
+	PublicEvent,
+	TeamTarget,
+	WalkInResponse,
+} from '@checkpad/shared/api';
 import {
 	FieldValue,
 	Timestamp,
 	type DocumentReference,
+	type DocumentSnapshot,
 	type Firestore,
-	type QuerySnapshot,
 	type Transaction,
 } from 'firebase-admin/firestore';
-import type { AttendeeDoc, EventDoc, TeamDoc } from './model.js';
+import type { AttendeeDoc, CheckInMethod, EventDoc, TeamDoc } from './model.js';
+import { lastInitial, pickByName, searchByName, type Searchable } from './nameSearch.js';
 
 /** A failure the attendee site handles, sent back as { error: code } with this status. */
 export class ApiFailure extends Error {
@@ -75,13 +86,13 @@ const attendeesWithEmail = (eventRef: DocumentReference<EventDoc>, email: string
 const shownTicket = (id: string, attendee: AttendeeDoc) => (attendee.source === 'luma' ? null : id);
 
 /**
- * Checks in one of the tickets registered to this email, within a transaction whose reads
- * are done. The event's counts follow by themselves (countAttendees in triggers.ts). If any of them is already checked in, that's the answer, so a double tap or a
- * refresh never uses up a second ticket. Returns null when the email isn't on the list.
+ * Checks in one of these tickets (registered to one email, or the one found by name), within a
+ * transaction whose reads are done, noting how they were found. The event's counts follow by themselves (countAttendees in triggers.ts). If any of them is already checked in, that's the answer, so a double tap or a
+ * refresh never uses up a second ticket. Returns null when there are none.
  */
-function checkInFrom(tx: Transaction, matches: QuerySnapshot): CheckedIn | null {
-	if (matches.empty) return null;
-	const docs = [...matches.docs].sort((a, b) => a.id.localeCompare(b.id));
+function checkInFrom(tx: Transaction, matches: DocumentSnapshot[], method: CheckInMethod): CheckedIn | null {
+	if (matches.length === 0) return null;
+	const docs = [...matches].sort((a, b) => a.id.localeCompare(b.id));
 	const used = docs.find((d) => (d.data() as AttendeeDoc).checkedInAt);
 	if (used) {
 		const a = used.data() as AttendeeDoc;
@@ -91,7 +102,7 @@ function checkInFrom(tx: Transaction, matches: QuerySnapshot): CheckedIn | null 
 	const a = doc.data() as AttendeeDoc;
 	const now = Timestamp.now();
 	// Someone whose imported check-in was undone is checked in here now
-	tx.update(doc.ref, { checkedInAt: now, checkInImported: FieldValue.delete() });
+	tx.update(doc.ref, { checkedInAt: now, checkInMethod: method, checkInImported: FieldValue.delete() });
 	return { status: 'checked-in', firstName: a.firstName, lastName: a.lastName ?? '', ticket: shownTicket(doc.id, a), checkedInAt: now.toDate().toISOString(), alreadyCheckedIn: false };
 }
 
@@ -99,7 +110,7 @@ export async function checkIn(db: Firestore, slug: string, body: { email?: unkno
 	const email = parseEmail(body.email);
 	const { ref, event } = await findEvent(db, slug);
 	requireOpen(event);
-	const result = await db.runTransaction(async (tx) => checkInFrom(tx, await tx.get(attendeesWithEmail(ref, email))));
+	const result = await db.runTransaction(async (tx) => checkInFrom(tx, (await tx.get(attendeesWithEmail(ref, email))).docs, 'email'));
 	return result ?? { status: 'not-registered', selfWalkIns: event.selfWalkIns };
 }
 
@@ -120,17 +131,87 @@ export async function walkIn(db: Firestore, slug: string, body: { email?: unknow
 		requireOpen(event);
 		if (!event.selfWalkIns) throw new ApiFailure('walk-ins-off', 403);
 		// Registered after all (or added by staff a moment ago): check them in under their own ticket
-		const existing = checkInFrom(tx, matches);
+		const existing = checkInFrom(tx, matches.docs, 'email');
 		if (existing) return existing;
 
 		const number = (event.walkInCounter ?? 0) + 1;
 		const ticket = `${event.walkInTicketPrefix}${String(number).padStart(4, '0')}`;
 		const now = Timestamp.now();
-		const attendee: AttendeeDoc = { firstName, lastName, email, source: 'walk-in', checkedInAt: now };
+		const attendee: AttendeeDoc = { firstName, lastName, email, source: 'walk-in', checkedInAt: now, checkInMethod: 'walk-in' };
 		tx.create(ref.collection('attendees').doc(ticket), attendee);
 		tx.update(ref, { walkInCounter: number });
 		return { status: 'checked-in', firstName, lastName, ticket, checkedInAt: now.toDate().toISOString(), alreadyCheckedIn: false };
 	});
+}
+
+// Name search. The list never leaves the server: a search sends back first names and last
+// initials (nameSearch.ts), each with an id that's a hash of the event and ticket, so it gives
+// away no ticket number. Each instance keeps an event's list for a few seconds, as a room
+// typing names would otherwise read the whole list on every few keystrokes. A check-in reads
+// its one ticket again in a transaction, so a list a few seconds old can't check anyone in twice.
+
+interface Listed extends Searchable {
+	ref: DocumentReference;
+}
+
+const lists = new Map<string, { at: number; people: Promise<Listed[]> }>();
+
+/** How long an instance keeps an event's list. Override with NAME_SEARCH_CACHE_MS (0 in the emulators, for the tests). */
+const listCacheMs = () => Number(process.env.NAME_SEARCH_CACHE_MS ?? 10_000);
+
+const opaqueId = (eventId: string, ticket: string) => createHash('sha256').update(`${eventId}/${ticket}`).digest('base64url').slice(0, 16);
+
+function searchableList(eventRef: DocumentReference<EventDoc>) {
+	const now = Date.now();
+	const cached = lists.get(eventRef.id);
+	if (cached && now - cached.at < listCacheMs()) return cached.people;
+	for (const [id, entry] of lists) if (now - entry.at >= listCacheMs()) lists.delete(id);
+	const people = eventRef
+		.collection('attendees')
+		.select('firstName', 'lastName', 'email', 'checkedInAt')
+		.get()
+		.then((snap) =>
+			snap.docs.map((d) => ({
+				id: opaqueId(eventRef.id, d.id),
+				ref: d.ref,
+				firstName: String(d.get('firstName') ?? ''),
+				lastName: String(d.get('lastName') ?? ''),
+				email: String(d.get('email') ?? ''),
+				checkedIn: Boolean(d.get('checkedInAt')),
+			})),
+		);
+	lists.set(eventRef.id, { at: now, people });
+	people.catch(() => lists.delete(eventRef.id));
+	return people;
+}
+
+export async function searchNames(db: Firestore, slug: string, body: { query?: unknown }): Promise<NameSearchResponse> {
+	const query = typeof body.query === 'string' ? body.query : '';
+	if (!query.trim() || query.length > MAX_NAME_LENGTH * 2) throw new ApiFailure('invalid', 400);
+	const { ref, event } = await findEvent(db, slug);
+	requireOpen(event);
+	return { matches: searchByName(await searchableList(ref), query) };
+}
+
+export async function checkInByName(db: Firestore, slug: string, body: { id?: unknown; hint?: unknown }): Promise<NameCheckInResponse> {
+	const id = typeof body.id === 'string' && body.id.length <= 200 ? body.id : '';
+	if (!id) throw new ApiFailure('invalid', 400);
+	const hint = typeof body.hint === 'string' ? body.hint.slice(0, MAX_EMAIL_LENGTH) : undefined;
+	const { ref, event } = await findEvent(db, slug);
+	requireOpen(event);
+	const picked = pickByName(await searchableList(ref), id, hint);
+	// Taken off the list since the search, or never on it
+	if (picked.status === 'unknown') throw new ApiFailure('invalid', 400);
+	if (picked.status !== 'found') return { status: picked.status };
+	const person = picked.person as Listed;
+	const result = await db.runTransaction(async (tx) => {
+		const snap = await tx.get(person.ref);
+		return checkInFrom(tx, snap.exists ? [snap] : [], 'name');
+	});
+	if (!result) throw new ApiFailure('invalid', 400);
+	person.checkedIn = true;
+	// No more than the search showed: whoever tapped the name may not be them
+	return { ...result, lastName: lastInitial(result.lastName), ticket: null };
 }
 
 /**

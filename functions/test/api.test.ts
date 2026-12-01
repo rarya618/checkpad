@@ -140,6 +140,7 @@ describe('POST /events/:slug/check-in', () => {
 		assert.equal(body.alreadyCheckedIn, false);
 		assert.deepEqual(Object.keys(body).sort(), ['alreadyCheckedIn', 'checkedInAt', 'firstName', 'lastName', 'status', 'ticket']);
 		assert.equal((await settledCounts()).checkedIn, 2);
+		assert.equal((await db.doc(`events/${e1}/attendees/GOOGA001`).get()).get('checkInMethod'), 'email');
 	});
 
 	test('Luma guests check in without their guest ID on the confirmation', async () => {
@@ -204,6 +205,7 @@ describe('POST /events/:slug/walk-in', () => {
 		assert.equal(saved.source, 'walk-in');
 		assert.equal(saved.email, 'new@example.com');
 		assert.ok(saved.checkedInAt);
+		assert.equal(saved.checkInMethod, 'walk-in');
 		assert.deepEqual(await settledCounts(), { registered: 3, checkedIn: 2, walkIns: 1 });
 	});
 
@@ -232,6 +234,105 @@ describe('POST /events/:slug/walk-in', () => {
 
 	test('needs a first and last name', async () => {
 		assert.equal((await call('/events/test-meetup/walk-in', { ...person, lastName: '  ' })).status, 400);
+	});
+});
+
+describe('checking in by name', () => {
+	const search = (query: string, slug = 'test-meetup') => call(`/events/${slug}/search`, { query });
+	const checkInByName = (body: object, slug = 'test-meetup') => call(`/events/${slug}/check-in-by-name`, body);
+	const jane = async () => (await search('jane')).body.matches[0];
+
+	test('finds people by name, showing first names and last initials only', async () => {
+		const { status, body, cache } = await search('  JA ');
+		assert.equal(status, 200);
+		assert.equal(cache, 'no-store');
+		assert.deepEqual(body.matches.map(({ id, ...rest }: { id: string }) => rest), [{ name: 'Jane D.', checkedIn: false, needsHint: false }]);
+		const sent = JSON.stringify(body);
+		for (const secret of ['jane@example.com', 'Doe', 'GOOGA001', e1]) assert.ok(!sent.includes(secret), secret);
+	});
+
+	test('marks people already checked in', async () => {
+		assert.equal((await search('sam')).body.matches[0].checkedIn, true);
+	});
+
+	test('nothing until two characters, and nothing for someone not on the list', async () => {
+		assert.deepEqual((await search('j')).body, { matches: [] });
+		assert.deepEqual((await search('zed')).body, { matches: [] });
+	});
+
+	test('checks someone in, showing no more than the search did, and notes how', async () => {
+		const { status, body } = await checkInByName({ id: (await jane()).id });
+		assert.equal(status, 200);
+		assert.equal(body.status, 'checked-in');
+		assert.equal(body.firstName, 'Jane');
+		assert.equal(body.lastName, 'D.');
+		assert.equal(body.ticket, null);
+		assert.equal(body.alreadyCheckedIn, false);
+		const saved = (await db.doc(`events/${e1}/attendees/GOOGA001`).get()).data()!;
+		assert.ok(saved.checkedInAt);
+		assert.equal(saved.checkInMethod, 'name');
+		assert.equal(saved.checkedInBy, undefined);
+		assert.equal((await settledCounts()).checkedIn, 2);
+	});
+
+	test('a second check-in reports the first one and counts once', async () => {
+		const id = (await jane()).id;
+		const first = (await checkInByName({ id })).body;
+		const second = (await checkInByName({ id })).body;
+		assert.equal(second.alreadyCheckedIn, true);
+		assert.equal(second.checkedInAt, first.checkedInAt);
+		assert.equal((await search('jane')).body.matches[0].checkedIn, true);
+		assert.equal((await settledCounts()).checkedIn, 2);
+	});
+
+	test('someone who checked in by email is already checked in by name', async () => {
+		await call('/events/test-meetup/check-in', { email: 'jane@example.com' });
+		const body = (await checkInByName({ id: (await jane()).id })).body;
+		assert.equal(body.alreadyCheckedIn, true);
+		assert.equal((await db.doc(`events/${e1}/attendees/GOOGA001`).get()).get('checkInMethod'), 'email');
+	});
+
+	test('look-alikes are told apart by the end of their email', async () => {
+		await db.doc(`events/${e1}/attendees/GOOGA003`).set({ firstName: 'Jane', lastName: 'Dunn', email: 'jane.dunn@example.com', source: 'bevy', checkedInAt: null });
+		const [match, ...rest] = (await search('jane')).body.matches;
+		assert.deepEqual(rest, []);
+		assert.equal(match.name, 'Jane D.');
+		assert.equal(match.needsHint, true);
+		assert.deepEqual((await checkInByName({ id: match.id })).body, { status: 'needs-hint' });
+		assert.deepEqual((await checkInByName({ id: match.id, hint: 'xxxx' })).body, { status: 'wrong-hint' });
+		const { body } = await checkInByName({ id: match.id, hint: 'DUNN' });
+		assert.equal(body.status, 'checked-in');
+		assert.ok((await db.doc(`events/${e1}/attendees/GOOGA003`).get()).get('checkedInAt'));
+		assert.equal((await db.doc(`events/${e1}/attendees/GOOGA001`).get()).get('checkedInAt'), null);
+		assert.equal((await settledCounts()).checkedIn, 2);
+	});
+
+	test('refuses someone taken off the list, or an id no search gave', async () => {
+		const { id } = await jane();
+		await db.doc(`events/${e1}/attendees/GOOGA001`).delete();
+		assert.deepEqual(await checkInByName({ id }).then((r) => [r.status, r.body]), [400, { error: 'invalid' }]);
+		assert.equal((await checkInByName({ id: 'GOOGA002' })).status, 400);
+		assert.equal((await checkInByName({})).status, 400);
+	});
+
+	test('refuses while self check-in is closed', async () => {
+		await db.doc('events/e2/attendees/GOOGA009').set({ firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', source: 'bevy', checkedInAt: null });
+		assert.deepEqual(await search('jane', 'closed-meetup').then((r) => [r.status, r.body]), [409, { error: 'closed' }]);
+		assert.equal((await checkInByName({ id: 'anything' }, 'closed-meetup')).status, 409);
+	});
+
+	test('only accepts POST, with something to search for', async () => {
+		assert.equal((await call('/events/test-meetup/search')).status, 405);
+		assert.equal((await search('  ')).status, 400);
+	});
+
+	test('searches have their own limit, so typing can’t use up the check-ins’', async () => {
+		// SEARCH_RATE_LIMIT is 20 in functions/.env.demo-checkpad
+		const statuses = [];
+		for (let i = 0; i < 21; i++) statuses.push((await search('ja')).status);
+		assert.deepEqual(statuses.slice(0, 20), Array(20).fill(200));
+		assert.equal(statuses[20], 429);
+		assert.equal((await call('/events/test-meetup/check-in', { email: 'jane@example.com' })).status, 200);
 	});
 });
 
