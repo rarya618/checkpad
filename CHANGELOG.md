@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.8.4 (2026-12-01)
+
+- [organisers] The docs say Luma can't take check-ins from Checkpad, so keep the attendance CSV as the record
+
 ## 1.8.3 (2026-11-30)
 
 - [organisers] Analytics shows registrations and turnout by email domain, for each event and across events, with gmail.com, gmail.co.uk and other country endings counted together
