@@ -5,6 +5,7 @@ import x from '../assets/x.svg';
 import { addWalkInAndCheckIn, looksLikeEmail } from '../lib/checkIn';
 import type { DashboardEvent } from '../lib/events';
 import { nextWalkInTicket, useRoster } from '../lib/roster';
+import { useShowProblems } from '../lib/showProblems';
 import Dialog from './Dialog';
 import { TextField } from './Field';
 
@@ -20,23 +21,32 @@ function useWalkInForm(event: DashboardEvent, prefill: string, onDone: () => voi
 	const [lastName, setLastName] = useState(rest.join(' '));
 	const [email, setEmail] = useState(isEmail ? prefill.trim() : '');
 	const taken = roster.some((a) => a.email.toLowerCase() === email.trim().toLowerCase());
-	const emailError = taken ? 'Someone with this email is already on the list. Find them instead.' : null;
+	// Add and check in is never disabled: pressed early it marks what's missing and goes to it
+	const { attempted, ref, show } = useShowProblems();
+	const firstNameError = attempted && !firstName.trim() ? 'Enter their first name.' : null;
+	const emailError = taken
+		? 'Someone with this email is already on the list. Find them instead.'
+		: attempted && !looksLikeEmail(email)
+			? email.trim()
+				? 'That doesn’t look like an email. Check it, like jane@example.com.'
+				: 'Enter their email.'
+			: null;
 	const valid = firstName.trim() !== '' && looksLikeEmail(email) && !taken;
 	const ticket = nextWalkInTicket(event);
 
 	function submit(e: FormEvent) {
 		e.preventDefault();
-		if (!valid) return;
+		if (!valid) return show();
 		addWalkInAndCheckIn(event, { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim() });
 		onDone();
 	}
 
 	const fields = {
-		firstName: { value: firstName, onChange: (e: { target: { value: string } }) => setFirstName(e.target.value), required: true, autoComplete: 'off' },
+		firstName: { value: firstName, onChange: (e: { target: { value: string } }) => setFirstName(e.target.value), required: true, autoComplete: 'off', error: firstNameError },
 		lastName: { value: lastName, onChange: (e: { target: { value: string } }) => setLastName(e.target.value), autoComplete: 'off' },
 		email: { value: email, onChange: (e: { target: { value: string } }) => setEmail(e.target.value), type: 'email', required: true, autoComplete: 'off', error: emailError },
 	};
-	return { fields, valid, ticket, submit };
+	return { fields, ref, ticket, submit };
 }
 
 /** "General admission · Google Sydney": the ticket title and the first part of the venue. */
@@ -45,7 +55,7 @@ function ticketDetails(event: DashboardEvent) {
 }
 
 export function WalkInDialog({ event, prefill = '', onClose }: { event: DashboardEvent; prefill?: string; onClose: () => void }) {
-	const { fields, valid, ticket, submit } = useWalkInForm(event, prefill, onClose);
+	const { fields, ref, ticket, submit } = useWalkInForm(event, prefill, onClose);
 	return (
 		<Dialog
 			title="Add walk-in"
@@ -58,7 +68,7 @@ export function WalkInDialog({ event, prefill = '', onClose }: { event: Dashboar
 				</button>
 			}
 		>
-			<form onSubmit={submit} className="flex flex-col gap-5">
+			<form ref={ref} noValidate onSubmit={submit} className="flex flex-col gap-5">
 				<div className="flex gap-3">
 					<TextField label="First name" {...fields.firstName} className="min-w-0 flex-1" data-autofocus />
 					<TextField label="Last name" {...fields.lastName} className="min-w-0 flex-1" />
@@ -75,7 +85,7 @@ export function WalkInDialog({ event, prefill = '', onClose }: { event: Dashboar
 					<button type="button" onClick={onClose} className={buttonClass('secondary')}>
 						Cancel
 					</button>
-					<button type="submit" disabled={!valid} className={`${buttonClass('primary')} disabled:opacity-50`}>
+					<button type="submit" className={buttonClass('primary')}>
 						Add and check in
 					</button>
 				</div>
@@ -85,9 +95,9 @@ export function WalkInDialog({ event, prefill = '', onClose }: { event: Dashboar
 }
 
 export function WalkInCard({ event, prefill = '', onClose }: { event: DashboardEvent; prefill?: string; onClose: () => void }) {
-	const { fields, valid, ticket, submit } = useWalkInForm(event, prefill, onClose);
+	const { fields, ref, ticket, submit } = useWalkInForm(event, prefill, onClose);
 	return (
-		<form onSubmit={submit} className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
+		<form ref={ref} noValidate onSubmit={submit} className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
 			<div className="flex items-center">
 				<h2 className="min-w-0 flex-1 font-display text-xl leading-tight">Add walk-in</h2>
 				<button type="button" aria-label="Close" onClick={onClose} className="-m-1 shrink-0 rounded p-1 hover:bg-light-blue/60">
@@ -101,7 +111,7 @@ export function WalkInCard({ event, prefill = '', onClose }: { event: DashboardE
 				<p className="min-w-0 flex-1 text-sm font-bold">Ticket</p>
 				<p className="shrink-0 font-mono text-sm">{ticket}</p>
 			</div>
-			<button type="submit" disabled={!valid} className={`w-full ${buttonClass('primary')} disabled:opacity-50`}>
+			<button type="submit" className={`w-full ${buttonClass('primary')}`}>
 				Add and check in
 			</button>
 		</form>
