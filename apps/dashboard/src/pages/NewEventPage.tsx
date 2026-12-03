@@ -1,6 +1,6 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { teamTimeZone } from '@checkpad/shared/countries';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { today } from '../components/DatePicker';
 import { CheckInScheduleFields, DateTimeFields, TeamFields, TicketUrlField, VenueField } from '../components/EventFields';
@@ -14,6 +14,7 @@ import { createEvent, isSlugTaken, pastVenues, useEvents } from '../lib/events';
 import { useMe } from '../lib/organisers';
 import { useTeams, WALK_IN_PREFIX, type Team } from '../lib/teams';
 import { useIsDesktop } from '../lib/useMediaQuery';
+import { useShowProblems } from '../lib/showProblems';
 import { usePageArrival, useTransitionLink, useTransitionNavigate } from '../lib/pageTransition';
 import { showToast } from '../lib/toast';
 
@@ -79,24 +80,13 @@ export default function NewEventPage() {
 	const slugTaken = slug !== '' && isSlugTaken(slug);
 	const [saving, setSaving] = useState(false);
 	const canCreate = formIsComplete(form) && !slugTaken && team !== undefined;
-	// Create is never disabled: pressing it early marks what's missing and goes to the first of it
-	const [attempted, setAttempted] = useState(false);
-	const formRef = useRef<HTMLFormElement>(null);
+	// Create is never disabled: pressing it early marks what's missing and goes to the first of it,
+	// or says what no field shows (the dates, or no team to own it)
+	const { attempted, ref: formRef, show } = useShowProblems();
 	const nameError = attempted && !form.name.trim() ? 'Give the event a name.' : null;
-	const slugError = slugTaken ? 'Another event already uses this link.' : attempted && !slug ? 'Give the event a link.' : null;
-
-	/** Shows what's missing and moves to the first field that says so, or the dates when they're the problem. */
-	function showProblems() {
-		setAttempted(true);
-		requestAnimationFrame(() => {
-			const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-			if (field) {
-				field.focus({ preventScroll: true });
-				field.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-			} else if (!team) showToast('Add a team on the Organisers page first.');
-			else showToast('Check the date and times.');
-		});
-	}
+	// The link follows the name, so a blank name is the one problem to report
+	const slugError = slugTaken ? 'Another event already uses this link.' : attempted && !slug && form.name.trim() ? 'Give the event a link.' : null;
+	const showProblems = () => show(() => showToast(team ? 'Check the date and times.' : 'Add a team on the Organisers page first.'));
 	const desktop = useIsDesktop();
 	const buttons = (
 		<div className="flex shrink-0 items-center gap-4">
