@@ -7,17 +7,39 @@ import EventOverview from '../components/EventOverview';
 import { TextField } from '../components/Field';
 import PageHeader from '../components/PageHeader';
 import { WalkInCard, WalkInDialog } from '../components/WalkIn';
-import { checkIn, findAttendee, fullName, initials, looksLikeEmail, undoCheckIn } from '../lib/checkIn';
+import { checkIn, findAttendee, findByName, fullName, initials, looksLikeEmail, NAME_MATCH_LIMIT, undoCheckIn } from '../lib/checkIn';
 import { useEvent, type DashboardEvent } from '../lib/events';
 import { nextWalkInTicket, rosterStats, useRoster, type RosterAttendee } from '../lib/roster';
 import { useIsDesktop } from '../lib/useMediaQuery';
 import { usePageArrival } from '../lib/pageTransition';
 
-type Result = { kind: 'found'; attendee: RosterAttendee } | { kind: 'not-found'; query: string } | null;
+type Result =
+	| { kind: 'found'; attendee: RosterAttendee }
+	/** Several people whose names fit: staff pick one. `more` didn't fit in the list. */
+	| { kind: 'matches'; query: string; attendees: RosterAttendee[]; more: number }
+	| { kind: 'not-found'; query: string }
+	| null;
+
+/**
+ * What a search finds: an exact email or ticket number first, then names. One name match is
+ * that person; several are a list to pick from; none is the way to a walk-in.
+ */
+function lookUp(roster: RosterAttendee[], searched: string | null, picked: string | null): Result {
+	const chosen = picked ? roster.find((a) => a.id === picked) : undefined;
+	if (chosen) return { kind: 'found', attendee: chosen };
+	if (!searched) return null;
+	const exact = findAttendee(roster, searched);
+	if (exact) return { kind: 'found', attendee: exact };
+	const byName = looksLikeEmail(searched) ? [] : findByName(roster, searched);
+	if (byName.length === 1) return { kind: 'found', attendee: byName[0] };
+	if (byName.length > 1) return { kind: 'matches', query: searched, attendees: byName.slice(0, NAME_MATCH_LIMIT), more: Math.max(0, byName.length - NAME_MATCH_LIMIT) };
+	return { kind: 'not-found', query: searched };
+}
 
 // Figma "Check in – found / already arrived / not found" (desktop, 75% scale) and
 // "Staff check in (mobile)", at the dashboard's usual sizes rather than Figma's full size, under
-// the same header as the other event pages. Staff look someone up by email or ticket number.
+// the same header as the other event pages. Staff look someone up by name, email or ticket
+// number: people at the door usually say their name.
 export default function CheckInPage() {
 	// The event's other pages arrive here in a view transition
 	usePageArrival();
@@ -39,15 +61,17 @@ export default function CheckInPage() {
 	const [query, setQuery] = useState('');
 	const [searched, setSearched] = useState<string | null>(null);
 	const [walkInFor, setWalkInFor] = useState<string | null>(null);
+	// Who was picked from a list of name matches
+	const [picked, setPicked] = useState<string | null>(null);
 	const input = useRef<HTMLInputElement>(null);
 
 	// Looked up live, so the card follows check-ins and undos made elsewhere.
-	const found = searched ? findAttendee(roster, searched) : undefined;
-	const result: Result = found ? { kind: 'found', attendee: found } : searched ? { kind: 'not-found', query: searched } : null;
+	const result = lookUp(roster, searched, picked);
 	const ticket = nextWalkInTicket(event);
 
 	function find(e: FormEvent) {
 		e.preventDefault();
+		setPicked(null);
 		setSearched(query.trim() || null);
 	}
 
@@ -55,6 +79,7 @@ export default function CheckInPage() {
 	function reset() {
 		setQuery('');
 		setSearched(null);
+		setPicked(null);
 		input.current?.focus();
 	}
 
@@ -65,6 +90,7 @@ export default function CheckInPage() {
 		},
 		undo: (a: RosterAttendee) => undoCheckIn(event, a),
 		addWalkIn: (q: string) => setWalkInFor(q),
+		pick: (a: RosterAttendee) => setPicked(a.id),
 	};
 
 	// The same top as the other event pages, on phones too: the event, then this page's heading
@@ -116,10 +142,10 @@ export default function CheckInPage() {
 				<form onSubmit={find} className="flex items-end gap-3 rounded-xl border border-line bg-white px-6 py-5">
 					<TextField
 						ref={input}
-						label="Email or ticket number"
+						label="Name, email or ticket number"
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
-						placeholder="jane@example.com"
+						placeholder="e.g. Jane Doe or jane@example.com"
 						autoComplete="off"
 						spellCheck={false}
 						autoFocus
@@ -132,6 +158,7 @@ export default function CheckInPage() {
 				</form>
 
 				{result?.kind === 'found' && <DesktopFound attendee={result.attendee} timeZone={event.timeZone} {...actions} />}
+				{result?.kind === 'matches' && <Matches result={result} ticket={ticket} timeZone={event.timeZone} {...actions} />}
 				{result?.kind === 'not-found' && (
 					<section aria-live="polite" className="flex items-center gap-4 rounded-xl border border-line bg-white px-6 py-5">
 						<div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -140,7 +167,7 @@ export default function CheckInPage() {
 								Check the spelling, or add them as a walk-in. They’ll get ticket {ticket}.
 							</p>
 						</div>
-						<button type="button" onClick={() => actions.addWalkIn(result.query)} className={buttonClass('primary')}>
+						<button type="button" onClick={() => actions.addWalkIn(result.query)} className={buttonClass('secondary')}>
 							Add as walk-in
 						</button>
 					</section>
@@ -184,13 +211,68 @@ export default function CheckInPage() {
 }
 
 function notFoundTitle(query: string) {
-	return looksLikeEmail(query) ? 'No one registered with that email' : 'No one has that ticket number';
+	return looksLikeEmail(query) ? 'No one registered with that email' : 'No one by that name or ticket number';
 }
 
 interface Actions {
 	checkIn: (a: RosterAttendee) => void;
 	undo: (a: RosterAttendee) => void;
 	addWalkIn: (query: string) => void;
+	pick: (a: RosterAttendee) => void;
+}
+
+/**
+ * Several people whose names fit, desktop and phones alike: each with their email to tell them
+ * apart, and Check in, or when they arrived. Choosing a name opens their card. Walk-in stays
+ * on offer underneath for when none of them is the person at the door.
+ */
+function Matches({
+	result,
+	ticket,
+	timeZone,
+	checkIn,
+	addWalkIn,
+	pick,
+}: { result: Extract<Result, { kind: 'matches' }>; ticket: string; timeZone: string } & Actions) {
+	const count = result.attendees.length + result.more;
+	return (
+		<section aria-live="polite" aria-label="Result" className="flex flex-col gap-3 rounded-xl border border-line bg-white p-5 md:px-6">
+			<h3 className="font-display text-xl leading-tight">
+				{count} people match “{result.query}”
+			</h3>
+			<ul className="flex flex-col">
+				{result.attendees.map((a) => (
+					<li key={a.id} className="flex items-center gap-3 border-t border-light-blue py-2.5 first:border-t-0">
+						<button type="button" onClick={() => pick(a)} className="flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md text-left leading-normal text-dark-blue">
+							<span className="max-w-full truncate font-display text-base">{fullName(a)}</span>
+							<span className="max-w-full truncate text-xs">{a.email}</span>
+						</button>
+						{a.checkedInAt ? (
+							<p className="flex shrink-0 flex-col items-end text-xs leading-normal">
+								<span className="font-bold">Arrived</span>
+								<span className="text-med-blue tabular-nums">{formatTime(a.checkedInAt, timeZone)}</span>
+							</p>
+						) : (
+							<button type="button" aria-label={`Check in ${fullName(a)}`} onClick={() => checkIn(a)} className={`${buttonClass('primary', 'sm')} shrink-0 whitespace-nowrap max-md:px-4`}>
+								Check in
+							</button>
+						)}
+					</li>
+				))}
+			</ul>
+			{result.more > 0 && (
+				<p className="text-sm leading-normal text-med-blue">
+					{result.more} more not shown. Type more of their name.
+				</p>
+			)}
+			<div className="flex flex-wrap items-center justify-between gap-3 border-t border-light-blue pt-3">
+				<p className="text-sm leading-normal text-med-blue">Not one of them? They’ll get ticket {ticket}.</p>
+				<button type="button" onClick={() => addWalkIn(result.query)} className={buttonClass('secondary')}>
+					Add as walk-in
+				</button>
+			</div>
+		</section>
+	);
 }
 
 function DesktopFound({ attendee, timeZone, checkIn, undo: undoCheckIn }: { attendee: RosterAttendee; timeZone: string } & Actions) {
@@ -260,12 +342,11 @@ function MobileCheckIn(p: MobileProps) {
 						<form onSubmit={p.find} className="flex flex-col gap-3 rounded-xl border border-line bg-white p-5">
 							<TextField
 								ref={p.input}
-								label="Email or ticket number"
+								label="Name, email or ticket number"
 								value={p.query}
 								onChange={(e) => p.setQuery(e.target.value)}
-								placeholder="jane@example.com"
+								placeholder="e.g. Jane Doe or jane@example.com"
 								type="search"
-								inputMode="email"
 								autoComplete="off"
 								autoCapitalize="off"
 								spellCheck={false}
@@ -276,13 +357,14 @@ function MobileCheckIn(p: MobileProps) {
 						</form>
 
 						{p.result?.kind === 'found' && <MobileFound attendee={p.result.attendee} timeZone={p.event.timeZone} {...p} />}
+						{p.result?.kind === 'matches' && <Matches result={p.result} ticket={p.ticket} timeZone={p.event.timeZone} checkIn={p.checkIn} undo={p.undo} addWalkIn={p.addWalkIn} pick={p.pick} />}
 						{p.result?.kind === 'not-found' && (
 							<section aria-live="polite" className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
 								<div className="flex flex-col gap-1">
 									<h2 className="font-display text-xl leading-tight">{notFoundTitle(p.result.query)}</h2>
 									<p className="text-sm leading-normal text-med-blue">Check the spelling, or add them as a walk-in. They’ll get ticket {p.ticket}.</p>
 								</div>
-								<button type="button" onClick={() => p.addWalkIn((p.result as { query: string }).query)} className={`w-full ${buttonClass('primary')}`}>
+								<button type="button" onClick={() => p.addWalkIn((p.result as { query: string }).query)} className={`w-full ${buttonClass('secondary')}`}>
 									Add as walk-in
 								</button>
 							</section>
