@@ -172,7 +172,8 @@ function OnNow() {
 									>
 										<StatusBadge open={status.open} label={status.label} />
 										<span className="line-clamp-2 text-sm font-bold text-dark-blue">{event.name}</span>
-										<span className="text-xs text-med-blue tabular-nums">
+										{/* Navy at 75% on the open event's tint, where med-blue falls short of 4.5:1 */}
+										<span className={`text-xs tabular-nums ${status.open ? 'text-dark-blue/75' : 'text-med-blue'}`}>
 											{stats.checkedIn} of {stats.total} checked in
 										</span>
 									</Link>

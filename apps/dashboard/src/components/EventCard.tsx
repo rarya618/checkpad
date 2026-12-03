@@ -102,16 +102,18 @@ export default function EventCard({ summary, team }: { summary: EventSummary; /*
 	);
 
 	const walkIns = stats.walkIns === 1 ? '1 walk-in' : `${stats.walkIns} walk-ins`;
+	// Med-blue falls short of 4.5:1 on the live card's light-blue tint, so quiet text there is navy at 75%
+	const quiet = phase === 'live' ? 'text-dark-blue/75' : 'text-med-blue';
 
 	const count = (
 		<div className="flex flex-col gap-2.5">
 			<p id={`${id}-count`} className="flex items-baseline justify-between gap-4">
 				<span className="flex items-baseline gap-2">
 					<RollingCount value={stats.checkedIn} className="font-display text-4xl leading-none" />
-					<span className="text-base leading-none text-med-blue">checked in</span>
+					<span className={`text-base leading-none ${quiet}`}>checked in</span>
 				</span>
 				<span className="flex items-baseline gap-2">
-					<span className="text-base leading-none text-med-blue">of</span>
+					<span className={`text-base leading-none ${quiet}`}>of</span>
 					<span className="font-display text-2xl leading-none tabular-nums">{stats.total}</span>
 				</span>
 			</p>
@@ -140,7 +142,7 @@ export default function EventCard({ summary, team }: { summary: EventSummary; /*
 						<p className="text-sm leading-normal font-medium tracking-tight">
 							{phase === 'stale-open' ? `Ended ${formatDate(end, event.timeZone)}` : when(start, end, event.timeZone, startsToday(event))}
 						</p>
-						{team && <p className="text-sm leading-normal text-med-blue">{team}</p>}
+						{team && <p className={`text-sm leading-normal ${quiet}`}>{team}</p>}
 					</div>
 					{/* The name travels to the event's page title when the card is opened (pageTransition) */}
 					<h3 data-event-name={event.slug} className="font-display text-xl md:text-2xl">
