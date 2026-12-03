@@ -9,6 +9,7 @@ import AttendeeTable from '../components/AttendeeTable';
 import EmptyState from '../components/EmptyState';
 import EventOverview from '../components/EventOverview';
 import PageHeader from '../components/PageHeader';
+import RegistrationsCard from '../components/RegistrationsCard';
 import StatsCard from '../components/StatsCard';
 import { WalkInDialog } from '../components/WalkIn';
 import type { ImportPlan } from '../lib/attendeeImport';
@@ -33,6 +34,7 @@ export default function AttendeesPage() {
 	const [walkIn, setWalkIn] = useState<string | null>(null);
 	const [importing, setImporting] = useState<{ done?: ImportPlan } | null>(null);
 	const canEdit = useCanEditEvents();
+	const upcoming = new Date(event.startsAt) > new Date();
 
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();
@@ -67,7 +69,7 @@ export default function AttendeesPage() {
 						{/* Before the event, importing (again, for late registrations) is the main job, so it's on view
 						    beside Add attendee on wide screens; afterwards, and on phones, it's in the event's ⋮ menu.
 						    The empty state has its own button */}
-						{canEdit && roster.length > 0 && new Date(event.startsAt) > new Date() && (
+						{canEdit && roster.length > 0 && upcoming && (
 							<button type="button" onClick={() => setImporting({})} className={`${buttonClass('secondary')} shrink-0 max-md:hidden`}>
 								Import
 							</button>
@@ -106,8 +108,9 @@ export default function AttendeesPage() {
 				) : (
 					<>
 						{/* Before the night only: once the event starts, the door needs the list, not the tip */}
-						{stats.checkedIn === 0 && new Date(event.startsAt) > new Date() && <RehearsalNote event={event} canEdit={canEdit} />}
-						<StatsCard stats={stats} />
+						{stats.checkedIn === 0 && upcoming && <RehearsalNote event={event} canEdit={canEdit} />}
+						{/* Before the night it's a list being built, so registrations; then the check-in count */}
+						{upcoming ? <RegistrationsCard event={event} roster={roster} stats={stats} /> : <StatsCard stats={stats} />}
 						{filtered.length === 0 ? (
 							// Figma "Attendees – no search results"
 							<EmptyState

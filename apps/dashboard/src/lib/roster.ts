@@ -34,6 +34,8 @@ export interface RosterAttendee extends Attendee {
 	answers?: Record<string, string>;
 	/** When they registered on the platform; set by imports whose file has a date. */
 	registeredAt?: Date;
+	/** When an import first brought them in; absent on walk-ins and on older imports. */
+	importedAt?: Date;
 	walkIn: boolean;
 	/** Walk-ins staff added: who added them. Self walk-ins from the check-in page have none. */
 	addedBy?: string;
@@ -61,6 +63,7 @@ function toAttendee(snap: QueryDocumentSnapshot): RosterAttendee {
 		...(data.ticketType && { ticketType: data.ticketType }),
 		...(data.answers && { answers: data.answers }),
 		...(data.registeredAt && { registeredAt: data.registeredAt.toDate() }),
+		...(data.importedAt && { importedAt: data.importedAt.toDate() }),
 		walkIn: data.source === 'walk-in',
 		...(data.source === 'walk-in' && data.checkedInBy && { addedBy: data.checkedInBy }),
 		...(data.checkedInAt && data.checkedInBy && { checkedInBy: data.checkedInBy }),
