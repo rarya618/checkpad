@@ -2,7 +2,7 @@ import { buttonClass } from '@checkpad/shared/button';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { Section, SectionRail } from '../components/AnalyticsSections';
-import { AnswerRow, BarChart, ChartCard, CheckedInRow, DomainMix, LineChart, MANY_TICKET_TYPES, SplitBar, StatTile, TicketTypeRows, type Series } from '../components/Charts';
+import { AnswerRow, BarChart, ChartCard, CheckedInRow, LineChart, MANY_TICKET_TYPES, SplitBar, StatTile, TicketTypeRows, type Series } from '../components/Charts';
 import EventOverview from '../components/EventOverview';
 import { EventTicketSales } from '../components/TicketSales';
 import PageHeader from '../components/PageHeader';
@@ -361,7 +361,7 @@ export default function EventAnalyticsPage() {
 					<Section level={3} title="Audience">
 						<div className="flex flex-col gap-4 md:flex-row md:items-start">
 							<ChartCard level={4} className="flex-1" title="First-timers" caption={
-									event.teamIds.length === 0 ? 'Not part of a team, so everyone is new' : event.teamIds.length === 1 ? 'First event with the team' : 'First event with any of its teams'
+									event.teamIds.length === 0 ? 'No team, so there’s no history to compare' : event.teamIds.length === 1 ? 'First event with the team' : 'First event with any of its teams'
 								}>
 								{rostersLoaded ? (
 									// Returning: came to an earlier event. Registered leaves out walk-ins; checked in counts them
@@ -386,6 +386,8 @@ export default function EventAnalyticsPage() {
 									<p className="text-xs text-med-blue">Loading earlier events…</p>
 								)}
 							</ChartCard>
+							{/* Only once it's over: before then there's no "next event" to have come back to */}
+							{ended && (
 							<ChartCard
 								level={4}
 								className="flex-1"
@@ -408,12 +410,13 @@ export default function EventAnalyticsPage() {
 									<p className="text-xs text-med-blue">Loading later events…</p>
 								)}
 							</ChartCard>
+							)}
 						</div>
 						{/* One domain (everyone on gmail.com) has nothing to break down */}
 						{domains.length > 1 && (
-							<ChartCard level={4} title="Email domains" caption={started ? 'Checked in of registered, by the domain of their email' : 'Registered, by the domain of their email'}>
-								<DomainMix domains={allDomains} />
-								{domains.map((d) => (started ? <CheckedInRow key={d.name} {...d} /> : <DomainCount key={d.name} {...d} />))}
+							// Registered counts until someone arrives, rather than a column of 0% bars
+							<ChartCard level={4} title="Email domains" caption={arrived ? 'Checked in of registered, by the domain of their email' : 'Registered, by the domain of their email'}>
+								{domains.map((d) => (arrived ? <CheckedInRow key={d.name} {...d} /> : <DomainCount key={d.name} {...d} />))}
 							</ChartCard>
 						)}
 						{/* The organiser's registration questions, from imports; nothing shows without them */}

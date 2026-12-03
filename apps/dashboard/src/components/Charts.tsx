@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { topDomains, type Comparison } from '../lib/analytics';
+import type { Comparison } from '../lib/analytics';
 
 // Analytics building blocks at the dashboard's 75% scale: Figma "Stat tile" and the bar
 // charts in "Event analytics" and "Analytics".
@@ -110,20 +110,6 @@ export function SplitBar({ parts, label }: { parts: { name: string; value: numbe
 				))}
 			</ul>
 		</div>
-	);
-}
-
-// Largest first, darkest first; hollow for the rest, so no domain passes for med-blue walk-ins
-const MIX_CLASSES = ['bg-dark-blue', 'bg-dark-blue/70', 'bg-dark-blue/45', 'bg-dark-blue/25'];
-
-/** Who registered, by email domain, as one bar: the few largest, then the rest together. */
-export function DomainMix({ domains }: { domains: { name: string; total: number; checkedIn: number }[] }) {
-	const top = topDomains(domains, MIX_CLASSES.length);
-	return (
-		<SplitBar
-			label="Registered by email domain"
-			parts={top.map((d, i) => ({ name: d.name, value: d.total, className: MIX_CLASSES[i] ?? 'border border-med-blue bg-white' }))}
-		/>
 	);
 }
 

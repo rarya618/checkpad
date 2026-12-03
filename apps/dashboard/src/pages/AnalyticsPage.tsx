@@ -3,7 +3,7 @@ import { formatDay } from '@checkpad/shared/format';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Section, SectionRail } from '../components/AnalyticsSections';
-import { AnswerRow, BarChart, ChartCard, CheckedInRow, DomainMix, StatTile, TicketTypeRows, type Series } from '../components/Charts';
+import { AnswerRow, BarChart, ChartCard, CheckedInRow, StatTile, TicketTypeRows, type Series } from '../components/Charts';
 import PageHeader from '../components/PageHeader';
 import Select from '../components/Select';
 import {
@@ -396,12 +396,7 @@ export default function AnalyticsPage() {
 								{(!loaded || domains.length > 1) && (
 									<ChartCard level={3} title="Email domains" caption="Checked in of registered, by the domain of their email, across these events">
 										{loaded ? (
-											<>
-												<DomainMix domains={allDomains} />
-												{domains.map((d) => (
-													<CheckedInRow key={d.name} {...d} />
-												))}
-											</>
+											domains.map((d) => <CheckedInRow key={d.name} {...d} />)
 										) : (
 											<Loading />
 										)}
