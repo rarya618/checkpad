@@ -61,7 +61,7 @@ export default function AttendeesPage() {
 								value={query}
 								onChange={(e) => setQuery(e.target.value)}
 								placeholder="Search"
-								className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/30"
+								className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/70"
 							/>
 						</label>
 						{/* Importing again (late registrations) is in the event's ⋮ menu; the empty state has its own button */}

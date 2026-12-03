@@ -395,7 +395,7 @@ export function VenueField({ label, value, onChange, venues, placeholder }: { la
 							setActive(-1);
 						}}
 						onKeyDown={onKeyDown}
-						className={`${box('md')} placeholder:text-[#bbbbbb]`}
+						className={box('md')}
 					/>
 					{expanded && (
 						<ul

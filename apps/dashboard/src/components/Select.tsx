@@ -302,7 +302,7 @@ export default function Select({ value, onChange, children, id, disabled, requir
 								onBlur={(e) => {
 									if (e.relatedTarget !== button.current && !inPanel(e.relatedTarget as Node)) close(false);
 								}}
-								className="h-full min-w-0 flex-1 bg-transparent pr-8 text-inherit outline-none placeholder:text-dark-blue/55"
+								className="h-full min-w-0 flex-1 bg-transparent pr-8 text-inherit outline-none placeholder:text-dark-blue/70"
 							/>
 						) : (
 							<span className="pointer-events-none min-w-0 flex-1 truncate pr-8">{shownLabel || '\u00a0'}</span>

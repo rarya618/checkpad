@@ -22,10 +22,12 @@ const sizes = {
 };
 type Size = keyof typeof sizes;
 
-// Off-white on white cards; white with a faint navy ring straight on the off-white page
-// (the sign-in layout marks that with data-on-ground), where off-white would disappear
+// Off-white on white cards, white straight on the off-white page (the sign-in layout marks that
+// with data-on-ground), where off-white would disappear. A faint navy ring edges it on either, so
+// a field reads as a field at a glance (DESIGN.md's Quiet Edge Rule: controls keep stronger edges).
+// Placeholders are navy at 70%, like every other hint.
 const boxBase =
-	'w-full bg-off-white leading-normal text-dark-blue outline-none focus-within:outline-med-blue in-data-on-ground:bg-white in-data-on-ground:shadow-[inset_0_0_0_1px_rgb(17_45_78/0.2)]';
+	'w-full bg-off-white leading-normal text-dark-blue shadow-[inset_0_0_0_1px_rgb(17_45_78/0.2)] outline-none placeholder:text-dark-blue/70 focus-within:outline-med-blue in-data-on-ground:bg-white';
 /** The filled box a field's control is drawn in, for fields built from Field directly. */
 export const box = (size: Size) => `${boxBase} ${sizes[size].box}`;
 
@@ -64,7 +66,7 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { ref?: 
 export function TextField({ label, hint, error, size = 'md', className, ...input }: Base & InputProps) {
 	return (
 		<Field label={label} hint={hint} error={error} size={size} className={className}>
-			{(control) => <input type="text" {...control} {...input} className={`${box(size)} placeholder:text-[#bbbbbb]`} />}
+			{(control) => <input type="text" {...control} {...input} className={`${box(size)}`} />}
 		</Field>
 	);
 }
@@ -75,7 +77,7 @@ type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<H
 export function TextAreaField({ label, hint, error, size = 'md', className, rows = 4, ...textarea }: Base & TextAreaProps) {
 	return (
 		<Field label={label} hint={hint} error={error} size={size} className={className}>
-			{(control) => <textarea rows={rows} {...control} {...textarea} className={`${box(size)} block resize-none placeholder:text-[#bbbbbb]`} />}
+			{(control) => <textarea rows={rows} {...control} {...textarea} className={`${box(size)} block resize-none`} />}
 		</Field>
 	);
 }

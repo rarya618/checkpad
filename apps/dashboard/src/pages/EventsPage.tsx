@@ -88,7 +88,7 @@ export default function EventsPage() {
 										value={query}
 										onChange={(e) => setQuery(e.target.value)}
 										placeholder={superAdmin ? 'Event or team' : 'Event name'}
-										className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/30"
+										className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/70"
 									/>
 								</label>
 							)}
