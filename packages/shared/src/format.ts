@@ -69,8 +69,9 @@ export function formatSchedule(start: Date, end: Date, timeZone: string, { year 
 	}
 	const yearOf = (date: Date) => parts(date, timeZone, { year: 'numeric' }).year;
 	const sameYear = yearOf(start) === yearOf(end);
-	const from = `${formatDay(start, timeZone)}${year && !sameYear ? ` ${yearOf(start)}` : ''}, ${formatTime(start, timeZone)}`;
-	const to = `${formatDay(end, timeZone)}${year ? ` ${yearOf(end)}` : ''}, ${formatTime(end, timeZone)}`;
+	// Without the year asked for, it still shows when the event runs into another one: "1 January – 1 January" says nothing
+	const from = `${formatDay(start, timeZone)}${!sameYear ? ` ${yearOf(start)}` : ''}, ${formatTime(start, timeZone)}`;
+	const to = `${formatDay(end, timeZone)}${year || !sameYear ? ` ${yearOf(end)}` : ''}, ${formatTime(end, timeZone)}`;
 	const { timeZoneName } = parts(start, timeZone, { timeZoneName: 'short' });
 	return `${from} – ${to} ${timeZoneName}`;
 }
