@@ -313,7 +313,7 @@ export async function planImport(file: File, roster: RosterAttendee[], options: 
 export function planFromText(
 	fileName: string,
 	text: string,
-	roster: Pick<RosterAttendee, 'ticket' | 'email' | 'firstName' | 'lastName' | 'ticketType' | 'answers' | 'registeredAt' | 'checkedInAt' | 'walkIn'>[],
+	roster: Pick<RosterAttendee, 'ticket' | 'email' | 'firstName' | 'lastName' | 'ticketType' | 'answers' | 'registeredAt' | 'checkedInAt' | 'walkIn' | 'mergedTickets' | 'otherEmails'>[],
 	options: ImportOptions = {},
 ): ImportPlan | ImportError {
 	const [header = [], ...rows] = parseCsv(text).filter((r) => r.some((c) => c.trim() !== ''));
@@ -358,7 +358,9 @@ export function planFromText(
 	// One ticket per person, unless asked otherwise: people register twice (once under an account
 	// handle, say), and the counts and turnout are per person. Walk-ins count too, always, so a
 	// late list doesn't add them again.
-	const onList = new Set(roster.map((a) => a.email.toLowerCase()));
+	// Emails of tickets an organiser merged in count as theirs, and those tickets never come back
+	const onList = new Set(roster.flatMap((a) => [a.email.toLowerCase(), ...(a.otherEmails ?? [])]));
+	const merged = new Set(roster.flatMap((a) => a.mergedTickets ?? []).map((t) => t.toLowerCase()));
 	const walkedIn = new Set(roster.filter((a) => a.walkIn).map((a) => a.email.toLowerCase()));
 	const seen = new Set<string>();
 	const seenEmails = new Set<string>();
@@ -433,6 +435,7 @@ export function planFromText(
 		if (row.ticket.length > 100 || row.ticket.includes('/') || /^\.\.?$|^__.*__$/.test(row.ticket)) return skip('Ticket number can’t be used', rowNumber);
 		if (seen.has(row.ticket.toLowerCase())) return skip('Same ticket number as an earlier row', rowNumber);
 		seen.add(row.ticket.toLowerCase());
+		if (merged.has(row.ticket.toLowerCase()) && !byTicket.has(row.ticket.toLowerCase())) return skip('Merged with another ticket on the list', rowNumber);
 
 		const existing = byTicket.get(row.ticket.toLowerCase());
 		if (declined) {

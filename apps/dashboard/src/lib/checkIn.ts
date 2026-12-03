@@ -30,7 +30,8 @@ export function initials(person: Pick<RosterAttendee, 'firstName' | 'lastName'>)
 export function findAttendee(roster: RosterAttendee[], query: string) {
 	const q = query.trim().toLowerCase();
 	if (!q) return undefined;
-	return roster.find((a) => a.email.toLowerCase() === q || a.ticket?.toLowerCase() === q);
+	// Emails of tickets merged into theirs find them too
+	return roster.find((a) => a.email.toLowerCase() === q || a.ticket?.toLowerCase() === q || a.otherEmails?.includes(q));
 }
 
 // Lowercase, without accents or apostrophes, split into words: "Zoë O'Brien-Smith" → zoe, obrien,
@@ -46,6 +47,11 @@ function words(text: string) {
 		.replace(/['’.]/g, '')
 		.split(/[^\p{L}\p{N}]+/u)
 		.filter(Boolean);
+}
+
+/** Someone's whole name, folded the same way: "Zoë O'Brien" and "zoe obrien" give the same key. */
+export function nameKey(person: Pick<RosterAttendee, 'firstName' | 'lastName'>) {
+	return [...words(person.firstName), ...words(person.lastName)].join(' ');
 }
 
 /** How many name matches the Check in page lists before asking for more of the name. */

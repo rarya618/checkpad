@@ -147,6 +147,15 @@ describe('planFromText', () => {
 		expect(p.added).toHaveLength(1);
 	});
 
+	it('never adds back a ticket merged into another, and counts its email as on the list', () => {
+		const kept = { ticket: 'T1', email: 'jane@example.com', firstName: 'Jane', lastName: 'Doe', checkedInAt: null, walkIn: false, mergedTickets: ['T2'], otherEmails: ['jane@work.example'] };
+		const p = plan('First name,Last name,Email,Ticket\nJane,Doe,jane@home.example,T2\nJane,Doe,jane@work.example,T3\nJane,Doe,jane@example.com,T1\n', [kept]);
+		expect(p.skipped.get('Merged with another ticket on the list')).toEqual([2]);
+		expect(p.skipped.get('Already on the list with another ticket')).toEqual([3]);
+		expect(p.unchanged).toBe(1);
+		expect(p.added).toEqual([]);
+	});
+
 	it('keeps one ticket per email unless asked', () => {
 		const text = 'First name,Email,Ticket\nA,a@example.com,T1\nA,a@example.com,T2\n';
 		expect(plan(text).skipped.get('Same email as an earlier row')).toEqual([3]);

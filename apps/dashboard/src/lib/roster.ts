@@ -4,6 +4,7 @@
 // takes the next ticket number from the event, so it needs a connection.
 import type { Attendee } from '@checkpad/shared/attendees';
 import {
+	arrayUnion,
 	collection,
 	deleteDoc,
 	deleteField,
@@ -21,6 +22,7 @@ import { myEmail } from './auth';
 import type { DeclineStatus, ImportPlan } from './attendeeImport';
 import { useEvent, type DashboardEvent } from './events';
 import { db } from './firebase';
+import type { Merge } from './duplicates';
 import { liveStore } from './live';
 
 export interface RosterAttendee extends Attendee {
@@ -45,6 +47,14 @@ export interface RosterAttendee extends Attendee {
 	checkInImported?: boolean;
 	/** Declined, not going, cancelled or refunded on the platform, but still on the list: not counted unless they check in. */
 	noLongerComing?: DeclineStatus;
+	/** How they checked themselves in on the check-in page; absent when staff or an import did. */
+	checkInMethod?: 'name' | 'email' | 'walk-in';
+	/** Tickets merged into this one as the same person (duplicates.ts): imports skip them. */
+	mergedTickets?: string[];
+	/** Those tickets' emails, which still find this ticket at check-in. */
+	otherEmails?: string[];
+	/** Tickets with the same name an organiser said are someone else. */
+	notSameAs?: string[];
 }
 
 const EMPTY: RosterAttendee[] = [];
@@ -69,6 +79,10 @@ function toAttendee(snap: QueryDocumentSnapshot): RosterAttendee {
 		...(data.checkedInAt && data.checkedInBy && { checkedInBy: data.checkedInBy }),
 		...(data.checkedInAt && data.checkInImported && { checkInImported: true }),
 		...(data.noLongerComing && { noLongerComing: data.noLongerComing }),
+		...(data.checkedInAt && data.checkInMethod && { checkInMethod: data.checkInMethod }),
+		...(data.mergedTickets?.length && { mergedTickets: data.mergedTickets }),
+		...(data.otherEmails?.length && { otherEmails: data.otherEmails }),
+		...(data.notSameAs?.length && { notSameAs: data.notSameAs }),
 	};
 }
 
@@ -149,6 +163,38 @@ export async function addWalkIn(event: DashboardEvent, person: Pick<RosterAttend
 
 export function removeAttendee(event: DashboardEvent, attendeeId: string) {
 	return deleteDoc(doc(attendees(event.id), attendeeId));
+}
+
+/**
+ * Merges tickets that are one person (duplicates.ts): the kept ticket takes the rest's tickets,
+ * emails and earliest check-in, and they leave the list, in one write so a lost connection can't
+ * leave it half done.
+ */
+export function mergeAttendees(event: DashboardEvent, merge: Merge) {
+	const batch = writeBatch(db);
+	const { checkIn, ...rest } = merge.update;
+	batch.update(doc(attendees(event.id), merge.keep.id), {
+		...rest,
+		...(checkIn && {
+			checkedInAt: Timestamp.fromDate(checkIn.at),
+			checkedInBy: checkIn.by ?? deleteField(),
+			checkInMethod: checkIn.method ?? deleteField(),
+			checkInImported: checkIn.imported || deleteField(),
+		}),
+		...(rest.registeredAt && { registeredAt: Timestamp.fromDate(rest.registeredAt) }),
+	});
+	for (const a of merge.remove) batch.delete(doc(attendees(event.id), a.id));
+	return batch.commit();
+}
+
+/** Records that people with the same name are different people, so they aren't offered for merging again. */
+export function markNotSame(event: DashboardEvent, group: RosterAttendee[]) {
+	const batch = writeBatch(db);
+	for (const a of group) {
+		const others = group.filter((b) => b.id !== a.id).map((b) => b.id);
+		batch.update(doc(attendees(event.id), a.id), { notSameAs: arrayUnion(...others) });
+	}
+	return batch.commit();
 }
 
 /**

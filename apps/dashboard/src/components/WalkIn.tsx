@@ -20,7 +20,8 @@ function useWalkInForm(event: DashboardEvent, prefill: string, onDone: () => voi
 	const [firstName, setFirstName] = useState(first);
 	const [lastName, setLastName] = useState(rest.join(' '));
 	const [email, setEmail] = useState(isEmail ? prefill.trim() : '');
-	const taken = roster.some((a) => a.email.toLowerCase() === email.trim().toLowerCase());
+	// An email merged into someone's ticket is theirs too
+	const taken = roster.some((a) => a.email.toLowerCase() === email.trim().toLowerCase() || a.otherEmails?.includes(email.trim().toLowerCase()));
 	// Add and check in is never disabled: pressed early it marks what's missing and goes to it
 	const { attempted, ref, show } = useShowProblems();
 	const firstNameError = attempted && !firstName.trim() ? 'Enter their first name.' : null;
