@@ -181,10 +181,10 @@ export default function EventAnalyticsPage() {
 						</ChartCard>
 						{signUps.bins.length > 0 && (
 							<ChartCard level={4} title="Turnout by sign-up timing" caption="Checked in, by how early they registered" className={SIDE}>
-								{started ? (
+								{arrived ? (
 									signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />)
 								) : (
-									<p className="text-xs text-med-blue">Shows once the event starts.</p>
+									<p className="text-xs text-med-blue">{started ? 'Shows once people check in.' : 'Shows once the event starts.'}</p>
 								)}
 							</ChartCard>
 						)}
@@ -266,7 +266,11 @@ export default function EventAnalyticsPage() {
 									]}
 								/>
 							</StatTile>
-							<ChartCard level={4} title="By ticket type" caption="Checked in of registered" className={manyTypes ? '' : SIDE}>
+							{/* Registered counts until someone arrives, rather than a column of 0% bars */}
+							<ChartCard level={4} title="By ticket type" caption={arrived ? 'Checked in of registered' : 'Registered'} className={manyTypes ? '' : SIDE}>
+								{!arrived ? (
+									types.map((t) => <DomainCount key={t.name} {...t} />)
+								) : (
 								<TicketTypeRows types={types}>
 									<div className="flex items-start gap-1.5 leading-normal">
 										<p className="min-w-0 flex-1 text-sm font-bold">Walk-in</p>
@@ -275,6 +279,7 @@ export default function EventAnalyticsPage() {
 										</p>
 									</div>
 								</TicketTypeRows>
+								)}
 							</ChartCard>
 						</div>
 					</Section>
