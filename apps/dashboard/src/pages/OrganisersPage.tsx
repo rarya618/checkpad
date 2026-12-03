@@ -373,7 +373,7 @@ function RoleGuide() {
 					<dt>
 						<RoleBadge organiser={{ role: r.id }} />
 					</dt>
-					<dd className="text-sm text-med-blue">{r.description}</dd>
+					<dd className="text-sm text-pretty text-med-blue">{r.description}</dd>
 				</div>
 			))}
 		</dl>
