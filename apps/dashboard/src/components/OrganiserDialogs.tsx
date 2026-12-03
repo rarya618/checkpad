@@ -6,6 +6,7 @@ import { looksLikeEmail } from '../lib/checkIn';
 import { signOut, useSession } from '../lib/auth';
 import { inviteOrganiser, isOrganiser, needsTeam, removeOrganiser, roles, updateOrganiser, useMe, useOrganisers, type Organiser, type OrganiserChangeError, type Role } from '../lib/organisers';
 import { teamName, useTeams } from '../lib/teams';
+import { useShowProblems } from '../lib/showProblems';
 import { showToast } from '../lib/toast';
 import Dialog from './Dialog';
 import { SelectField, TextField } from './Field';
@@ -20,6 +21,8 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 	);
 }
 
+/** Cancel and the submit. The submit is never disabled for what's missing (pressed, the dialog
+ *  says what is); `disabled` is only for while a change saves. */
 function Actions({ onCancel, submit, disabled }: { onCancel: () => void; submit: ReactNode; disabled?: boolean }) {
 	return (
 		<div className="flex justify-end gap-3">
@@ -40,11 +43,17 @@ const NEW_TEAM = 'new';
 /** The team ID to save for the Team select's value. */
 const teamIdFor = (team: string) => (team === NEW_TEAM || team === '' ? null : team);
 
+/** What's wrong with a typed address, once Send or Save has been pressed. */
+function emailProblem(email: string) {
+	if (looksLikeEmail(email)) return null;
+	return email.trim() ? 'That doesn’t look like an email. Check it, like jane@example.com.' : 'Enter their email.';
+}
+
 /**
  * Role and team selects (team IDs, or NEW_TEAM); super admins see every team, so their team is
  * fixed to "All teams". Only organisers can start a new team: team members join an existing one.
  */
-function RoleAndTeam({ role, team, setRole, setTeam }: { role: Role; team: string; setRole: (r: Role) => void; setTeam: (t: string) => void }) {
+function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; team: string; setRole: (r: Role) => void; setTeam: (t: string) => void; teamError?: string | null }) {
 	const teams = useTeams() ?? [];
 	return (
 		<>
@@ -70,6 +79,7 @@ function RoleAndTeam({ role, team, setRole, setTeam }: { role: Role; team: strin
 				value={role === 'super-admin' ? '' : team}
 				disabled={role === 'super-admin'}
 				onChange={(e) => setTeam(e.target.value)}
+				error={teamError}
 				hint={role === 'organiser' && team === NEW_TEAM ? 'They’ll name the team and say where it meets when they first sign in.' : undefined}
 				className="has-disabled:opacity-60"
 			>
@@ -97,14 +107,18 @@ export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }
 	const [team, setTeam] = useState(teamId ?? (initialEmail ? NEW_TEAM : (teams[0]?.id ?? '')));
 	const taken = looksLikeEmail(email) && isOrganiser(organisers, email);
 	const valid = looksLikeEmail(email) && !taken && (role === 'super-admin' || team !== '');
+	const { attempted, ref, show } = useShowProblems();
+	const teamError = attempted && role !== 'super-admin' && team === '' ? 'Choose their team.' : null;
 
 	return (
 		<Dialog title="Add organiser" description="They can sign in once you add them." onClose={onClose} className="w-[450px]" closeButton={<CloseButton onClose={onClose} />}>
 			<form
+				ref={ref}
+				noValidate
 				className="flex flex-col gap-5"
 				onSubmit={(e) => {
 					e.preventDefault();
-					if (!valid) return;
+					if (!valid) return show();
 					const address = email.trim();
 					inviteOrganiser(address, role, teamIdFor(team)).catch(() => showToast(`Couldn’t add ${address}. Try again.`));
 					showToast(`Invite sent to ${address}`);
@@ -118,17 +132,17 @@ export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }
 					onChange={(e) => setEmail(e.target.value)}
 					placeholder="sam@example.com"
 					autoComplete="off"
-					error={taken ? 'This person is already an organiser.' : null}
+					error={taken ? 'This person is already an organiser.' : attempted ? emailProblem(email) : null}
 					data-autofocus
 				/>
-				<RoleAndTeam role={role} team={team} setRole={setRole} setTeam={setTeam} />
+				<RoleAndTeam role={role} team={team} setRole={setRole} setTeam={setTeam} teamError={teamError} />
 				<div className="flex items-center gap-4 rounded-lg bg-light-blue px-5 py-4">
 					<img src={mail} alt="" width={18} height={18} />
 					<p className="min-w-0 flex-1 text-sm leading-normal tracking-tight">
 						We’ll email {looksLikeEmail(email) ? <strong className="font-bold">{email.trim()}</strong> : 'them'} an invite. They can sign in with Google or a code we email them.
 					</p>
 				</div>
-				<Actions onCancel={onClose} submit="Send invite" disabled={!valid} />
+				<Actions onCancel={onClose} submit="Send invite" />
 			</form>
 		</Dialog>
 	);
@@ -151,6 +165,8 @@ export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organis
 	const address = email.trim().toLowerCase();
 	const moving = address !== organiser.email;
 	const valid = looksLikeEmail(email) && (role === 'super-admin' || team !== '');
+	const { attempted, ref, show } = useShowProblems();
+	const teamError = attempted && role !== 'super-admin' && team === '' ? 'Choose their team.' : null;
 
 	return (
 		<Dialog
@@ -161,10 +177,13 @@ export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organis
 			closeButton={<CloseButton onClose={onClose} />}
 		>
 			<form
+				ref={ref}
+				noValidate
 				className="flex flex-col gap-5"
 				onSubmit={async (e) => {
 					e.preventDefault();
-					if (!valid || saving) return;
+					if (saving) return;
+					if (!valid) return show();
 					setSaving(true);
 					setError(null);
 					const result = await updateOrganiser(organiser.id, { role, teamId: teamIdFor(team), name: name.trim() || null, email: address });
@@ -186,7 +205,7 @@ export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organis
 						if (error === 'email-taken') setError(null);
 					}}
 					autoComplete="off"
-					error={error === 'email-taken' ? 'This address is already on the list.' : null}
+					error={error === 'email-taken' ? 'This address is already on the list.' : attempted ? emailProblem(email) : null}
 					hint={
 						moving
 							? self
@@ -195,13 +214,13 @@ export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organis
 							: undefined
 					}
 				/>
-				<RoleAndTeam role={role} team={team} setRole={setRole} setTeam={setTeam} />
+				<RoleAndTeam role={role} team={team} setRole={setRole} setTeam={setTeam} teamError={teamError} />
 				{(error === 'last-super-admin' || error === 'failed') && (
 					<p role="alert" className="text-sm leading-normal text-error">
 						{error === 'last-super-admin' ? LAST_SUPER_ADMIN : `Couldn’t save ${self ? 'your' : `${shown}’s`} changes. Try again.`}
 					</p>
 				)}
-				<Actions onCancel={onClose} submit={saving ? 'Saving…' : 'Save changes'} disabled={!valid || saving} />
+				<Actions onCancel={onClose} submit={saving ? 'Saving…' : 'Save changes'} disabled={saving} />
 			</form>
 		</Dialog>
 	);

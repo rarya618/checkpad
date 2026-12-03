@@ -11,6 +11,7 @@ import { useTeams, type Team } from '../lib/teams';
 import { showToast } from '../lib/toast';
 import Dialog from './Dialog';
 import { TextField } from './Field';
+import { useShowProblems } from '../lib/showProblems';
 import TeamPlaceFields from './TeamPlaceFields';
 
 // Figma "Organisers – manage team", at 75% scale. Also used for New team (not designed),
@@ -33,10 +34,18 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 	const nameTaken = teams.some((t) => t.id !== team?.id && t.name.toLowerCase() === cleanName.toLowerCase());
 	const slugTaken = teams.some((t) => t.id !== team?.id && t.slug === cleanSlugValue);
 	const valid = cleanName !== '' && cleanSlugValue !== '' && !nameTaken && !slugTaken;
+	// Save and Add are never disabled: pressed early, they say what's missing
+	const { attempted, ref, show } = useShowProblems();
+	const nameError = nameTaken ? 'Another team has this name.' : attempted && !cleanName ? 'Give the team a name.' : null;
+	const slugError = slugTaken ? 'Another team uses this link.' : attempted && cleanName && !cleanSlugValue ? 'Give the team a link name.' : null;
+	const [adding, setAdding] = useState(false);
 	const emailTaken = looksLikeEmail(newEmail) && (isOrganiser(organisers, newEmail) || invites.includes(newEmail.trim().toLowerCase()));
 
+	const newEmailError = emailTaken ? 'Already an organiser.' : adding && !looksLikeEmail(newEmail) ? (newEmail.trim() ? 'That doesn’t look like an email.' : 'Enter their email first.') : null;
+
 	function addMember() {
-		if (!looksLikeEmail(newEmail) || emailTaken) return;
+		if (!looksLikeEmail(newEmail) || emailTaken) return setAdding(true);
+		setAdding(false);
 		setInvites([...invites, newEmail.trim().toLowerCase()]);
 		setNewEmail('');
 	}
@@ -54,10 +63,12 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 			}
 		>
 			<form
+				ref={ref}
+				noValidate
 				className="flex flex-col gap-5"
 				onSubmit={(e) => {
 					e.preventDefault();
-					if (!valid) return;
+					if (!valid) return show();
 					saveTeamMembers(team, { name: cleanName, slug: cleanSlugValue, ...place, city: place.city.trim() }, removed, invites.map((email) => ({ email, role: 'team-member' }))).then(
 						() => {
 							if (invites.length) showToast(invites.length === 1 ? `Invite sent to ${invites[0]}` : `Invites sent to ${invites.length} people`);
@@ -76,8 +87,8 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 								setName(e.target.value);
 								if (!slugEdited) setSlug(slugify(e.target.value));
 							}}
-							placeholder="Tech Meetup"
-							error={nameTaken ? 'Another team has this name.' : null}
+							placeholder="e.g. Tech Meetup"
+							error={nameError}
 							className="min-w-0 flex-1"
 							data-autofocus
 						/>
@@ -88,9 +99,9 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 								setSlugEdited(true);
 								setSlug(cleanSlug(e.target.value));
 							}}
-							placeholder="tech-meetup"
+							placeholder="e.g. tech-meetup"
 							spellCheck={false}
-							error={slugTaken ? 'Another team uses this link.' : null}
+							error={slugError}
 							className="min-w-0 flex-1"
 						/>
 					</div>
@@ -137,7 +148,10 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 						label="Add member"
 						type="email"
 						value={newEmail}
-						onChange={(e) => setNewEmail(e.target.value)}
+						onChange={(e) => {
+							setNewEmail(e.target.value);
+							setAdding(false);
+						}}
 						onKeyDown={(e) => {
 							if (e.key === 'Enter') {
 								e.preventDefault();
@@ -146,11 +160,11 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 						}}
 						placeholder="Email address"
 						autoComplete="off"
-						error={emailTaken ? 'Already an organiser.' : null}
+						error={newEmailError}
 						className="min-w-0 flex-1"
 					/>
 					{/* As tall as the text box beside it (48px) */}
-					<button type="button" onClick={addMember} disabled={!looksLikeEmail(newEmail) || emailTaken} className={`${buttonClass('secondary')} h-12 disabled:opacity-50 ${emailTaken ? 'mb-6' : ''}`}>
+					<button type="button" onClick={addMember} className={`${buttonClass('secondary')} h-12 ${newEmailError ? 'mb-6' : ''}`}>
 						Add
 					</button>
 				</div>
@@ -169,7 +183,7 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 					<button type="button" onClick={onClose} className={`${buttonClass('secondary')} whitespace-nowrap`}>
 						Cancel
 					</button>
-					<button type="submit" disabled={!valid} className={`${buttonClass('primary')} whitespace-nowrap disabled:opacity-50`}>
+					<button type="submit" className={`${buttonClass('primary')} whitespace-nowrap`}>
 						{team ? 'Save team' : 'Create team'}
 					</button>
 				</div>
