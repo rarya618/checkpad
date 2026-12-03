@@ -40,7 +40,7 @@ Built for meetup night by volunteer organisers, not as a ticketing platform's af
 ## Capabilities and Constraints
 
 - Built: self check-in, staff check-in and walk-ins, live attendee table with undo, events with settings and an open/closed switch, share dialog and venue QR display, Bevy and Luma CSV import, Bevy and attendance exports, teams and team links, organiser invites by email, prize draw, event and cross-event analytics, and the waitlist.
-- Supported import platforms: Bevy and Luma. Eventbrite, Humanitix, Meetup and generic CSV are planned and must stay marked as planned until they ship.
+- Supported import platforms: Bevy, Luma and Humanitix. Eventbrite, Meetup and generic CSV are planned and must stay marked as planned until they ship.
 - Privacy: attendees type their email to check in, and attendee records hold names, emails, job titles, companies and tickets. Never show one attendee's details to another, don't autofill from past events, and keep public screens (venue display, prize draw) to names only. Error reports exclude request bodies and user details.
 - Terminology: "organiser", "team member", "walk-in", "check in" (verb) and "check-in" (noun), "event link", "team link". Walk-in tickets use a per-team prefix, e.g. `CPWALKIN0005`.
 - Times read "6:24pm" (12-hour) everywhere people see them, dashboard and attendee screens alike; exported CSVs keep the 24-hour clock. Counts read "41 of 109 checked in".
