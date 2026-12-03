@@ -25,7 +25,7 @@ function useWalkInForm(event: DashboardEvent, prefill: string, onDone: () => voi
 	const { attempted, ref, show } = useShowProblems();
 	const firstNameError = attempted && !firstName.trim() ? 'Enter their first name.' : null;
 	const emailError = taken
-		? 'Someone with this email is already on the list. Find them instead.'
+		? 'Someone with this email is already on the list.'
 		: attempted && !looksLikeEmail(email)
 			? email.trim()
 				? 'That doesn’t look like an email. Check it, like jane@example.com.'
@@ -46,7 +46,15 @@ function useWalkInForm(event: DashboardEvent, prefill: string, onDone: () => voi
 		lastName: { value: lastName, onChange: (e: { target: { value: string } }) => setLastName(e.target.value), autoComplete: 'off' },
 		email: { value: email, onChange: (e: { target: { value: string } }) => setEmail(e.target.value), type: 'email', required: true, autoComplete: 'off', error: emailError },
 	};
-	return { fields, ref, ticket, submit };
+	// The way out of "already on the list": look them up instead of adding them twice
+	const findThem = (onFind?: (email: string) => void) =>
+		taken &&
+		onFind && (
+			<button type="button" onClick={() => onFind(email.trim())} className={`${buttonClass('secondary', 'sm')} self-start`}>
+				Find them
+			</button>
+		);
+	return { fields, ref, ticket, submit, findThem };
 }
 
 /** "General admission · Google Sydney": the ticket title and the first part of the venue. */
@@ -54,8 +62,9 @@ function ticketDetails(event: DashboardEvent) {
 	return [event.walkInTicketTitle, event.walkInVenue.split(',')[0]].filter(Boolean).join(' · ');
 }
 
-export function WalkInDialog({ event, prefill = '', onClose }: { event: DashboardEvent; prefill?: string; onClose: () => void }) {
-	const { fields, ref, ticket, submit } = useWalkInForm(event, prefill, onClose);
+/** `onFind` looks up someone already on the list, from "Find them" under a taken email. */
+export function WalkInDialog({ event, prefill = '', onClose, onFind }: { event: DashboardEvent; prefill?: string; onClose: () => void; onFind?: (email: string) => void }) {
+	const { fields, ref, ticket, submit, findThem } = useWalkInForm(event, prefill, onClose);
 	return (
 		<Dialog
 			title="Add walk-in"
@@ -74,6 +83,7 @@ export function WalkInDialog({ event, prefill = '', onClose }: { event: Dashboar
 					<TextField label="Last name" {...fields.lastName} className="min-w-0 flex-1" />
 				</div>
 				<TextField label="Email" {...fields.email} />
+				{findThem(onFind)}
 				<div className="flex items-center gap-3 rounded-lg bg-light-blue px-5 py-3 leading-normal">
 					<div className="flex min-w-0 flex-1 flex-col gap-1">
 						<p className="text-sm font-bold">Ticket</p>
@@ -94,8 +104,8 @@ export function WalkInDialog({ event, prefill = '', onClose }: { event: Dashboar
 	);
 }
 
-export function WalkInCard({ event, prefill = '', onClose }: { event: DashboardEvent; prefill?: string; onClose: () => void }) {
-	const { fields, ref, ticket, submit } = useWalkInForm(event, prefill, onClose);
+export function WalkInCard({ event, prefill = '', onClose, onFind }: { event: DashboardEvent; prefill?: string; onClose: () => void; onFind?: (email: string) => void }) {
+	const { fields, ref, ticket, submit, findThem } = useWalkInForm(event, prefill, onClose);
 	return (
 		<form ref={ref} noValidate onSubmit={submit} className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
 			<div className="flex items-center">
@@ -107,6 +117,7 @@ export function WalkInCard({ event, prefill = '', onClose }: { event: DashboardE
 			<TextField label="First name" {...fields.firstName} autoFocus />
 			<TextField label="Last name" {...fields.lastName} />
 			<TextField label="Email" {...fields.email} />
+			{findThem(onFind)}
 			<div className="flex items-center gap-2.5 rounded-lg bg-light-blue px-4 py-2 leading-normal">
 				<p className="min-w-0 flex-1 text-sm font-bold">Ticket</p>
 				<p className="shrink-0 font-mono text-sm">{ticket}</p>

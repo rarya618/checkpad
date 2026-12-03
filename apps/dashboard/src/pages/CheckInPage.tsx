@@ -91,6 +91,13 @@ export default function CheckInPage() {
 		undo: (a: RosterAttendee) => undoCheckIn(event, a),
 		addWalkIn: (q: string) => setWalkInFor(q),
 		pick: (a: RosterAttendee) => setPicked(a.id),
+		// From the walk-in form, for someone it turns out is on the list
+		findEmail: (email: string) => {
+			setWalkInFor(null);
+			setPicked(null);
+			setQuery(email);
+			setSearched(email);
+		},
 	};
 
 	// The same top as the other event pages, on phones too: the event, then this page's heading
@@ -200,6 +207,7 @@ export default function CheckInPage() {
 				<WalkInDialog
 					event={event}
 					prefill={walkInFor}
+					onFind={actions.findEmail}
 					onClose={() => {
 						setWalkInFor(null);
 						reset();
@@ -219,6 +227,7 @@ interface Actions {
 	undo: (a: RosterAttendee) => void;
 	addWalkIn: (query: string) => void;
 	pick: (a: RosterAttendee) => void;
+	findEmail: (email: string) => void;
 }
 
 /**
@@ -342,7 +351,7 @@ function MobileCheckIn(p: MobileProps) {
 			{p.header}
 			<div className="flex flex-col gap-4 px-6 pb-7">
 				{p.walkInFor !== null ? (
-					<WalkInCard event={p.event} prefill={p.walkInFor} onClose={p.closeWalkIn} />
+					<WalkInCard event={p.event} prefill={p.walkInFor} onClose={p.closeWalkIn} onFind={p.findEmail} />
 				) : (
 					<>
 						{/* The box with Find below it, full width and as tall as the box */}
@@ -364,7 +373,7 @@ function MobileCheckIn(p: MobileProps) {
 						</form>
 
 						{p.result?.kind === 'found' && <MobileFound attendee={p.result.attendee} timeZone={p.event.timeZone} {...p} />}
-						{p.result?.kind === 'matches' && <Matches result={p.result} ticket={p.ticket} timeZone={p.event.timeZone} checkIn={p.checkIn} undo={p.undo} addWalkIn={p.addWalkIn} pick={p.pick} />}
+						{p.result?.kind === 'matches' && <Matches result={p.result} ticket={p.ticket} timeZone={p.event.timeZone} checkIn={p.checkIn} undo={p.undo} addWalkIn={p.addWalkIn} pick={p.pick} findEmail={p.findEmail} />}
 						{p.result?.kind === 'not-found' && (
 							<section aria-live="polite" className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
 								<div className="flex flex-col gap-1">

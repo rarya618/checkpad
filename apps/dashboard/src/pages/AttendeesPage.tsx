@@ -135,7 +135,15 @@ export default function AttendeesPage() {
 					</>
 				)}
 			</div>
-			{walkIn !== null && <WalkInDialog event={event} prefill={walkIn} onClose={() => setWalkIn(null)} />}
+			{walkIn !== null && <WalkInDialog
+					event={event}
+					prefill={walkIn}
+					onClose={() => setWalkIn(null)}
+					onFind={(email) => {
+						setWalkIn(null);
+						setQuery(email);
+					}}
+				/>}
 			{importing && (
 				<Suspense fallback={null}>
 					<ImportDialog event={event} done={importing.done} onClose={() => setImporting(null)} onImported={(plan) => setImporting({ done: plan })} />
