@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addWalkInAndCheckIn, checkIn, findAttendee, findByName, fullName, initials, looksLikeEmail, removeWalkIn, safely, undoCheckIn } from './checkIn';
+import { addWalkInAndCheckIn, checkIn, findAttendee, fixedDomain, findByName, fullName, initials, looksLikeEmail, removeWalkIn, safely, undoCheckIn } from './checkIn';
 import type { DashboardEvent } from './events';
 import { reportError } from './errorTracking';
 import { addWalkIn, removeAttendee, setCheckedIn, type RosterAttendee } from './roster';
@@ -49,6 +49,13 @@ describe('findAttendee', () => {
 	it('matches a ticket number ignoring case', () => expect(findAttendee(roster, 'bevy-42')?.email).toBe('grace@example.com'));
 	it('finds people without a ticket by email', () => expect(findAttendee(roster, 'noticket@example.com')?.id).toBe('X'));
 	it('needs an exact match', () => expect(findAttendee(roster, 'grace')).toBeUndefined());
+	it('falls back to an email that reaches the same inbox', () => {
+		const gmail = [...roster, person({ id: 'G', email: 'ada.lovelace@gmail.com' })];
+		expect(findAttendee(gmail, 'adalovelace+door@gmai.com')?.id).toBe('G');
+		expect(findAttendee(gmail, 'ada.lovelace@outlook.com')).toBeUndefined();
+	});
+	it('finds an email merged into someone’s ticket', () =>
+		expect(findAttendee([person({ otherEmails: ['ada@work.example'] })], 'ada@work.example')?.id).toBe('T1'));
 	it('finds nobody for an empty or blank query', () => {
 		expect(findAttendee(roster, '')).toBeUndefined();
 		expect(findAttendee(roster, '   ')).toBeUndefined();
@@ -170,4 +177,9 @@ describe('findByName', () => {
 		expect(ids('nobody@example.com')).toEqual([]);
 		expect(ids('CPWALKIN0001')).toEqual([]);
 	});
+});
+
+describe('fixedDomain', () => {
+	it('fixes a misspelt domain', () => expect(fixedDomain(' Jane@GMAI.com ')).toBe('jane@gmail.com'));
+	it('leaves a good one alone', () => expect(fixedDomain('jane@gmail.com')).toBeNull());
 });

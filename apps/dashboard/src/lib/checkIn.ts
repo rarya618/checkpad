@@ -2,6 +2,7 @@
 import type { DashboardEvent } from './events';
 import { reportError } from './errorTracking';
 import { addWalkIn, removeAttendee, setCheckedIn, type RosterAttendee } from './roster';
+import { inbox, TYPOS } from './inbox';
 import { showToast } from './toast';
 
 /**
@@ -31,7 +32,22 @@ export function findAttendee(roster: RosterAttendee[], query: string) {
 	const q = query.trim().toLowerCase();
 	if (!q) return undefined;
 	// Emails of tickets merged into theirs find them too
-	return roster.find((a) => a.email.toLowerCase() === q || a.ticket?.toLowerCase() === q || a.otherEmails?.includes(q));
+	const exact = roster.find((a) => a.email.toLowerCase() === q || a.ticket?.toLowerCase() === q || a.otherEmails?.includes(q));
+	// Then an email typed a little differently that reaches the same inbox (a dot in a Gmail
+	// address, gmai.com): the card shows the email they're under, so staff can see the difference
+	return exact ?? (looksLikeEmail(q) ? findSameInbox(roster, q) : undefined);
+}
+
+/** Someone on the list whose email, or one merged into theirs, reaches the same inbox as this one. */
+export function findSameInbox(roster: RosterAttendee[], email: string) {
+	const target = inbox(email);
+	return roster.find((a) => [a.email, ...(a.otherEmails ?? [])].some((e) => inbox(e) === target));
+}
+
+/** The email with a misspelt domain fixed ("jane@gmai.com" → "jane@gmail.com"), or null when it's fine. */
+export function fixedDomain(email: string) {
+	const [user, domain = ''] = email.trim().toLowerCase().split('@');
+	return TYPOS[domain] ? `${user}@${TYPOS[domain]}` : null;
 }
 
 // Lowercase, without accents or apostrophes, split into words: "Zoë O'Brien-Smith" → zoe, obrien,
