@@ -145,7 +145,7 @@ export default function EventAnalyticsPage() {
 							{signUps.bins.length ? (
 								<>
 									<dl className="grid grid-cols-3 gap-3 leading-normal">
-										<Figure label="Middle registration" value={signUps.medianDaysBefore === null ? '–' : formatDaysBefore(signUps.medianDaysBefore)} />
+										<Figure label="Half registered" value={signUps.medianDaysBefore === null ? '–' : formatDaysBefore(signUps.medianDaysBefore)} />
 										<Figure label="In the final week" value={`${signUps.finalWeek}%`} />
 										<Figure label="On the day" value={`${signUps.onTheDay}%`} />
 									</dl>
