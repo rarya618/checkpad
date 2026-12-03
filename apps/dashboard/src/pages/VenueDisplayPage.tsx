@@ -37,7 +37,7 @@ export default function VenueDisplayPage() {
 	return (
 		<main className="flex min-h-dvh flex-col px-6 pt-10 pb-6 lg:px-16 lg:pt-12">
 			<div className="mx-auto grid w-full max-w-7xl flex-1 content-center items-center gap-10 lg:grid-cols-2 lg:gap-16">
-				<div className="flex flex-col items-center gap-6 text-center lg:items-start lg:gap-8 lg:text-left">
+				<div className="flex flex-col items-center gap-8 text-center lg:items-start lg:gap-12 lg:text-left">
 					<div className="flex flex-col items-center gap-3 lg:items-start lg:gap-4">
 						<p className="text-lg font-semibold text-med-blue lg:text-xl 2xl:text-2xl">
 							{formatSchedule(start, new Date(event.endsAt), event.timeZone, { year: false })}
@@ -46,15 +46,10 @@ export default function VenueDisplayPage() {
 						{event.description && <p className="text-xl leading-snug whitespace-pre-line text-med-blue lg:text-2xl 2xl:text-3xl">{event.description}</p>}
 					</div>
 
-					<div aria-hidden="true" className="flex h-2 w-40 overflow-hidden rounded-full">
-						<span className="flex-1 bg-dark-blue" />
-						<span className="flex-1 bg-med-blue" />
-						<span className="flex-1 bg-light-blue" />
-					</div>
-
 					<div className="flex flex-col items-center gap-2 lg:items-start">
 						<p className="font-display text-3xl leading-tight lg:text-4xl 2xl:text-5xl">{prompt.heading}</p>
-						<p className="text-lg text-med-blue lg:text-xl 2xl:text-2xl">
+						{/* Read from the back of the room by whoever can't scan: near the prompt's size */}
+						<p className="text-2xl text-med-blue lg:text-3xl 2xl:text-4xl">
 							{prompt.link} <span className="inline-block font-semibold break-all text-dark-blue">{shortUrl}</span>
 						</p>
 					</div>
