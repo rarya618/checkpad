@@ -173,7 +173,7 @@ function OnNow() {
 										<StatusBadge open={status.open} label={status.label} />
 										<span className="line-clamp-2 text-sm font-bold text-dark-blue">{event.name}</span>
 										<span className="text-xs text-med-blue tabular-nums">
-											{stats.checkedIn} checked in, of {stats.total}
+											{stats.checkedIn} of {stats.total} checked in
 										</span>
 									</Link>
 								</li>

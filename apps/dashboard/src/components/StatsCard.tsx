@@ -16,7 +16,7 @@ export default function StatsCard({ stats }: { stats: RosterStats }) {
 					<span className="text-base leading-none tracking-tight text-med-blue">checked in</span>
 				</p>
 				<p className="flex items-baseline gap-2.5">
-					<span className="text-base leading-none tracking-tight text-med-blue">out of</span>
+					<span className="text-base leading-none tracking-tight text-med-blue">of</span>
 					<span className="font-display text-4xl leading-none">{stats.total}</span>
 				</p>
 			</div>
