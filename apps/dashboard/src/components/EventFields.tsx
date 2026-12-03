@@ -307,7 +307,7 @@ export function CheckInScheduleFields({ form, update, now = new Date() }: { form
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<SelectField label="Open self check-in" value={form.autoOpen} onChange={(e) => update('autoOpen', e.target.value)} hint={openHint}>
-				<option value="">By hand</option>
+				<option value="">With the switch</option>
 				{AUTO_OPEN_MINUTES.map((m) => (
 					<option key={m} value={String(m)} data-detail={at(times?.start, -m)}>
 						{m === 0 ? 'At the start' : `${duration(m)} before`}
@@ -315,7 +315,7 @@ export function CheckInScheduleFields({ form, update, now = new Date() }: { form
 				))}
 			</SelectField>
 			<SelectField label="Close self check-in" value={form.autoClose} onChange={(e) => update('autoClose', e.target.value)} hint={closeHint}>
-				<option value="">By hand</option>
+				<option value="">With the switch</option>
 				{AUTO_CLOSE_MINUTES.map((m) => (
 					<option key={m} value={String(m)} data-detail={at(times?.end, m)}>
 						{m === 0 ? 'At the end' : `${duration(m)} after`}

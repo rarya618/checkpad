@@ -65,7 +65,7 @@ const methodSeries: Series[] = [
 	{ name: 'Organiser', className: HOLLOW },
 ];
 // One series, so no legend; it still names the table view's column
-const signUpSeries: Series[] = [{ name: 'Middle registration', className: 'bg-dark-blue' }];
+const signUpSeries: Series[] = [{ name: 'Half registered', className: 'bg-dark-blue' }];
 const answerSeries: Series[] = [
 	{ name: 'Checked in', className: 'bg-dark-blue' },
 	{ name: 'Not checked in', className: HOLLOW },
@@ -280,12 +280,12 @@ export default function AnalyticsPage() {
 							</Section>
 							<Section level={2} title="Registrations">
 								<div className="grid gap-4 xl:grid-cols-2">
-								<ChartCard level={3} title="How early people register" caption="Middle registration, days before each event">
+								<ChartCard level={3} title="How early people register" caption="When half the list had registered, in days before each event">
 									{!loaded ? (
 										<Loading />
 									) : anyDates ? (
 										<BarChart
-											label="Middle registration by event"
+											label="When half the list had registered, by event"
 											heading="Event"
 											series={signUpSeries}
 											ticks={niceTicks(maxOf(signUps.map((s) => s.medianDaysBefore ?? 0), 1))}
@@ -299,7 +299,7 @@ export default function AnalyticsPage() {
 													lines:
 														s.medianDaysBefore === null
 															? ['No registration dates: import the list again to add them']
-															: [`Middle registration ${formatDaysBefore(s.medianDaysBefore).toLowerCase()}`, `${s.finalWeek}% in the final week · ${s.onTheDay}% on the day`],
+															: [`Half registered ${formatDaysBefore(s.medianDaysBefore).toLowerCase()}`, `${s.finalWeek}% in the final week · ${s.onTheDay}% on the day`],
 												};
 											})}
 										/>
