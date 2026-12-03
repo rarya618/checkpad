@@ -171,7 +171,7 @@ export default function AnalyticsPage() {
 	const spansYears = new Set(results.map(year)).size > 1;
 	// The year only when the range spans more than one, so September 2025 and 2026 can't be confused
 	const date = (r: (typeof results)[number]) => {
-		const day = formatDay(new Date(r.event.startsAt), r.event.timeZone).replace(' ', ', ');
+		const day = formatDay(new Date(r.event.startsAt), r.event.timeZone);
 		return spansYears ? `${day} ${year(r)}` : day;
 	};
 	const month = (r: (typeof results)[number]) => new Intl.DateTimeFormat('en-AU', { month: 'short', timeZone: r.event.timeZone }).format(new Date(r.event.startsAt));
@@ -222,7 +222,7 @@ export default function AnalyticsPage() {
 							value={loaded && checkIns ? `${returning}%` : '–'}
 							note={loaded ? 'came to an earlier event' : 'Loading attendee lists…'}
 						/>
-						<StatTile label="Walk-ins" value={checkIns ? `${percent(walkIns, checkIns)}%` : '–'} note={`${walkIns} of check-ins`} />
+						<StatTile label="Walk-ins" value={checkIns ? `${percent(walkIns, checkIns)}%` : '–'} note={checkIns ? `${walkIns} of ${checkIns} check-ins` : 'No check-ins yet'} />
 						<StatTile
 							// The fourth small tile: the full row on phones, rather than half of it
 							className="col-span-2 md:col-span-1"
@@ -627,9 +627,9 @@ function NothingToCompare({
 	const widen = range.id !== 'all' && allTime > results.length;
 	return (
 		<section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-white px-6 py-6">
-			<div className="flex max-w-prose flex-col gap-1.5 leading-normal">
+			<div className="flex flex-col gap-1.5 leading-normal">
 				<h2 className="font-display text-lg">{only ? 'Nothing to compare yet' : `No finished events${within}`}</h2>
-				<p className="text-sm text-pretty">
+				<p className="max-w-[65ch] text-sm text-pretty">
 					{only
 						? `${only.event.name} is ${teamName}’s only finished event${within}. This page compares events, so its charts fill in after the next one. Until then, the event’s own analytics has the detail.`
 						: allTime
