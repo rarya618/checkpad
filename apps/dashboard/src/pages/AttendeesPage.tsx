@@ -178,14 +178,19 @@ function RehearsalNote({ event, canEdit }: { event: DashboardEvent; canEdit: boo
 		<aside aria-label="Try check-in" className="flex items-start gap-3 rounded-lg bg-light-blue py-4 pr-4 pl-5 leading-normal">
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<p className="text-sm font-bold">Try it before the night</p>
-				<p className="text-sm">
-					Scan the QR code from Share with your own phone and check in as someone on this list, then undo it in the table below so it
-					doesn’t count.
+				{/* Steps in the order they're done, rather than one paragraph to hold in your head */}
+				<ol className="flex list-decimal flex-col gap-1 pl-5 text-sm marker:font-bold">
+					{!event.selfCheckInOpen && (
+						<li>{canEdit ? 'Open self check-in from the status at the top of the page.' : 'Ask an organiser to open self check-in.'}</li>
+					)}
+					<li>Scan the QR code from Share with your own phone.</li>
+					<li>Check in as someone on this list.</li>
+					<li>Undo it in the table below, so it doesn’t count.</li>
+				</ol>
+				<p className="text-sm text-dark-blue/80">
 					{canEdit
-						? ' If you use an email that isn’t on the list, remove the walk-in it adds from its ⋮ menu.'
-						: ' If you use an email that isn’t on the list, an organiser will need to remove the walk-in it adds.'}
-					{!event.selfCheckInOpen &&
-						(canEdit ? ' Self check-in is off for this event, so open it from its status at the top of the page first.' : ' Self check-in is off for this event, so ask an organiser to turn it on first.')}
+						? 'Used an email that isn’t on the list? Remove the walk-in it adds from its ⋮ menu.'
+						: 'Used an email that isn’t on the list? An organiser will need to remove the walk-in it adds.'}
 				</p>
 			</div>
 			<button type="button" aria-label="Dismiss" onClick={dismiss} className="shrink-0 rounded p-0.5 hover:bg-white/60">
