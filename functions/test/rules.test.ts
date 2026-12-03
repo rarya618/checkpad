@@ -514,6 +514,37 @@ describe('imports', () => {
 	});
 });
 
+describe('merging duplicates', () => {
+	// Sam Lee (GOOGA002, checked in) merged into Jane's ticket only to test the rules: the dashboard merges same names
+	const merge = { mergedTickets: ['GOOGA002'], otherEmails: ['sam@example.com'], checkedInAt: Timestamp.now(), checkedInBy: 'priya@example.com' };
+
+	test('organisers merge one ticket into another and remove it in the same batch', async () => {
+		const db = priya();
+		const batch = writeBatch(db);
+		batch.update(doc(db, 'events/syd/attendees/GOOGA001'), merge);
+		batch.delete(doc(db, 'events/syd/attendees/GOOGA002'));
+		await assertSucceeds(batch.commit());
+	});
+
+	test('team members can’t merge', async () => {
+		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), merge));
+	});
+
+	test('a merge says which tickets it took, and can’t check someone in at a future time', async () => {
+		const { mergedTickets, ...untracked } = merge;
+		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), untracked));
+		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, checkedInAt: Timestamp.fromMillis(Date.now() + hour) }));
+		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, firstName: 'Sam' }));
+		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, otherEmails: 'sam@example.com' }));
+	});
+
+	test('organisers say two people with one name are different people', async () => {
+		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { notSameAs: ['GOOGA002'] }));
+		await assertSucceeds(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { notSameAs: ['GOOGA002'] }));
+		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { notSameAs: ['GOOGA009'], firstName: 'Sam' }));
+	});
+});
+
 describe('payments', () => {
 	const payment = {
 		source: 'humanitix',

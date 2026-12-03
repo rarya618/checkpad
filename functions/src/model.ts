@@ -87,6 +87,12 @@ export interface AttendeeDoc {
 	 * import (declines/{ticket} has the rest): out of counts.registered unless they check in.
 	 */
 	noLongerComing?: 'declined' | 'not-going' | 'cancelled' | 'refunded';
+	/** Tickets an organiser merged into this one as the same person (Attendees' duplicates): imports skip them. */
+	mergedTickets?: string[];
+	/** Those tickets' emails, so checking in with any of them finds this ticket. */
+	otherEmails?: string[];
+	/** Tickets with the same name that an organiser said are someone else. */
+	notSameAs?: string[];
 }
 
 /**

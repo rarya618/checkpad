@@ -276,7 +276,8 @@ service cloud.firestore {
       function isAttendee(ticket, data) {
         return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'checkedInAt'])
           && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'checkedInAt', 'checkedInBy', 'jobTitle',
-            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing', 'checkInMethod'])
+            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing', 'checkInMethod',
+            'mergedTickets', 'otherEmails', 'notSameAs'])
           && ticket.size() <= 100
           && isName(data.firstName)
           && isText(data.lastName, 100)
@@ -292,7 +293,12 @@ service cloud.firestore {
           // No longer coming on the platform, but left on the list: out of the counts unless they check in
           && (!('noLongerComing' in data) || data.noLongerComing in ['declined', 'not-going', 'cancelled', 'refunded'])
           // How they checked themselves in, written by the check-in API (functions/src/checkin.ts)
-          && (!('checkInMethod' in data) || data.checkInMethod in ['name', 'email', 'walk-in']);
+          && (!('checkInMethod' in data) || data.checkInMethod in ['name', 'email', 'walk-in'])
+          // Merged duplicates: the tickets merged into this one, and their emails, which still find it
+          && (!('mergedTickets' in data) || (data.mergedTickets is list && data.mergedTickets.size() <= 50))
+          && (!('otherEmails' in data) || (data.otherEmails is list && data.otherEmails.size() <= 50))
+          // People with the same name an organiser said are someone else
+          && (!('notSameAs' in data) || (data.notSameAs is list && data.notSameAs.size() <= 50));
       }
 
       function isImportedCheckIn(data) {
@@ -311,10 +317,13 @@ service cloud.firestore {
       match /attendees/{ticket} {
         allow read: if onTeam(eventTeams(eventId));
 
+        // Each update checks what changed before who's asking: it's cheap, and skips the lookups of
+        // the clauses that don't apply, so a merge's batch stays under the 1,000-expression limit
+
         // Staff check people in and undo it, which makes an imported check-in their own, and
         // clears how they checked themselves in
-        allow update: if onTeam(eventTeams(eventId))
-          && changes().hasOnly(['checkedInAt', 'checkedInBy', 'checkInImported', 'checkInMethod'])
+        allow update: if changes().hasOnly(['checkedInAt', 'checkedInBy', 'checkInImported', 'checkInMethod'])
+          && onTeam(eventTeams(eventId))
           && !('checkInImported' in request.resource.data)
           && (!changes().hasAny(['checkInMethod']) || !('checkInMethod' in request.resource.data))
           && isCheckInChange(request.resource.data);
@@ -339,14 +348,27 @@ service cloud.firestore {
           && !('checkedInBy' in request.resource.data)
           && request.resource.data.importedAt == request.time
           && request.resource.data.importedBy == myEmail();
-        allow update: if runsTeam(eventTeams(eventId))
-          && changes().hasOnly(['firstName', 'lastName', 'ticketType', 'answers', 'registeredAt', 'noLongerComing'])
+        allow update: if changes().hasOnly(['firstName', 'lastName', 'ticketType', 'answers', 'registeredAt', 'noLongerComing'])
+          && runsTeam(eventTeams(eventId))
           && isAttendee(ticket, request.resource.data);
-        allow update: if runsTeam(eventTeams(eventId))
-          && changes().hasOnly(['checkedInAt', 'checkInImported'])
+        allow update: if changes().hasOnly(['checkedInAt', 'checkInImported'])
+          && runsTeam(eventTeams(eventId))
           && resource.data.checkedInAt == null
           && isAttendee(ticket, request.resource.data)
           && isImportedCheckIn(request.resource.data);
+
+        // Merging duplicates (the others are deleted in the same batch): the ticket kept takes their
+        // tickets and emails, the earliest check-in among them, and what an import knew that it didn't
+        allow update: if changes().hasOnly(['mergedTickets', 'otherEmails', 'checkedInAt', 'checkedInBy', 'checkInMethod', 'checkInImported',
+            'ticketType', 'answers', 'registeredAt'])
+          && runsTeam(eventTeams(eventId))
+          && changes().hasAny(['mergedTickets'])
+          && isAttendee(ticket, request.resource.data)
+          && (request.resource.data.checkedInAt == null || request.resource.data.checkedInAt <= request.time);
+        // Not the same person, though the names match
+        allow update: if changes().hasOnly(['notSameAs'])
+          && runsTeam(eventTeams(eventId))
+          && isAttendee(ticket, request.resource.data);
 
         // Organisers remove anyone; staff can undo a walk-in they added
         allow delete: if runsTeam(eventTeams(eventId))

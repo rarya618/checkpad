@@ -13,6 +13,7 @@ import type {
 } from '@checkpad/shared/api';
 import {
 	FieldValue,
+	Filter,
 	Timestamp,
 	type DocumentReference,
 	type DocumentSnapshot,
@@ -79,8 +80,9 @@ export async function getEvent(db: Firestore, slug: string): Promise<PublicEvent
 	return toPublicEvent((await findEvent(db, slug)).event);
 }
 
+/** Tickets under this email, or under a ticket an organiser merged it into (Attendees' duplicates). */
 const attendeesWithEmail = (eventRef: DocumentReference<EventDoc>, email: string) =>
-	eventRef.collection('attendees').where('email', '==', email);
+	eventRef.collection('attendees').where(Filter.or(Filter.where('email', '==', email), Filter.where('otherEmails', 'array-contains', email)));
 
 /** The ticket number for the confirmation. Luma has no tickets, so its guests are filed under their guest ID, which isn't worth showing. */
 const shownTicket = (id: string, attendee: AttendeeDoc) => (attendee.source === 'luma' ? null : id);

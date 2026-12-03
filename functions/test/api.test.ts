@@ -167,6 +167,13 @@ describe('POST /events/:slug/check-in', () => {
 		assert.equal((await settledCounts()).checkedIn, 2);
 	});
 
+	test('an email merged into another ticket checks in that ticket', async () => {
+		await db.doc(`events/${e1}/attendees/GOOGA001`).update({ otherEmails: ['jane.doe@work.example'], mergedTickets: ['GOOGA009'] });
+		const { body } = await call('/events/test-meetup/check-in', { email: 'Jane.Doe@work.example' });
+		assert.equal(body.ticket, 'GOOGA001');
+		assert.equal(body.alreadyCheckedIn, false);
+	});
+
 	test('someone not on the list is told so, with whether they can add themselves', async () => {
 		assert.deepEqual((await call('/events/test-meetup/check-in', { email: 'new@example.com' })).body, { status: 'not-registered', selfWalkIns: true });
 	});
@@ -220,6 +227,13 @@ describe('POST /events/:slug/walk-in', () => {
 
 	test('someone already on the list is checked in under their own ticket', async () => {
 		const { body } = await call('/events/test-meetup/walk-in', { ...person, email: 'jane@example.com' });
+		assert.equal(body.ticket, 'GOOGA001');
+		assert.equal((await db.doc(`events/${e1}`).get()).get('walkInCounter'), 0);
+	});
+
+	test('an email merged into another ticket is never added again as a walk-in', async () => {
+		await db.doc(`events/${e1}/attendees/GOOGA001`).update({ otherEmails: ['new@example.com'], mergedTickets: ['TESTWALKIN0003'] });
+		const { body } = await call('/events/test-meetup/walk-in', person);
 		assert.equal(body.ticket, 'GOOGA001');
 		assert.equal((await db.doc(`events/${e1}`).get()).get('walkInCounter'), 0);
 	});
