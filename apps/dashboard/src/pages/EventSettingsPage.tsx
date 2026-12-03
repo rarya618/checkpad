@@ -29,6 +29,7 @@ import { useMe } from '../lib/organisers';
 import { nextWalkInTicket } from '../lib/roster';
 import { useTeams } from '../lib/teams';
 import { useLeaveGuard, usePageArrival } from '../lib/pageTransition';
+import { useShowProblems } from '../lib/showProblems';
 import { showToast } from '../lib/toast';
 
 // Keyed by slug so moving between events (or saving a new link) starts a fresh form.
@@ -63,6 +64,9 @@ function EventSettingsPage({ slug }: { slug: string }) {
 	const newSlug = form.slug.replace(/-+$/, '');
 	const slugTaken = newSlug !== '' && isSlugTaken(newSlug, slug);
 	const valid = formIsComplete(form) && !slugTaken;
+	// Save rests only with nothing to save; with a problem it says what (DESIGN.md)
+	const { attempted, ref: formRef, show } = useShowProblems();
+	const showProblems = () => show(() => showToast('Check the date and times.'));
 
 	// Ask before leaving with unsaved changes: in-app links via the router, closing the tab via the browser.
 	const dirtyRef = useRef(dirty);
@@ -120,9 +124,13 @@ function EventSettingsPage({ slug }: { slug: string }) {
 			{/* Its own check-in switch is in the form below, saved with the rest */}
 			<EventOverview event={event} checkInSwitch={false} />
 			<form
+				ref={formRef}
+				noValidate
 				onSubmit={(e) => {
 					e.preventDefault();
-					if (dirty && valid) save();
+					if (!dirty) return;
+					if (valid) save();
+					else showProblems();
 				}}
 			>
 				<PageHeader
@@ -148,7 +156,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 							</button>
 							{/* After a save it stays solid for a moment while a tick and "Saved" cover the
 							    label, in place so it keeps its size; then it dims with nothing left to save */}
-							<button type="submit" data-dims disabled={!dirty || !valid} className={`relative ${buttonClass('primary')} ${confirming ? '' : 'disabled:opacity-50'}`}>
+							<button type="submit" data-dims disabled={!dirty} className={`relative ${buttonClass('primary')} ${confirming ? '' : 'disabled:opacity-50'}`}>
 								<span className={`transition-opacity duration-150 ${confirming ? 'opacity-0' : ''}`}>Save changes</span>
 								{confirming && (
 									<span aria-hidden="true" className="absolute inset-0 flex animate-[fade-in_150ms_ease-out] items-center justify-center gap-1.5">
@@ -205,7 +213,13 @@ function EventSettingsPage({ slug }: { slug: string }) {
 						</FormCard>
 					</div>
 					<FormCard level={3} enter={1} title="Details">
-						<TextField label="Name" required value={form.name} onChange={(e) => update('name', e.target.value)} />
+						<TextField
+							label="Name"
+							required
+							value={form.name}
+							onChange={(e) => update('name', e.target.value)}
+							error={attempted && !form.name.trim() ? 'Give the event a name.' : null}
+						/>
 						<LinkField
 							label="Link"
 							host={WEB_HOST}
@@ -214,7 +228,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 							value={form.slug}
 							onChange={(e) => update('slug', cleanSlug(e.target.value))}
 							hint={linkLocked ? 'Locked while check-in is open.' : 'Attendees use this link to check in.'}
-							error={slugTaken ? 'Another event already uses this link.' : null}
+							error={slugTaken ? 'Another event already uses this link.' : attempted && !form.slug ? 'Give the event a link.' : null}
 						/>
 						{/* 500 characters, as firestore.rules allows */}
 						<TextAreaField label="Description" maxLength={500} value={form.description} onChange={(e) => update('description', e.target.value)} />
@@ -241,7 +255,16 @@ function EventSettingsPage({ slug }: { slug: string }) {
 						>
 							Discard and leave
 						</button>
-						<button type="button" disabled={!valid} onClick={saveAndLeave} className={`${buttonClass('primary')} disabled:opacity-50`}>
+						{/* With a problem it goes back to the form and shows it, rather than resting greyed out */}
+						<button
+							type="button"
+							onClick={() => {
+								if (valid) return saveAndLeave();
+								blocker.reset();
+								showProblems();
+							}}
+							className={buttonClass('primary')}
+						>
 							Save and leave
 						</button>
 					</div>
