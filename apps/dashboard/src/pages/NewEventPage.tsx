@@ -45,9 +45,11 @@ export default function NewEventPage() {
 	const teams = useTeams() ?? [];
 	const me = useMe();
 	const events = useEvents();
-	// Your own team; super admins start with the first
+	// Your own team. Super admins, who have none, start with the team of the latest event: the one
+	// they're most likely setting up next, rather than whichever team sorts first.
 	const [form, setForm] = useState(() => {
-		const team = teams.find((t) => t.id === me.teamId) ?? teams[0];
+		const latest = [...events].filter((e) => e.ownerTeamId).sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0];
+		const team = teams.find((t) => t.id === me.teamId) ?? teams.find((t) => t.id === latest?.ownerTeamId) ?? teams[0];
 		// Dated today to start with, so the date fields are never empty; at the team's latest venue
 		const walkInVenue = team ? (pastVenues(events, team.id)[0]?.venue ?? '') : '';
 		return { ...blank, date: today(), ownerTeam: team?.id ?? '', timeZone: teamTimeZone(team), walkInVenue };
