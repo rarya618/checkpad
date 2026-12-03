@@ -64,7 +64,14 @@ export default function AttendeesPage() {
 								className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/70"
 							/>
 						</label>
-						{/* Importing again (late registrations) is in the event's ⋮ menu; the empty state has its own button */}
+						{/* Before the event, importing (again, for late registrations) is the main job, so it's on view
+						    beside Add attendee on wide screens; afterwards, and on phones, it's in the event's ⋮ menu.
+						    The empty state has its own button */}
+						{canEdit && roster.length > 0 && new Date(event.startsAt) > new Date() && (
+							<button type="button" onClick={() => setImporting({})} className={`${buttonClass('secondary')} shrink-0 max-md:hidden`}>
+								Import
+							</button>
+						)}
 						{/* Figma "Attendees – add walk-in" */}
 						<button type="button" onClick={() => setWalkIn('')} className={`${buttonClass('primary')} shrink-0`}>
 							Add attendee
