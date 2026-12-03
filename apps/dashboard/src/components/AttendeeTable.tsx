@@ -1,6 +1,7 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { formatTime } from '@checkpad/shared/format';
 import { useEffect, useRef, useState } from 'react';
+import checkCircle from '../assets/check-circle.svg';
 import more from '../assets/more.svg';
 import trash from '../assets/trash.svg';
 import undo from '../assets/undo.svg';
@@ -32,22 +33,29 @@ export default function AttendeeTable({ event, attendees }: Props) {
 	const desktop = useIsDesktop();
 	// The ticket column needs a wide window: below 1024px the sidebar leaves the names too little room
 	const showTicket = useMediaQuery('(min-width: 1024px)');
+	// Before the start, Check in moves into each row's ⋮: the list is being built, not worked through
+	// (a rehearsal check-in still shows, with its undo)
+	const early = new Date(event.startsAt) > new Date();
 	// Phones skip the ⋮ column when no row has one, so the action sits at the card's edge
-	const showOptions = desktop || attendees.some(canRemove);
+	const showOptions = desktop || early || attendees.some(canRemove);
+	// Before the start the column only holds rehearsal check-ins: with none, it gives names its room
+	const actionWidth = early && !attendees.some((a) => a.checkedInAt) ? 'w-0' : desktop ? 'w-[112px]' : 'w-[88px]';
 	return (
 		<div className="rounded-xl border border-line bg-white px-4 py-4 md:px-6">
 			<table className="w-full table-fixed">
 				<colgroup>
 					<col />
 					{showTicket && <col className="w-[165px]" />}
-					<col className={desktop ? 'w-[112px]' : 'w-[88px]'} />
+					<col className={actionWidth} />
 					{showOptions && <col className={desktop ? 'w-[42px]' : 'w-[30px]'} />}
 				</colgroup>
 				<thead>
 					<tr className="text-left font-display text-sm text-dark-blue max-md:sr-only">
 						<th className="pr-2 pb-2">Attendee</th>
 						{showTicket && <th className="pr-2 pb-2">Ticket</th>}
-						<th className="pb-2">Action</th>
+						<th className="pb-2">
+							<span className="sr-only">Check-in</span>
+						</th>
 						{showOptions && (
 							<th className="pb-2">
 								<span className="sr-only">Options</span>
@@ -57,7 +65,7 @@ export default function AttendeeTable({ event, attendees }: Props) {
 				</thead>
 				<tbody>
 					{attendees.map((attendee) => (
-						<AttendeeRow key={attendee.id} event={event} attendee={attendee} removable={canRemove(attendee)} showTicket={showTicket} showOptions={showOptions} />
+						<AttendeeRow key={attendee.id} event={event} attendee={attendee} removable={canRemove(attendee)} early={early} showTicket={showTicket} showOptions={showOptions} />
 					))}
 				</tbody>
 			</table>
@@ -69,12 +77,14 @@ function AttendeeRow({
 	event,
 	attendee,
 	removable,
+	early,
 	showTicket,
 	showOptions,
 }: {
 	event: DashboardEvent;
 	attendee: RosterAttendee;
 	removable: boolean;
+	early: boolean;
 	showTicket: boolean;
 	showOptions: boolean;
 }) {
@@ -153,26 +163,31 @@ function AttendeeRow({
 								{declineStatuses.find((s) => s.id === attendee.noLongerComing)?.label}
 							</span>
 						)}
-						<button
-							ref={actionRef}
-							type="button"
-							aria-label={`Check in ${name}`}
-							onClick={() => toggle(true)}
-							className={`${buttonClass('secondary', 'sm')} whitespace-nowrap max-md:px-4`}
-						>
-							Check in
-						</button>
+						{!early && (
+							<button
+								ref={actionRef}
+								type="button"
+								aria-label={`Check in ${name}`}
+								onClick={() => toggle(true)}
+								className={`${buttonClass('secondary', 'sm')} whitespace-nowrap max-md:px-4`}
+							>
+								Check in
+							</button>
+						)}
 					</div>
 				)}
 			</td>
 			{/* Not in Figma: the toast's Undo is the only other way to take a walk-in off the list */}
 			{showOptions && (
 				<td className="rounded-r-lg py-2.5 pl-1 text-right md:pl-3">
-					{removable && (
+					{(removable || (early && !attendee.checkedInAt)) && (
 						<Menu
 							label={`Options for ${name}`}
 							buttonClassName="rounded-md p-1 hover:bg-light-blue/60"
-							items={[{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }]}
+							items={[
+								...(early && !attendee.checkedInAt ? [{ label: 'Check in', icon: checkCircle, onSelect: () => toggle(true) }] : []),
+								...(removable ? [{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }] : []),
+							]}
 						>
 							<img src={more} alt="" width={18} height={18} />
 						</Menu>
