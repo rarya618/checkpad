@@ -11,6 +11,7 @@ import { LinkField, TextAreaField, TextField } from '../components/Field';
 import FormCard from '../components/FormCard';
 import PageHeader from '../components/PageHeader';
 import StatusBadge from '../components/StatusBadge';
+import { checkInStatus } from '../lib/eventPhase';
 import { SwitchRow } from '../components/Switch';
 import { WEB_HOST } from '../lib/config';
 import {
@@ -176,7 +177,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 							enter={0}
 							level={3}
 							title="Check-in"
-							badge={<StatusBadge open={event.selfCheckInOpen} />}
+							badge={<StatusBadge {...checkInStatus(event)} />}
 							description="Staff can always check people in from the dashboard."
 						>
 							<SwitchRow

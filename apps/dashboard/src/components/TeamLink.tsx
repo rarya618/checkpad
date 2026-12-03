@@ -3,6 +3,7 @@ import { WEB_URL } from '../lib/config';
 import { useEvents, type DashboardEvent } from '../lib/events';
 import type { Team } from '../lib/teams';
 import CopyLink from './CopyLink';
+import { checkInStatus } from '../lib/eventPhase';
 import StatusBadge from './StatusBadge';
 import MiddleTruncate from './MiddleTruncate';
 
@@ -47,7 +48,7 @@ export default function TeamLink({ team }: { team: Team }) {
 						<span aria-hidden="true" className="hidden @sm:inline">
 							·
 						</span>
-						<StatusBadge open={target.selfCheckInOpen} />
+						<StatusBadge {...checkInStatus(target)} />
 					</span>
 				</span>
 			) : (

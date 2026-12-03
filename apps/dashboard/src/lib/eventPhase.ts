@@ -53,3 +53,16 @@ export const nowStatus: Partial<Record<EventPhase, { label: string; open: boolea
 	today: { label: 'Not open yet', open: false },
 	'closed-early': { label: 'Check-in closed', open: false },
 };
+
+/**
+ * Self check-in's status, in the same words wherever it shows (event header, team link, Settings,
+ * Events cards, sidebar): "Check-in open" (or "Still open" after the end), "Not open yet" before
+ * it has opened, "Check-in closed" once it has been closed or the event is over.
+ */
+export function checkInStatus(event: Parameters<typeof eventPhase>[0], now = new Date()): { label: string; open: boolean } {
+	const phase = eventPhase(event, now);
+	const status = nowStatus[phase];
+	if (status) return status;
+	if (event.selfCheckInOpen) return { label: 'Check-in open', open: true };
+	return phase === 'upcoming' ? { label: 'Not open yet', open: false } : { label: 'Check-in closed', open: false };
+}

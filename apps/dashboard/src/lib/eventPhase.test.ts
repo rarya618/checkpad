@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventPhase, groupOf, startsToday } from './eventPhase';
+import { checkInStatus, eventPhase, groupOf, startsToday } from './eventPhase';
 
 // An evening event in Sydney (AEDT, UTC+11): Thu 10 Dec 2026, 6pm–9pm local
 const evening = {
@@ -57,4 +57,13 @@ describe('groupOf', () => {
 		expect(groupOf('past')).toBe('past');
 		for (const phase of ['live', 'today', 'closed-early', 'stale-open'] as const) expect(groupOf(phase)).toBe('now');
 	});
+});
+
+describe('checkInStatus', () => {
+	it('says not open yet days before, wherever it shows', () =>
+		expect(checkInStatus(evening, at('2026-12-01T00:00:00Z'))).toEqual({ label: 'Not open yet', open: false }));
+	it('says open when opened early', () =>
+		expect(checkInStatus({ ...evening, selfCheckInOpen: true }, at('2026-12-01T00:00:00Z'))).toEqual({ label: 'Check-in open', open: true }));
+	it('says closed once the event is over', () =>
+		expect(checkInStatus(evening, at('2026-12-12T00:00:00Z'))).toEqual({ label: 'Check-in closed', open: false }));
 });

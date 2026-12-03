@@ -13,7 +13,7 @@ import { checkInUrl } from '../lib/config';
 import type { ImportPlan } from '../lib/attendeeImport';
 import { ownsEvent, setSelfCheckIn, type DashboardEvent } from '../lib/events';
 import { useSession } from '../lib/auth';
-import { eventPhase, nowStatus } from '../lib/eventPhase';
+import { checkInStatus } from '../lib/eventPhase';
 import { showToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/useMediaQuery';
 import StatusBadge from './StatusBadge';
@@ -209,9 +209,8 @@ export default function EventOverview({ event, checkInSwitch = true }: { event: 
 function CheckInState({ event, canSwitch }: { event: DashboardEvent; canSwitch: boolean }) {
 	const me = useMe();
 	const session = useSession();
-	const phase = eventPhase(event);
-	const label = nowStatus[phase]?.label ?? (phase === 'upcoming' ? 'Not open yet' : 'Check-in closed');
-	const status = <StatusBadge open={event.selfCheckInOpen} label={label} />;
+	const { label, open: isOpen } = checkInStatus(event);
+	const status = <StatusBadge open={isOpen} label={label} />;
 	if (!canSwitch) return status;
 	const open = !event.selfCheckInOpen;
 	return (
