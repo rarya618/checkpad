@@ -308,7 +308,7 @@ function DesktopFound({ attendee, timeZone, checkIn, undo: undoCheckIn }: { atte
 						aria-label={`Undo check-in for ${name}`}
 						title="Undo check-in"
 						onClick={() => undoCheckIn(attendee)}
-						className="rounded p-0.5 hover:bg-light-blue/60"
+						className="-m-2 rounded-lg p-2.5 hover:bg-light-blue/60"
 					>
 						<img src={undo} alt="" width={21} height={21} />
 					</button>
@@ -352,7 +352,7 @@ function MobileCheckIn(p: MobileProps) {
 								label="Name, email or ticket number"
 								value={p.query}
 								onChange={(e) => p.setQuery(e.target.value)}
-								placeholder="e.g. Jane Doe or jane@example.com"
+								placeholder="e.g. Jane Doe"
 								type="search"
 								autoComplete="off"
 								autoCapitalize="off"

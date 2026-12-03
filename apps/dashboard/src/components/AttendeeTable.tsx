@@ -139,9 +139,9 @@ function AttendeeRow({
 							aria-label={`Undo check-in for ${name}`}
 							title="Undo check-in"
 							onClick={() => toggle(false)}
-							className="rounded p-0.5 hover:bg-light-blue/60"
+							className="-m-2 rounded-lg p-2.5 hover:bg-light-blue/60"
 						>
-							{/* The navy undo icon, as on Check in */}
+							{/* The navy undo icon, as on Check in, in a 41px target */}
 							<img src={undo} alt="" width={21} height={21} />
 						</button>
 					</div>
