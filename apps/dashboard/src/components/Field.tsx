@@ -25,9 +25,10 @@ type Size = keyof typeof sizes;
 // Off-white on white cards, white straight on the off-white page (the sign-in layout marks that
 // with data-on-ground), where off-white would disappear. A faint navy ring edges it on either, so
 // a field reads as a field at a glance (DESIGN.md's Quiet Edge Rule: controls keep stronger edges).
-// Placeholders are navy at 70%, like every other hint.
+// Placeholders are navy at 70%, like every other hint. A field with an error gets sign-in's 2px
+// error-red ring, on the box itself or round a link field's host and input.
 const boxBase =
-	'w-full bg-off-white leading-normal text-dark-blue shadow-[inset_0_0_0_1px_rgb(17_45_78/0.2)] outline-none placeholder:text-dark-blue/70 focus-within:outline-med-blue in-data-on-ground:bg-white';
+	'w-full bg-off-white leading-normal text-dark-blue shadow-[inset_0_0_0_1px_rgb(17_45_78/0.2)] outline-none placeholder:text-dark-blue/70 focus-within:outline-med-blue in-data-on-ground:bg-white aria-invalid:shadow-[inset_0_0_0_2px_var(--color-error)] has-aria-invalid:shadow-[inset_0_0_0_2px_var(--color-error)]';
 /** The filled box a field's control is drawn in, for fields built from Field directly. */
 export const box = (size: Size) => `${boxBase} ${sizes[size].box}`;
 
