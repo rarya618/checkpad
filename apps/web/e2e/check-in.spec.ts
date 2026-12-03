@@ -82,6 +82,16 @@ test.describe('checking in', () => {
 		await expect(page.getByLabel('Email')).toBeVisible();
 	});
 
+	test('someone not on the list by email can search by name instead', async ({ page }) => {
+		await page.goto('/checkpad-demo-registered-only');
+		await checkIn(page, 'stranger@example.com');
+		await expect(page.getByRole('heading', { name: 'You’re not on the list' })).toBeVisible();
+		await page.getByRole('button', { name: 'Search by name instead' }).click();
+		await page.getByLabel('Your name').fill('jane');
+		await page.getByRole('button', { name: 'Jane D.' }).click();
+		await expect(page.getByText('You’re checked in')).toBeVisible();
+	});
+
 	test('searching by name checks someone in, showing their full name but no ticket', async ({ page }) => {
 		await page.goto('/checkpad-demo');
 		await page.getByLabel('Your name').fill('JANE');

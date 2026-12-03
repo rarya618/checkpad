@@ -450,6 +450,10 @@ export default function CheckInFlow({ event, children }: Props) {
 							<button type="button" onClick={() => transition(() => setStep({ name: 'email' }), 'back')} className={`w-full ${buttonClass('secondary', 'tall')}`}>
 								Try another email
 							</button>
+							{/* For anyone who registered with an email they don't remember, often not the one autofill offers */}
+							<button type="button" onClick={() => goTo('name', 'back')} className={`-mt-5 ${OTHER_WAY}`}>
+								Search by name instead
+							</button>
 						</section>
 					) : (
 						<form key="walk-in" data-checkin-step onSubmit={submitWalkIn} className="flex w-full flex-col gap-6">
