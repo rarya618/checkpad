@@ -130,6 +130,99 @@ export default function EventAnalyticsPage() {
 	const laterLoaded = later.every((e) => e.id in laterRosters);
 	const back = useMemo(() => cameBack(event, roster, firstSeen, later.map((e) => laterRosters[e.id] ?? [])), [event, roster, firstSeen, later, laterRosters]);
 
+	// While the event is on, how people are arriving comes before how they registered
+	const live = started && !ended;
+	const registrationsSection = (
+				<Section level={3} title="Registrations">
+					<div className="flex flex-col gap-4 md:flex-row md:items-start">
+						<ChartCard
+							level={4}
+							title="When people registered"
+							caption={`Registered people per day, up to the event${signUps.bins.length && signUps.undated ? ` · ${signUps.undated} without a date` : ''}`}
+							legend={signUps.bins.length && arrived ? registrationSeries : undefined}
+							className="flex-1"
+						>
+							{signUps.bins.length ? (
+								<>
+									<dl className="grid grid-cols-3 gap-3 leading-normal">
+										<Figure label="Middle registration" value={signUps.medianDaysBefore === null ? '–' : formatDaysBefore(signUps.medianDaysBefore)} />
+										<Figure label="In the final week" value={`${signUps.finalWeek}%`} />
+										<Figure label="On the day" value={`${signUps.onTheDay}%`} />
+									</dl>
+									<BarChart
+										label="Registrations per day"
+										heading="Day"
+										series={arrived ? registrationSeries : registeredSeries}
+										ticks={niceTicks(maxOf(signUps.bins.map((b) => b.checkedIn + b.notCheckedIn), 1))}
+										bars={signUps.bins.map((b, i) => ({
+											label: signUpLabel(i) ? b.label : '',
+											values: arrived ? [b.checkedIn, b.notCheckedIn] : [b.checkedIn + b.notCheckedIn],
+											title: b.range,
+											lines: arrived ? [`${b.checkedIn} checked in`, `${b.notCheckedIn} not checked in`] : [`${b.checkedIn + b.notCheckedIn} registered`],
+										}))}
+									/>
+								</>
+							) : (
+								<div className="flex flex-col items-start gap-3">
+									<p className="text-xs text-med-blue">
+										{!registeredCount
+											? 'Nobody has registered yet.'
+											: canEdit
+												? 'No registration dates yet. Import the attendee CSV again to add them: Bevy, Luma and Humanitix exports include when each person registered.'
+												: 'No registration dates yet. Your team’s organisers can add them by importing the attendee list again.'}
+									</p>
+									{canEdit && (
+										<button type="button" onClick={() => setImporting({})} className={buttonClass('secondary')}>
+											Import attendees
+										</button>
+									)}
+								</div>
+							)}
+						</ChartCard>
+						{signUps.bins.length > 0 && (
+							<ChartCard level={4} title="Turnout by sign-up timing" caption="Checked in, by how early they registered" className={SIDE}>
+								{started ? (
+									signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />)
+								) : (
+									<p className="text-xs text-med-blue">Shows once the event starts.</p>
+								)}
+							</ChartCard>
+						)}
+					</div>
+					{canEdit && (registeredCount > 0 || dropsRecorded) && (
+						<ChartCard level={4} title="Dropped out" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
+							{!dropped ? (
+								<p className="text-xs text-med-blue">Loading…</p>
+							) : !dropsRecorded ? (
+								<div className="flex flex-col items-start gap-3">
+									<p className="text-xs text-med-blue">
+										Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import the attendee CSV again to add them.
+									</p>
+									<button type="button" onClick={() => setImporting({})} className={buttonClass('secondary')}>
+										Import attendees
+									</button>
+								</div>
+							) : (
+								<div className="flex flex-col gap-4 md:flex-row md:items-start">
+									<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
+										<Figure label="Dropped out" value={String(dropped.droppedOut)} />
+										<Figure label="Of registered" value={dropped.registered ? `${dropped.rate}%` : '–'} />
+										<Figure label="Came anyway" value={String(dropped.cameAnyway)} />
+									</dl>
+									<div className="flex min-w-0 flex-1 flex-col gap-3">
+										{dropped.droppedOut ? (
+											dropped.byStatus.map((s) => <CheckedInRow key={s.name} {...s} />)
+										) : (
+											<p className="text-xs text-med-blue">Nobody has dropped out, as of the last import.</p>
+										)}
+									</div>
+								</div>
+							)}
+						</ChartCard>
+					)}
+				</Section>
+	);
+
 	return (
 		<>
 			<EventOverview event={event} />
@@ -186,94 +279,7 @@ export default function EventAnalyticsPage() {
 						</div>
 					</Section>
 
-					<Section level={3} title="Registrations">
-						<div className="flex flex-col gap-4 md:flex-row md:items-start">
-							<ChartCard
-								level={4}
-								title="When people registered"
-								caption={`Registered people per day, up to the event${signUps.bins.length && signUps.undated ? ` · ${signUps.undated} without a date` : ''}`}
-								legend={signUps.bins.length && arrived ? registrationSeries : undefined}
-								className="flex-1"
-							>
-								{signUps.bins.length ? (
-									<>
-										<dl className="grid grid-cols-3 gap-3 leading-normal">
-											<Figure label="Middle registration" value={signUps.medianDaysBefore === null ? '–' : formatDaysBefore(signUps.medianDaysBefore)} />
-											<Figure label="In the final week" value={`${signUps.finalWeek}%`} />
-											<Figure label="On the day" value={`${signUps.onTheDay}%`} />
-										</dl>
-										<BarChart
-											label="Registrations per day"
-											heading="Day"
-											series={arrived ? registrationSeries : registeredSeries}
-											ticks={niceTicks(maxOf(signUps.bins.map((b) => b.checkedIn + b.notCheckedIn), 1))}
-											bars={signUps.bins.map((b, i) => ({
-												label: signUpLabel(i) ? b.label : '',
-												values: arrived ? [b.checkedIn, b.notCheckedIn] : [b.checkedIn + b.notCheckedIn],
-												title: b.range,
-												lines: arrived ? [`${b.checkedIn} checked in`, `${b.notCheckedIn} not checked in`] : [`${b.checkedIn + b.notCheckedIn} registered`],
-											}))}
-										/>
-									</>
-								) : (
-									<div className="flex flex-col items-start gap-3">
-										<p className="text-xs text-med-blue">
-											{!registeredCount
-												? 'Nobody has registered yet.'
-												: canEdit
-													? 'No registration dates yet. Import the attendee CSV again to add them: Bevy, Luma and Humanitix exports include when each person registered.'
-													: 'No registration dates yet. Your team’s organisers can add them by importing the attendee list again.'}
-										</p>
-										{canEdit && (
-											<button type="button" onClick={() => setImporting({})} className={buttonClass('secondary')}>
-												Import attendees
-											</button>
-										)}
-									</div>
-								)}
-							</ChartCard>
-							{signUps.bins.length > 0 && (
-								<ChartCard level={4} title="Turnout by sign-up timing" caption="Checked in, by how early they registered" className={SIDE}>
-									{started ? (
-										signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />)
-									) : (
-										<p className="text-xs text-med-blue">Shows once the event starts.</p>
-									)}
-								</ChartCard>
-							)}
-						</div>
-						{canEdit && (registeredCount > 0 || dropsRecorded) && (
-							<ChartCard level={4} title="Dropped out" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
-								{!dropped ? (
-									<p className="text-xs text-med-blue">Loading…</p>
-								) : !dropsRecorded ? (
-									<div className="flex flex-col items-start gap-3">
-										<p className="text-xs text-med-blue">
-											Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import the attendee CSV again to add them.
-										</p>
-										<button type="button" onClick={() => setImporting({})} className={buttonClass('secondary')}>
-											Import attendees
-										</button>
-									</div>
-								) : (
-									<div className="flex flex-col gap-4 md:flex-row md:items-start">
-										<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
-											<Figure label="Dropped out" value={String(dropped.droppedOut)} />
-											<Figure label="Of registered" value={dropped.registered ? `${dropped.rate}%` : '–'} />
-											<Figure label="Came anyway" value={String(dropped.cameAnyway)} />
-										</dl>
-										<div className="flex min-w-0 flex-1 flex-col gap-3">
-											{dropped.droppedOut ? (
-												dropped.byStatus.map((s) => <CheckedInRow key={s.name} {...s} />)
-											) : (
-												<p className="text-xs text-med-blue">Nobody has dropped out, as of the last import.</p>
-											)}
-										</div>
-									</div>
-								)}
-							</ChartCard>
-						)}
-					</Section>
+					{!live && registrationsSection}
 
 					<Section level={3} title="Arrivals">
 						{arrived ? (
@@ -349,6 +355,8 @@ export default function EventAnalyticsPage() {
 							<p className="text-sm text-med-blue">{started ? 'Nobody has checked in yet. Arrivals fill in as people do.' : 'Arrivals fill in once people start checking in.'}</p>
 						)}
 					</Section>
+
+					{live && registrationsSection}
 
 					<Section level={3} title="Audience">
 						<div className="flex flex-col gap-4 md:flex-row md:items-start">
@@ -436,7 +444,7 @@ export default function EventAnalyticsPage() {
 						</Section>
 					)}
 				</div>
-				<SectionRail sections={sales ? [...SECTIONS, 'Ticket sales'] : SECTIONS} />
+				<SectionRail sections={[...(live ? LIVE_SECTIONS : SECTIONS), ...(sales ? ['Ticket sales'] : [])]} />
 			</div>
 			{importing && (
 				<Suspense fallback={null}>
@@ -451,6 +459,7 @@ export default function EventAnalyticsPage() {
 const SIDE = 'shrink-0 md:w-[285px]';
 
 const SECTIONS = ['Turnout', 'Registrations', 'Arrivals', 'Audience'];
+const LIVE_SECTIONS = ['Turnout', 'Arrivals', 'Registrations', 'Audience'];
 
 /**
  * Not in Figma: how the night went in a sentence, for the organiser who opens this the morning
