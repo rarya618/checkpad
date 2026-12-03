@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.11.1 (2026-12-03)
+
+- [organisers] Searching an email on Check in finds the person whose inbox it reaches, like jane.doe@gmail.com for janedoe@gmail.com
+- [organisers] Add walk-in says when an email looks like someone already on the list, or has a misspelt domain like gmai.com
+
 ## 1.11.0 (2026-12-03)
 
 - [organisers] Merge people who are on the list twice: Attendees finds tickets whose emails reach the same inbox or that share a name, and merging keeps one ticket, checked in if either was; either email still checks them in
