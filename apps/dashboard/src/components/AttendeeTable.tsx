@@ -20,7 +20,9 @@ interface Props {
 }
 
 // The page shows Figma's empty states instead of an empty table. Phones and narrow windows
-// leave out the ticket column (search still finds tickets) to give names room.
+// leave out the ticket column (search still finds tickets) to give names room. Phones also drop
+// the column headings (kept for screen readers), let a name wrap to a second line rather than
+// cut it short, and narrow the action column to a compact button.
 export default function AttendeeTable({ event, attendees }: Props) {
 	// Organisers remove any walk-in; staff only the ones they added (firestore.rules)
 	const canEdit = useCanEditEvents();
@@ -29,28 +31,32 @@ export default function AttendeeTable({ event, attendees }: Props) {
 	const desktop = useIsDesktop();
 	// The ticket column needs a wide window: below 1024px the sidebar leaves the names too little room
 	const showTicket = useMediaQuery('(min-width: 1024px)');
+	// Phones skip the ⋮ column when no row has one, so the action sits at the card's edge
+	const showOptions = desktop || attendees.some(canRemove);
 	return (
 		<div className="rounded-xl border border-line bg-white px-4 py-4 md:px-6">
 			<table className="w-full table-fixed">
 				<colgroup>
 					<col />
 					{showTicket && <col className="w-[165px]" />}
-					<col className="w-[112px]" />
-					<col className={desktop ? 'w-[42px]' : 'w-[30px]'} />
+					<col className={desktop ? 'w-[112px]' : 'w-[88px]'} />
+					{showOptions && <col className={desktop ? 'w-[42px]' : 'w-[30px]'} />}
 				</colgroup>
 				<thead>
-					<tr className="text-left font-display text-sm text-dark-blue">
+					<tr className="text-left font-display text-sm text-dark-blue max-md:sr-only">
 						<th className="pr-2 pb-2">Attendee</th>
 						{showTicket && <th className="pr-2 pb-2">Ticket</th>}
 						<th className="pb-2">Action</th>
-						<th className="pb-2">
-							<span className="sr-only">Options</span>
-						</th>
+						{showOptions && (
+							<th className="pb-2">
+								<span className="sr-only">Options</span>
+							</th>
+						)}
 					</tr>
 				</thead>
 				<tbody>
 					{attendees.map((attendee) => (
-						<AttendeeRow key={attendee.id} event={event} attendee={attendee} removable={canRemove(attendee)} showTicket={showTicket} />
+						<AttendeeRow key={attendee.id} event={event} attendee={attendee} removable={canRemove(attendee)} showTicket={showTicket} showOptions={showOptions} />
 					))}
 				</tbody>
 			</table>
@@ -58,7 +64,19 @@ export default function AttendeeTable({ event, attendees }: Props) {
 	);
 }
 
-function AttendeeRow({ event, attendee, removable, showTicket }: { event: DashboardEvent; attendee: RosterAttendee; removable: boolean; showTicket: boolean }) {
+function AttendeeRow({
+	event,
+	attendee,
+	removable,
+	showTicket,
+	showOptions,
+}: {
+	event: DashboardEvent;
+	attendee: RosterAttendee;
+	removable: boolean;
+	showTicket: boolean;
+	showOptions: boolean;
+}) {
 	const { timeZone } = event;
 	const name = `${attendee.firstName} ${attendee.lastName}`;
 	const initials = `${attendee.firstName[0] ?? ''}${attendee.lastName[0] ?? ''}`.toUpperCase();
@@ -86,7 +104,7 @@ function AttendeeRow({ event, attendee, removable, showTicket }: { event: Dashbo
 	};
 
 	return (
-		<tr data-arrived={arrived || undefined} className="border-t border-light-blue">
+		<tr data-arrived={arrived || undefined} className="border-t border-light-blue max-md:first:border-t-0">
 			<td className="rounded-l-lg py-2.5 pr-2">
 				<div className="flex items-center gap-2 py-0.5">
 					<span
@@ -96,7 +114,7 @@ function AttendeeRow({ event, attendee, removable, showTicket }: { event: Dashbo
 						{initials}
 					</span>
 					<div className="flex min-w-0 flex-col gap-0.5 px-2 text-dark-blue">
-						<p className="truncate font-display text-base">{name}</p>
+						<p className="line-clamp-2 font-display text-base break-words md:truncate">{name}</p>
 						<p className="truncate text-xs">{attendee.email}</p>
 					</div>
 				</div>
@@ -139,7 +157,7 @@ function AttendeeRow({ event, attendee, removable, showTicket }: { event: Dashbo
 							type="button"
 							aria-label={`Check in ${name}`}
 							onClick={() => toggle(true)}
-							className={`${buttonClass('primary', 'sm')} whitespace-nowrap`}
+							className={`${buttonClass('primary', 'sm')} whitespace-nowrap max-md:px-4`}
 						>
 							Check in
 						</button>
@@ -147,18 +165,20 @@ function AttendeeRow({ event, attendee, removable, showTicket }: { event: Dashbo
 				)}
 			</td>
 			{/* Not in Figma: the toast's Undo is the only other way to take a walk-in off the list */}
-			<td className="rounded-r-lg py-2.5 pl-1 text-right md:pl-3">
-				{removable && (
-					<Menu
-						label={`Options for ${name}`}
-						buttonClassName="rounded-md p-1 hover:bg-light-blue/60"
-						items={[{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }]}
-					>
-						<img src={more} alt="" width={18} height={18} />
-					</Menu>
-				)}
-				{removing && <RemoveWalkInDialog event={event} attendee={attendee} onClose={() => setRemoving(false)} />}
-			</td>
+			{showOptions && (
+				<td className="rounded-r-lg py-2.5 pl-1 text-right md:pl-3">
+					{removable && (
+						<Menu
+							label={`Options for ${name}`}
+							buttonClassName="rounded-md p-1 hover:bg-light-blue/60"
+							items={[{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }]}
+						>
+							<img src={more} alt="" width={18} height={18} />
+						</Menu>
+					)}
+					{removing && <RemoveWalkInDialog event={event} attendee={attendee} onClose={() => setRemoving(false)} />}
+				</td>
+			)}
 		</tr>
 	);
 }
