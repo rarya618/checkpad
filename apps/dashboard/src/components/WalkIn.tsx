@@ -2,7 +2,7 @@ import { buttonClass } from '@checkpad/shared/button';
 import { useState, type FormEvent } from 'react';
 import close from '../assets/close.svg';
 import x from '../assets/x.svg';
-import { addWalkInAndCheckIn, looksLikeEmail } from '../lib/checkIn';
+import { addWalkInAndCheckIn, findSameInbox, fixedDomain, fullName, looksLikeEmail } from '../lib/checkIn';
 import type { DashboardEvent } from '../lib/events';
 import { nextWalkInTicket, useRoster } from '../lib/roster';
 import { useShowProblems } from '../lib/showProblems';
@@ -32,6 +32,15 @@ function useWalkInForm(event: DashboardEvent, prefill: string, onDone: () => voi
 				? 'That doesn’t look like an email. Check it, like jane@example.com.'
 				: 'Enter their email.'
 			: null;
+	// Not exact, but the same inbox: most likely them under a slightly different email, so say who
+	// rather than refuse, and offer to find them. Otherwise, a misspelt domain offers its fix.
+	const sameInbox = !taken && looksLikeEmail(email) ? findSameInbox(roster, email) : undefined;
+	const fix = !taken && !sameInbox && looksLikeEmail(email) ? fixedDomain(email) : null;
+	const emailHint = sameInbox
+		? `${fullName(sameInbox)} is on the list as ${sameInbox.email}, which reaches the same inbox. Find them rather than adding them twice.`
+		: fix
+			? `Did you mean ${fix}?`
+			: undefined;
 	const valid = firstName.trim() !== '' && looksLikeEmail(email) && !taken;
 	const ticket = nextWalkInTicket(event);
 
@@ -45,15 +54,21 @@ function useWalkInForm(event: DashboardEvent, prefill: string, onDone: () => voi
 	const fields = {
 		firstName: { value: firstName, onChange: (e: { target: { value: string } }) => setFirstName(e.target.value), required: true, autoComplete: 'off', error: firstNameError },
 		lastName: { value: lastName, onChange: (e: { target: { value: string } }) => setLastName(e.target.value), autoComplete: 'off' },
-		email: { value: email, onChange: (e: { target: { value: string } }) => setEmail(e.target.value), type: 'email', required: true, autoComplete: 'off', error: emailError },
+		email: { value: email, onChange: (e: { target: { value: string } }) => setEmail(e.target.value), type: 'email', required: true, autoComplete: 'off', error: emailError, hint: emailHint },
 	};
-	// The way out of "already on the list": look them up instead of adding them twice
+	// The way out of "already on the list" or the same inbox: look them up instead of adding them
+	// twice. A misspelt domain gets its fix instead.
 	const findThem = (onFind?: (email: string) => void) =>
-		taken &&
-		onFind && (
-			<button type="button" onClick={() => onFind(email.trim())} className={`${buttonClass('secondary', 'sm')} self-start`}>
+		(taken || sameInbox) && onFind ? (
+			<button type="button" onClick={() => onFind(sameInbox?.email ?? email.trim())} className={`${buttonClass('secondary', 'sm')} self-start`}>
 				Find them
 			</button>
+		) : (
+			fix && (
+				<button type="button" onClick={() => setEmail(fix)} className={`${buttonClass('secondary', 'sm')} self-start`}>
+					Use {fix.split('@')[1]}
+				</button>
+			)
 		);
 	return { fields, ref, ticket, submit, findThem };
 }
