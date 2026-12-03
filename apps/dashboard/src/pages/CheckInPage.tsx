@@ -222,8 +222,8 @@ interface Actions {
 }
 
 /**
- * Several people whose names fit, desktop and phones alike: each with their email to tell them
- * apart, and Check in, or when they arrived. Choosing a name opens their card. Walk-in stays
+ * Several people whose names fit, desktop and phones alike: each in the single result's type, with
+ * their email and ticket to tell them apart, and a full-size Check in, or when they arrived. Choosing a name opens their card. Walk-in stays
  * on offer underneath for when none of them is the person at the door.
  */
 function Matches({
@@ -242,18 +242,25 @@ function Matches({
 			</h3>
 			<ul className="flex flex-col">
 				{result.attendees.map((a) => (
-					<li key={a.id} className="flex items-center gap-3 border-t border-light-blue py-2.5 first:border-t-0">
+					<li key={a.id} className="flex items-center gap-3 border-t border-light-blue py-3 first:border-t-0">
+						<span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-light-blue font-display text-base max-md:hidden">
+							{initials(a)}
+						</span>
+						{/* Name in the single result's type, then email and ticket: the ticket is what tells two of the same name apart */}
 						<button type="button" onClick={() => pick(a)} className="flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md text-left leading-normal text-dark-blue">
-							<span className="max-w-full truncate font-display text-base">{fullName(a)}</span>
-							<span className="max-w-full truncate text-xs">{a.email}</span>
+							<span className="max-w-full truncate font-display text-lg leading-tight">{fullName(a)}</span>
+							<span className="flex max-w-full min-w-0 flex-wrap gap-x-3 text-sm">
+								<span className="min-w-0 truncate">{a.email}</span>
+								{a.ticket && <span className="font-mono text-med-blue">{a.ticket}</span>}
+							</span>
 						</button>
 						{a.checkedInAt ? (
-							<p className="flex shrink-0 flex-col items-end text-xs leading-normal">
+							<p className="flex shrink-0 flex-col items-end text-sm leading-normal">
 								<span className="font-bold">Arrived</span>
 								<span className="text-med-blue tabular-nums">{formatTime(a.checkedInAt, timeZone)}</span>
 							</p>
 						) : (
-							<button type="button" aria-label={`Check in ${fullName(a)}`} onClick={() => checkIn(a)} className={`${buttonClass('primary', 'sm')} shrink-0 whitespace-nowrap max-md:px-4`}>
+							<button type="button" aria-label={`Check in ${fullName(a)}`} onClick={() => checkIn(a)} className={`${buttonClass('primary')} shrink-0 whitespace-nowrap max-md:px-4`}>
 								Check in
 							</button>
 						)}
