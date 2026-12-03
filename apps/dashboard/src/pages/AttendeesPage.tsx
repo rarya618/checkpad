@@ -98,7 +98,8 @@ export default function AttendeesPage() {
 					/>
 				) : (
 					<>
-						{stats.checkedIn === 0 && new Date(event.endsAt) > new Date() && <RehearsalNote event={event} canEdit={canEdit} />}
+						{/* Before the night only: once the event starts, the door needs the list, not the tip */}
+						{stats.checkedIn === 0 && new Date(event.startsAt) > new Date() && <RehearsalNote event={event} canEdit={canEdit} />}
 						<StatsCard stats={stats} />
 						{filtered.length === 0 ? (
 							// Figma "Attendees – no search results"
@@ -134,7 +135,7 @@ export default function AttendeesPage() {
 	);
 }
 
-// Not in Figma: shown until the first check-in, so organisers try the attendee side before the
+// Not in Figma: shown until the first check-in or the start, so organisers try the attendee side before the
 // night. Only organisers can remove a self walk-in (firestore.rules), so team members are told
 // who to ask. Dismissing it is remembered on this device only.
 function RehearsalNote({ event, canEdit }: { event: DashboardEvent; canEdit: boolean }) {
