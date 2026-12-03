@@ -1,5 +1,5 @@
 import { buttonClass } from '@checkpad/shared/button';
-import { formatClockTime } from '@checkpad/shared/format';
+import { formatTime } from '@checkpad/shared/format';
 import { useEffect, useRef, useState } from 'react';
 import more from '../assets/more.svg';
 import trash from '../assets/trash.svg';
@@ -130,7 +130,7 @@ function AttendeeRow({
 					<div data-arrived-status={arrived || undefined} className="flex items-center justify-end gap-3">
 						<p className="flex flex-col items-end text-xs">
 							<span className="font-bold">Arrived</span>
-							<span className="text-med-blue tabular-nums">{formatClockTime(attendee.checkedInAt, timeZone)}</span>
+							<span className="text-med-blue tabular-nums">{formatTime(attendee.checkedInAt, timeZone)}</span>
 						</p>
 						<button
 							ref={actionRef}

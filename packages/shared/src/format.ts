@@ -1,5 +1,6 @@
-// Formats match the Figma copy: "6:24pm", "5pm", "18:24", "5-8pm AEST",
-// "Thu 10 September", "Thu, 10 September 2026".
+// Formats match the Figma copy: "6:24pm", "5pm", "5-8pm AEST", "Thu 10 September",
+// "Thu 10 September 2026". Times read the same 12-hour way everywhere people see them;
+// only data for spreadsheets uses the 24-hour clock.
 
 const HOUR = 3_600_000;
 
@@ -23,13 +24,20 @@ export function formatDay(date: Date, timeZone: string) {
 
 export function formatDate(date: Date, timeZone: string) {
 	const { weekday, day, month, year } = parts(date, timeZone, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
-	return `${weekday}, ${day} ${month} ${year}`;
+	return `${weekday} ${day} ${month} ${year}`;
 }
 
-/** 24-hour clock, used in the organiser dashboard: "18:24". */
+/** 24-hour clock, for data that's sorted rather than read, like an exported CSV: "18:24". */
 export function formatClockTime(date: Date, timeZone: string) {
 	const { hour, minute } = parts(date, timeZone, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 	return `${hour}:${minute}`;
+}
+
+/** "5–8pm", or "11am–1pm" when the period changes, with no time zone: "6pm–1am" runs late. */
+export function formatTimes(start: Date, end: Date, timeZone: string) {
+	const from = formatTime(start, timeZone);
+	const to = formatTime(end, timeZone);
+	return `${from.slice(-2) === to.slice(-2) ? from.slice(0, -2) : from}–${to}`;
 }
 
 /** "5-8pm AEST", or "11am-1pm AEST" when the period changes. */
@@ -51,7 +59,7 @@ export function isMultiDay(start: Date, end: Date, timeZone: string) {
 
 /**
  * When an event runs, in the 12-hour style of the rest of this file. One evening:
- * "Thu, 10 September 2026, 5-8pm AEST", or with `year: false` "Thu 10 September · 5-8pm AEST".
+ * "Thu 10 September 2026, 5-8pm AEST", or with `year: false` "Thu 10 September · 5-8pm AEST".
  * Over several days: "Sat 14 March, 9am – Sun 15 March 2026, 5pm AEDT" (the start's year too
  * when it differs), or without the year "Sat 14 March, 9am – Sun 15 March, 5pm AEDT".
  */

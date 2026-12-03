@@ -1,6 +1,6 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { SCHEDULED_BY } from '@checkpad/shared/events';
-import { formatClockTime } from '@checkpad/shared/format';
+import { formatTime } from '@checkpad/shared/format';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useBlocker, useNavigate, useParams } from 'react-router';
@@ -256,7 +256,7 @@ function selfCheckInNote(event: DashboardEvent, draftOpen: boolean) {
 	if (draftOpen !== event.selfCheckInOpen) return draftOpen ? 'Opens when you save' : 'Closes when you save';
 	// Open with no record of who opened it (seeded or migrated events): don't claim it never opened
 	if (!event.selfCheckInChangedBy || !event.selfCheckInChangedAt) return event.selfCheckInOpen ? 'Open now' : 'Not opened yet';
-	const time = formatClockTime(new Date(event.selfCheckInChangedAt), event.timeZone);
+	const time = formatTime(new Date(event.selfCheckInChangedAt), event.timeZone);
 	if (event.selfCheckInChangedBy === SCHEDULED_BY) return `${event.selfCheckInOpen ? 'Opened' : 'Closed'} automatically at ${time}`;
 	return `${event.selfCheckInOpen ? 'Opened' : 'Closed'} by ${event.selfCheckInChangedBy} at ${time}`;
 }

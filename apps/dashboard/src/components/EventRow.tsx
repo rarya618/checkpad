@@ -1,4 +1,4 @@
-import { formatClockTime, isMultiDay } from '@checkpad/shared/format';
+import { formatTime, formatTimes, isMultiDay } from '@checkpad/shared/format';
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { eventPhase } from '../lib/eventPhase';
@@ -12,8 +12,8 @@ const part = (date: Date, timeZone: string, options: Intl.DateTimeFormatOptions)
 	new Intl.DateTimeFormat('en-AU', { timeZone, ...options }).format(date);
 
 /**
- * "Thu · 18:00–21:00", ending after midnight when it runs late ("Fri · 18:00–01:00"). Over
- * several days, through to the end: "Sat 09:00 – Sun 15 Mar 17:00" (the date column has the start).
+ * "Thu · 6–9pm", ending after midnight when it runs late ("Fri · 6pm–1am"). Over several
+ * days, through to the end: "Sat 9am – Sun 15 Mar 5pm" (the date column has the start).
  */
 function when(start: Date, end: Date, timeZone: string) {
 	if (isMultiDay(start, end, timeZone)) {
@@ -21,9 +21,9 @@ function when(start: Date, end: Date, timeZone: string) {
 		const year = (d: Date) => part(d, timeZone, { year: 'numeric' });
 		const endDay = [part(end, timeZone, { weekday: 'short' }), part(end, timeZone, { day: 'numeric' }), part(end, timeZone, { month: 'short' }).slice(0, 3)];
 		if (year(end) !== year(start)) endDay.push(year(end));
-		return `${part(start, timeZone, { weekday: 'short' })} ${formatClockTime(start, timeZone)} – ${endDay.join(' ')} ${formatClockTime(end, timeZone)}`;
+		return `${part(start, timeZone, { weekday: 'short' })} ${formatTime(start, timeZone)} – ${endDay.join(' ')} ${formatTime(end, timeZone)}`;
 	}
-	return `${part(start, timeZone, { weekday: 'short' })} · ${formatClockTime(start, timeZone)}–${formatClockTime(end, timeZone)}`;
+	return `${part(start, timeZone, { weekday: 'short' })} · ${formatTimes(start, end, timeZone)}`;
 }
 
 /**

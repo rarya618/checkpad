@@ -1,4 +1,4 @@
-import { formatClockTime } from '@checkpad/shared/format';
+import { formatTime } from '@checkpad/shared/format';
 import { countries, findCountry } from '@checkpad/shared/countries';
 import { timeZoneLabel } from '../lib/eventForm';
 import type { Team } from '../lib/teams';
@@ -44,7 +44,7 @@ export default function TeamPlaceFields({ value, onChange, required = false }: {
 			{country && country.timeZones.length > 1 && (
 				<SelectField label="Time zone" noun="time zones" value={value.timeZone} onChange={(e) => onChange({ ...value, timeZone: e.target.value })} hint={zoneHint}>
 					{country.timeZones.map((tz) => (
-						<option key={tz.id} value={tz.id} data-detail={formatClockTime(new Date(), tz.id)}>
+						<option key={tz.id} value={tz.id} data-detail={formatTime(new Date(), tz.id)}>
 							{timeZoneLabel(tz.id)}
 						</option>
 					))}

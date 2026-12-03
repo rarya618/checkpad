@@ -1,6 +1,6 @@
 import { countries } from '@checkpad/shared/countries';
 import { AUTO_CLOSE_MINUTES, AUTO_OPEN_MINUTES } from '@checkpad/shared/events';
-import { formatClockTime } from '@checkpad/shared/format';
+import { formatTime } from '@checkpad/shared/format';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { endsNextDay, formTimes, formTimesError, isFullDate, isMultiDay, nextDay, shiftedEndDate, ticketUrlError, timeZoneLabel, withOwner, type EventForm } from '../lib/eventForm';
 import { ownsEvent, type DashboardEvent, type PastVenue } from '../lib/events';
@@ -241,7 +241,7 @@ export function DateTimeFields({ form, update }: { form: EventForm; update: Upda
 				{countries.map((c) => (
 					<optgroup key={c.code} label={c.name}>
 						{c.timeZones.map((tz) => (
-							<option key={tz.id} value={tz.id} data-detail={formatClockTime(new Date(), tz.id)}>
+							<option key={tz.id} value={tz.id} data-detail={formatTime(new Date(), tz.id)}>
 								{timeZoneLabel(tz.id, form.date ? new Date(`${form.date}T12:00:00Z`) : undefined)}
 							</option>
 						))}
@@ -283,7 +283,7 @@ function typedTimes(form: EventForm) {
 export function CheckInScheduleFields({ form, update, now = new Date() }: { form: EventForm; update: Update; now?: Date }) {
 	const times = typedTimes(form);
 	const minute = 60 * 1000;
-	const at = (from: Date | undefined, minutes: number) => (from ? formatClockTime(new Date(from.getTime() + minutes * minute), form.timeZone) : undefined);
+	const at = (from: Date | undefined, minutes: number) => (from ? formatTime(new Date(from.getTime() + minutes * minute), form.timeZone) : undefined);
 	const opensAt = times && form.autoOpen !== '' ? new Date(times.start.getTime() - Number(form.autoOpen) * minute) : null;
 	const closesAt = times && form.autoClose !== '' ? new Date(times.end.getTime() + Number(form.autoClose) * minute) : null;
 	const openHint =
@@ -295,7 +295,7 @@ export function CheckInScheduleFields({ form, update, now = new Date() }: { form
 					? 'It’s open already'
 					: opensAt <= now
 						? 'That time has passed: open it with the switch'
-						: `Opens by itself at ${formatClockTime(opensAt, form.timeZone)}`;
+						: `Opens by itself at ${formatTime(opensAt, form.timeZone)}`;
 	const closeHint =
 		form.autoClose === ''
 			? 'Close it with the switch'
@@ -303,7 +303,7 @@ export function CheckInScheduleFields({ form, update, now = new Date() }: { form
 				? 'Closes by itself after the end'
 				: closesAt <= now
 					? 'That time has passed: close it with the switch'
-					: `Closes by itself at ${formatClockTime(closesAt, form.timeZone)}`;
+					: `Closes by itself at ${formatTime(closesAt, form.timeZone)}`;
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<SelectField label="Open self check-in" value={form.autoOpen} onChange={(e) => update('autoOpen', e.target.value)} hint={openHint}>

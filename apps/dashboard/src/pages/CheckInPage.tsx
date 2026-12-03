@@ -1,5 +1,5 @@
 import { buttonClass } from '@checkpad/shared/button';
-import { formatClockTime } from '@checkpad/shared/format';
+import { formatTime } from '@checkpad/shared/format';
 import { useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { useParams } from 'react-router';
 import undo from '../assets/undo.svg';
@@ -163,7 +163,7 @@ export default function CheckInPage() {
 									<p className="truncate text-xs">{a.email}</p>
 								</div>
 								<p className="shrink-0 font-mono text-sm text-dark-blue">{a.ticket}</p>
-								<p className="w-[45px] shrink-0 text-right text-sm text-med-blue">{formatClockTime(a.checkedInAt!, event.timeZone)}</p>
+								<p className="shrink-0 text-right text-sm text-med-blue tabular-nums">{formatTime(a.checkedInAt!, event.timeZone)}</p>
 							</li>
 						))}
 					</ul>
@@ -212,7 +212,7 @@ function DesktopFound({ attendee, timeZone, checkIn, undo: undoCheckIn }: { atte
 				<div className="flex shrink-0 items-center gap-3">
 					<p className="flex flex-col items-end text-sm leading-normal">
 						<span className="font-bold">Already arrived</span>
-						<span className="text-med-blue">{formatClockTime(attendee.checkedInAt, timeZone)}</span>
+						<span className="text-med-blue">{formatTime(attendee.checkedInAt, timeZone)}</span>
 					</p>
 					<button
 						type="button"
@@ -295,7 +295,7 @@ function MobileCheckIn(p: MobileProps) {
 								{p.recent.map((a) => (
 									<li key={a.id} className="flex items-center gap-3 py-1 text-base">
 										<p className="min-w-0 flex-1 truncate font-bold text-dark-blue">{fullName(a)}</p>
-										<p className="shrink-0 text-sm text-med-blue">{formatClockTime(a.checkedInAt!, p.event.timeZone)}</p>
+										<p className="shrink-0 text-sm text-med-blue">{formatTime(a.checkedInAt!, p.event.timeZone)}</p>
 									</li>
 								))}
 							</ul>
@@ -327,7 +327,7 @@ function MobileFound({ attendee, timeZone, checkIn, undo: undoCheckIn }: { atten
 				<div className="flex items-center gap-3 rounded-lg bg-off-white py-2 pr-2 pl-4">
 					<div className="flex min-w-0 flex-1 flex-col leading-normal">
 						<p className="text-sm font-bold">Already arrived</p>
-						<p className="text-sm text-med-blue">Checked in at {formatClockTime(attendee.checkedInAt, timeZone)}</p>
+						<p className="text-sm text-med-blue">Checked in at {formatTime(attendee.checkedInAt, timeZone)}</p>
 					</div>
 					<button type="button" onClick={() => undoCheckIn(attendee)} className={`shrink-0 ${buttonClass('secondary')}`}>
 						Undo

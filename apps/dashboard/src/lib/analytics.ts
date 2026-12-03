@@ -1,6 +1,6 @@
 // Numbers for Figma "Event analytics" and "Analytics". They use only check-in times, walk-in
 // flags, imported ticket types and emails (docs/migration-plan.md, Analytics data).
-import { formatClockTime } from '@checkpad/shared/format';
+import { formatTime, formatTimes } from '@checkpad/shared/format';
 import type { DeclineStatus } from './attendeeImport';
 import type { Decline } from './declines';
 import type { DashboardEvent } from './events';
@@ -38,8 +38,8 @@ export function arrivalBins(event: DashboardEvent, roster: RosterAttendee[]): Ar
 	}
 	const count = Math.max(1, Math.ceil((end - start) / QUARTER));
 	const bins: ArrivalBin[] = Array.from({ length: count }, (_, i) => ({
-		label: formatClockTime(new Date(start + i * QUARTER), event.timeZone),
-		range: `${formatClockTime(new Date(start + i * QUARTER), event.timeZone)}–${formatClockTime(new Date(start + (i + 1) * QUARTER), event.timeZone)}`,
+		label: formatTime(new Date(start + i * QUARTER), event.timeZone),
+		range: formatTimes(new Date(start + i * QUARTER), new Date(start + (i + 1) * QUARTER), event.timeZone),
 		preRegistered: 0,
 		walkIns: 0,
 	}));
