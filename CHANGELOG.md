@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.10.1 (2026-12-03)
+
+- [attendees] If your email isn't on the list, you can search for your name instead
+
 ## 1.10.0 (2026-12-02)
 
 - [attendees] Check in by typing your name and tapping it on the list, which shows first names and last initials only; if two people share a name, you confirm the last 4 characters before the @ in your email
