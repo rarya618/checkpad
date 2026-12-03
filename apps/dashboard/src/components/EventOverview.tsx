@@ -141,12 +141,12 @@ export default function EventOverview({ event, checkInSwitch = true }: { event: 
 					<div className="grid min-w-0 flex-1 basis-80 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5">
 						{back}
 						{title}
-						{/* When it is · whether self check-in is open · the attendees' link, in one voice */}
-						<div className="col-start-2 flex min-w-0 flex-row flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-normal text-med-blue">
+						{/* When it is, whether self check-in is open, and the attendees' link, in one voice. Space
+						    alone sets them apart (the status has its own dot, the link its underline), so a
+						    line that wraps never starts or ends on a stray separator */}
+						<div className="col-start-2 flex min-w-0 flex-row flex-wrap items-center gap-x-5 gap-y-1 text-sm leading-normal text-med-blue">
 							{schedule}
-							<span aria-hidden="true">·</span>
 							{checkInState}
-							<span aria-hidden="true">·</span>
 							{checkInLink}
 						</div>
 					</div>
