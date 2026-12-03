@@ -5,8 +5,10 @@ import arrow from '../assets/arrow-right.svg';
 import chevron from '../assets/chevron-down.svg';
 import ellipsis from '../assets/ellipsis-vertical.svg';
 import logout from '../assets/logout.svg';
+import file from '../assets/file.svg';
 import users from '../assets/users.svg';
 import switchIcon from '../assets/switch.svg';
+import { GUIDE_URL } from '../lib/config';
 import { signOut, useSession } from '../lib/auth';
 import { eventPhase, groupOf, nowStatus } from '../lib/eventPhase';
 import { useEventSummaries, type DashboardEvent, type EventSummary } from '../lib/events';
@@ -259,6 +261,7 @@ function AccountSummary() {
 }
 
 // Figma "Events – account menu": who is signed in, then Profile, Switch account and Sign out.
+// Not in Figma: the organiser guide, after Profile, the one way to it from the dashboard.
 function AccountMenu() {
 	const session = useSession();
 	const me = useCurrentOrganiser();
@@ -279,6 +282,7 @@ function AccountMenu() {
 			}
 			items={[
 				{ label: 'Profile', icon: users, to: '/profile' },
+				{ label: 'Organiser guide', icon: file, onSelect: () => window.open(GUIDE_URL, '_blank', 'noopener') },
 				{ label: 'Switch account', icon: switchIcon, onSelect: signOut, separated: true },
 				{ label: 'Sign out', icon: logout, onSelect: signOut },
 			]}

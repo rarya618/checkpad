@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import arrow from '../assets/arrow-right.svg';
 import close from '../assets/close.svg';
 import moreIcon from '../assets/more.svg';
+import { GUIDE_URL } from '../lib/config';
 import { signOut, useSession } from '../lib/auth';
 import { roleLabel, useCurrentOrganiser } from '../lib/organisers';
 import calendar from '../assets/calendar.svg';
@@ -189,6 +190,9 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 						</span>
 						<img src={arrow} alt="" width={18} height={18} className="shrink-0" />
 					</Link>
+					<a href={GUIDE_URL} target="_blank" rel="noreferrer" className={item}>
+						Organiser guide
+					</a>
 					{/* Last and apart from the screen links, so a thumb reaching for Open prize draw on the
 					    night can't sign the door out */}
 					<button type="button" onClick={signOut} className={`${item} mt-2 w-full text-left`}>

@@ -5,6 +5,9 @@ export const WEB_URL: string =
 /** "checkpad.app", shown before the slug in link fields. */
 export const WEB_HOST = new URL(WEB_URL).host;
 
+/** The organiser guide on the website, linked from the account menu and the phone More sheet. */
+export const GUIDE_URL = `${WEB_URL.replace(/\/$/, '')}/docs`;
+
 export function checkInUrl(eventSlug: string) {
 	return `${WEB_URL.replace(/\/$/, '')}/${eventSlug}`;
 }
