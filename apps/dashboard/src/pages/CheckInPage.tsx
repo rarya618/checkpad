@@ -1,6 +1,6 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { formatTime } from '@checkpad/shared/format';
-import { useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { useParams } from 'react-router';
 import undo from '../assets/undo.svg';
 import EventOverview from '../components/EventOverview';
@@ -36,6 +36,20 @@ function lookUp(roster: RosterAttendee[], searched: string | null, picked: strin
 	return { kind: 'not-found', query: searched };
 }
 
+/**
+ * While staff are still typing: whoever already fits, an exact email or ticket or a name, so a
+ * queue moves at the speed of speech. Never "not found": half a name finds no one, and that
+ * isn't news until they press Find.
+ */
+function lookUpWhileTyping(roster: RosterAttendee[], typed: string): Result {
+	if (!typed) return null;
+	const exact = findAttendee(roster, typed);
+	if (exact) return { kind: 'found', attendee: exact };
+	if (looksLikeEmail(typed) || typed.includes('@')) return null;
+	const result = lookUp(roster, typed, null);
+	return result?.kind === 'not-found' ? null : result;
+}
+
 // Figma "Check in – found / already arrived / not found" (desktop, 75% scale) and
 // "Staff check in (mobile)", at the dashboard's usual sizes rather than Figma's full size, under
 // the same header as the other event pages. Staff look someone up by name, email or ticket
@@ -65,8 +79,12 @@ export default function CheckInPage() {
 	const [picked, setPicked] = useState<string | null>(null);
 	const input = useRef<HTMLInputElement>(null);
 
-	// Looked up live, so the card follows check-ins and undos made elsewhere.
-	const result = lookUp(roster, searched, picked);
+	// Looked up live, so the card follows check-ins and undos made elsewhere. Settled once Find is
+	// pressed (or someone is picked from a list): only then does Check in take the focus, so Enter
+	// twice checks someone in, and only then is "no one" worth saying.
+	const typed = query.trim();
+	const settled = picked !== null || (searched !== null && searched === typed);
+	const result = settled ? lookUp(roster, searched, picked) : lookUpWhileTyping(roster, typed);
 	const ticket = nextWalkInTicket(event);
 
 	function find(e: FormEvent) {
@@ -127,7 +145,10 @@ export default function CheckInPage() {
 				event={event}
 				recent={recent}
 				query={query}
-				setQuery={setQuery}
+				setQuery={(q) => {
+					setQuery(q);
+					setPicked(null);
+				}}
 				input={input}
 				find={find}
 				result={result}
@@ -151,7 +172,10 @@ export default function CheckInPage() {
 						ref={input}
 						label="Name, email or ticket number"
 						value={query}
-						onChange={(e) => setQuery(e.target.value)}
+						onChange={(e) => {
+							setQuery(e.target.value);
+							setPicked(null);
+						}}
 						placeholder="e.g. Jane Doe or jane@example.com"
 						autoComplete="off"
 						spellCheck={false}
@@ -164,7 +188,7 @@ export default function CheckInPage() {
 					</button>
 				</form>
 
-				{result?.kind === 'found' && <DesktopFound attendee={result.attendee} timeZone={event.timeZone} {...actions} />}
+				{result?.kind === 'found' && <DesktopFound attendee={result.attendee} timeZone={event.timeZone} focus={settled} {...actions} />}
 				{result?.kind === 'matches' && <Matches result={result} ticket={ticket} timeZone={event.timeZone} {...actions} />}
 				{result?.kind === 'not-found' && (
 					<section aria-live="polite" className="flex items-center gap-4 rounded-xl border border-line bg-white px-6 py-5">
@@ -291,8 +315,14 @@ function Matches({
 	);
 }
 
-function DesktopFound({ attendee, timeZone, checkIn, undo: undoCheckIn }: { attendee: RosterAttendee; timeZone: string } & Actions) {
+/** `focus`: Check in takes the focus, once the search is settled rather than mid-typing. */
+function DesktopFound({ attendee, timeZone, focus, checkIn, undo: undoCheckIn }: { attendee: RosterAttendee; timeZone: string; focus: boolean } & Actions) {
 	const name = fullName(attendee);
+	// The card may already be showing from typing when Find settles it, so focus on the change, not on mount
+	const checkInButton = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		if (focus) checkInButton.current?.focus();
+	}, [focus, attendee.id]);
 	return (
 		<section aria-live="polite" aria-label="Result" className="flex items-center gap-4 rounded-xl border border-line bg-white px-6 py-5">
 			<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-light-blue font-display text-xl">
@@ -323,7 +353,7 @@ function DesktopFound({ attendee, timeZone, checkIn, undo: undoCheckIn }: { atte
 					</button>
 				</div>
 			) : (
-				<button type="button" onClick={() => checkIn(attendee)} className={buttonClass('primary')} autoFocus>
+				<button ref={checkInButton} type="button" onClick={() => checkIn(attendee)} className={buttonClass('primary')}>
 					Check in
 				</button>
 			)}
