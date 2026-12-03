@@ -1,6 +1,6 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { teamTimeZone } from '@checkpad/shared/countries';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { today } from '../components/DatePicker';
 import { CheckInScheduleFields, DateTimeFields, TeamFields, TicketUrlField, VenueField } from '../components/EventFields';
@@ -77,6 +77,24 @@ export default function NewEventPage() {
 	const slugTaken = slug !== '' && isSlugTaken(slug);
 	const [saving, setSaving] = useState(false);
 	const canCreate = formIsComplete(form) && !slugTaken && team !== undefined;
+	// Create is never disabled: pressing it early marks what's missing and goes to the first of it
+	const [attempted, setAttempted] = useState(false);
+	const formRef = useRef<HTMLFormElement>(null);
+	const nameError = attempted && !form.name.trim() ? 'Give the event a name.' : null;
+	const slugError = slugTaken ? 'Another event already uses this link.' : attempted && !slug ? 'Give the event a link.' : null;
+
+	/** Shows what's missing and moves to the first field that says so, or the dates when they're the problem. */
+	function showProblems() {
+		setAttempted(true);
+		requestAnimationFrame(() => {
+			const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+			if (field) {
+				field.focus({ preventScroll: true });
+				field.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			} else if (!team) showToast('Add a team on the Organisers page first.');
+			else showToast('Check the date and times.');
+		});
+	}
 	const desktop = useIsDesktop();
 	const buttons = (
 		<div className="flex shrink-0 items-center gap-4">
@@ -84,15 +102,13 @@ export default function NewEventPage() {
 				Cancel
 			</Link>
 			{/* The Events page's "New event" button, which becomes this one as the page opens (index.css) */}
-			{/* It brightens as the form becomes complete (index.css). While the event saves it stays
-			    solid and its label gives way to a spinner, in place, so it never changes size. */}
+			{/* Never disabled: pressed before the form is complete, it says what's missing (DESIGN.md).
+			    While the event saves its label gives way to a spinner, in place, so it never changes size. */}
 			<button
 				type="submit"
-				disabled={!canCreate}
 				aria-busy={saving}
-				data-dims
 				style={{ viewTransitionName: 'primary-action' }}
-				className={`relative ${buttonClass('primary')} disabled:opacity-50 ${saving ? 'pointer-events-none' : ''}`}
+				className={`relative ${buttonClass('primary')} ${saving ? 'pointer-events-none' : ''}`}
 			>
 				<span className={`transition-opacity duration-150 ${saving ? 'opacity-0' : ''}`}>Create event</span>
 				{saving && (
@@ -107,9 +123,12 @@ export default function NewEventPage() {
 
 	return (
 		<form
+			ref={formRef}
+			noValidate
 			onSubmit={async (e) => {
 				e.preventDefault();
-				if (!canCreate || saving) return;
+				if (saving) return;
+				if (!canCreate) return showProblems();
 				// Waits for the server: the event's pages can't read its attendees until it has the
 				// event. The rules refuse a link another team's event has, which we can't see.
 				setSaving(true);
@@ -139,6 +158,7 @@ export default function NewEventPage() {
 							value={form.name}
 							onChange={(e) => update('name', e.target.value)}
 							placeholder="October Meetup"
+							error={nameError}
 							autoFocus
 						/>
 						<LinkField
@@ -152,7 +172,7 @@ export default function NewEventPage() {
 							}}
 							placeholder="october-meetup"
 							hint="Attendees use this link to check in."
-							error={slugTaken ? 'Another event already uses this link.' : null}
+							error={slugError}
 						/>
 						<TextAreaField
 							label="Description"
