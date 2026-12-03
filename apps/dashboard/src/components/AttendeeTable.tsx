@@ -22,7 +22,8 @@ interface Props {
 // The page shows Figma's empty states instead of an empty table. Phones and narrow windows
 // leave out the ticket column (search still finds tickets) to give names room. Phones also drop
 // the column headings (kept for screen readers), let a name wrap to a second line rather than
-// cut it short, and narrow the action column to a compact button.
+// cut it short, and narrow the action column to a compact button. Each row's Check in is
+// secondary, so the page keeps one navy action; the door works from the Check in page.
 export default function AttendeeTable({ event, attendees }: Props) {
 	// Organisers remove any walk-in; staff only the ones they added (firestore.rules)
 	const canEdit = useCanEditEvents();
@@ -157,7 +158,7 @@ function AttendeeRow({
 							type="button"
 							aria-label={`Check in ${name}`}
 							onClick={() => toggle(true)}
-							className={`${buttonClass('primary', 'sm')} whitespace-nowrap max-md:px-4`}
+							className={`${buttonClass('secondary', 'sm')} whitespace-nowrap max-md:px-4`}
 						>
 							Check in
 						</button>

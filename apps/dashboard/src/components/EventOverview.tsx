@@ -154,7 +154,8 @@ export default function EventOverview({ event, checkInSwitch = true }: { event: 
 					    where the name does: the arrow (28px) and the 8px gap. Beside the name it's only
 					    extra room on their left */}
 					<div className="flex shrink-0 items-center gap-3 pl-9">
-						<button type="button" onClick={() => setSharing(true)} className={buttonClass('primary')}>
+						{/* Secondary: each page below has its own one primary action */}
+							<button type="button" onClick={() => setSharing(true)} className={buttonClass('secondary')}>
 							Share
 						</button>
 						{canEdit && (
