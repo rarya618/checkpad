@@ -119,7 +119,7 @@ function Imports({ me }: { me: Organiser }) {
 	return (
 		<FormCard title="Importing attendees" description="How each import starts. You can still change it for one import.">
 			<SwitchRow
-				label="Take people no longer coming off the list"
+				label="Remove people who are no longer coming"
 				note="People the file has as declined, not going, cancelled or refunded leave the attendee list, unless they’ve checked in. Their details are saved for Analytics either way."
 				checked={me.removeDeclinedOnImport}
 				onChange={(remove) => saveRemoveDeclinedOnImport(me, remove).catch(() => showToast('Couldn’t save that. Try again.'))}

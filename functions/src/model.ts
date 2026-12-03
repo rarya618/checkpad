@@ -155,7 +155,7 @@ export interface AdminDoc {
 	/** Set when they sign in; "Invited" until then. */
 	name?: string | null;
 	lastSignInAt?: Timestamp;
-	/** Whether their imports start with "Take people no longer coming off the list" ticked (Profile). */
+	/** Whether their imports start with "Remove people who are no longer coming" ticked (Profile). */
 	removeDeclinedOnImport?: boolean;
 }
 

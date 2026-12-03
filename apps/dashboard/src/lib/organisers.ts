@@ -41,7 +41,7 @@ export interface Organiser {
 	teamId: string | null;
 	/** Invited but hasn't signed in yet. */
 	invited: boolean;
-	/** Whether imports start with "Take people no longer coming off the list" ticked; their own choice, on Profile. */
+	/** Whether imports start with "Remove people who are no longer coming" ticked; their own choice, on Profile. */
 	removeDeclinedOnImport: boolean;
 }
 

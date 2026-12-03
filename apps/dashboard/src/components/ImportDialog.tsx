@@ -226,7 +226,7 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 						<Option label="Keep tickets that share an email" note={sharedEmailNote(plan)} checked={keepSharedEmails} onChange={toggleSharedEmails} />
 					)}
 					{plan.checkIns.length > 0 && <Option label="Import check-ins" note={checkInNote(plan, platform)} checked={withCheckIns} onChange={setWithCheckIns} />}
-					{plan.leaving.length > 0 && <Option label="Take people no longer coming off the list" note={leavingNote(plan, platform)} checked={takeOff} onChange={setTakeOff} />}
+					{plan.leaving.length > 0 && <Option label="Remove people who are no longer coming" note={leavingNote(plan, platform)} checked={takeOff} onChange={setTakeOff} />}
 				</fieldset>
 			)}
 
