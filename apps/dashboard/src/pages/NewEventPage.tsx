@@ -37,7 +37,7 @@ const blank: EventForm = {
 	autoClose: '',
 };
 
-// Figma "New event". Placeholders show the example values from the design.
+// Figma "New event". Placeholders show the design's example values, marked "e.g." so they don't pass for filled-in ones.
 export default function NewEventPage() {
 	const toEvents = useTransitionLink('/events');
 	const toEvent = useTransitionNavigate();
@@ -159,7 +159,7 @@ export default function NewEventPage() {
 							required
 							value={form.name}
 							onChange={(e) => update('name', e.target.value)}
-							placeholder="October Meetup"
+							placeholder="e.g. October Meetup"
 							error={nameError}
 							autoFocus
 						/>
@@ -182,7 +182,7 @@ export default function NewEventPage() {
 							maxLength={500}
 							value={form.description}
 							onChange={(e) => update('description', e.target.value)}
-							placeholder="Join us for our monthly meetup"
+							placeholder="e.g. Join us for our monthly meetup"
 						/>
 						<TicketUrlField form={form} update={update} />
 					</FormCard>
@@ -217,14 +217,14 @@ export default function NewEventPage() {
 							label="Ticket title"
 							value={form.walkInTicketTitle}
 							onChange={(e) => update('walkInTicketTitle', e.target.value)}
-							placeholder="General admission"
+							placeholder="e.g. General admission"
 						/>
 						<VenueField
 							label="Venue"
 							value={form.walkInVenue}
 							onChange={(venue) => update('walkInVenue', venue)}
 							venues={pastVenues(events, form.ownerTeam)}
-							placeholder="Google Sydney, 1 Pirrama Rd, Pyrmont"
+							placeholder="The venue’s name and address"
 						/>
 						<SwitchRow
 							label="Attendees can add themselves"

@@ -288,21 +288,21 @@ export function CheckInScheduleFields({ form, update, now = new Date() }: { form
 	const closesAt = times && form.autoClose !== '' ? new Date(times.end.getTime() + Number(form.autoClose) * minute) : null;
 	const openHint =
 		form.autoOpen === ''
-			? 'Open it with the switch'
+			? 'Open it yourself, from the event’s status'
 			: !opensAt
 				? 'Opens by itself before the start'
 				: form.selfCheckInOpen
 					? 'It’s open already'
 					: opensAt <= now
-						? 'That time has passed: open it with the switch'
+						? 'That time has passed: open it yourself'
 						: `Opens by itself at ${formatTime(opensAt, form.timeZone)}`;
 	const closeHint =
 		form.autoClose === ''
-			? 'Close it with the switch'
+			? 'Close it yourself, from the event’s status'
 			: !closesAt
 				? 'Closes by itself after the end'
 				: closesAt <= now
-					? 'That time has passed: close it with the switch'
+					? 'That time has passed: close it yourself'
 					: `Closes by itself at ${formatTime(closesAt, form.timeZone)}`;
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -463,7 +463,7 @@ export function TicketUrlField({ form, update }: { form: EventForm; update: Upda
 			value={form.ticketUrl}
 			onChange={(e) => update('ticketUrl', e.target.value)}
 			onBlur={() => setLeft(true)}
-			placeholder="lu.ma/october-meetup"
+			placeholder="e.g. lu.ma/october-meetup"
 			hint="The check-in link offers it until the day of the event. Import again before then, so late registrations are on the list."
 			error={left ? ticketUrlError(form) : null}
 		/>

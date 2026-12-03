@@ -194,7 +194,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 								value={form.walkInVenue}
 								onChange={(venue) => update('walkInVenue', venue)}
 								venues={event.ownerTeamId ? pastVenues(events, event.ownerTeamId, event.id) : []}
-								placeholder="Google Sydney, 1 Pirrama Rd, Pyrmont"
+								placeholder="The venue’s name and address"
 							/>
 							<SwitchRow
 								label="Attendees can add themselves"
