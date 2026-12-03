@@ -9,7 +9,7 @@ export default function StatusBadge({ open, size = 'md', label }: { open: boolea
 	return (
 		<span
 			className={`status-indicator inline-flex shrink-0 items-center leading-normal font-bold tracking-tight whitespace-nowrap ${lg ? 'gap-2 text-base' : 'gap-1.5 text-sm'} ${
-				open ? 'text-dark-blue' : 'text-dark-blue/60'
+				open ? 'text-dark-blue' : 'text-dark-blue/75'
 			}`}
 		>
 			<span aria-hidden="true" className={`shrink-0 rounded-full ${lg ? 'size-2' : 'size-1.5'} ${open ? 'bg-dark-blue' : 'border border-dark-blue/40'}`} />

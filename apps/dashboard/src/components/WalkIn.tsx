@@ -77,7 +77,7 @@ export function WalkInDialog({ event, prefill = '', onClose }: { event: Dashboar
 				<div className="flex items-center gap-3 rounded-lg bg-light-blue px-5 py-3 leading-normal">
 					<div className="flex min-w-0 flex-1 flex-col gap-1">
 						<p className="text-sm font-bold">Ticket</p>
-						<p className="truncate text-xs text-med-blue">{ticketDetails(event)}</p>
+						<p className="truncate text-xs text-dark-blue/80">{ticketDetails(event)}</p>
 					</div>
 					<p className="shrink-0 font-mono text-base">{ticket}</p>
 				</div>
