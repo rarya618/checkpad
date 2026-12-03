@@ -316,6 +316,8 @@ The dashboard uses a tighter family on the same navy tint (for example `0 9px 30
 
 **The Visible Focus Rule.** Keyboard focus is a 2px med-blue ring, 2px clear of the element, everywhere in the dashboard; on the prize draw's navy screen it turns light blue. Fields that draw their own focus outline keep it.
 
+**The Say-What's-Missing Rule.** A form's submit button is never disabled because something is missing or wrong. Pressed early, it marks each problem under its field, in error text with a 2px error-red ring round the field, and moves to the first. A button may still rest when there's nothing for it to do (Save changes with no changes) or as a deliberate safety catch (typing an event's name to delete it).
+
 ## Shapes
 
 Generously rounded and concentric: the radius grows with the size of the thing. Small controls use 6-8px, inputs and toasts 12px, screenshot frames 16px, tiles and the closing band 24px (32px for the band at desktop and for device bezels), and chips and badges are fully round. Borders are 1px light-blue hairlines on white surfaces; content dividers between steps and venue needs are 2px light-blue top rules. Cropped screenshots round only the corner they enter from (top-left, 16px) and fade out on the right and bottom edges with a mask, so they read as a window into the app. Device frames are solid navy (hero) or med-blue (dark tile) bezels, 5-6px thick.
