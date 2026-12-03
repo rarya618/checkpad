@@ -157,7 +157,7 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 						</button>
 					</div>
 					<ul className="flex flex-col gap-1">
-						{[...extras, { label: 'Sign out', onSelect: signOut }].map((x) => (
+						{extras.map((x) => (
 							<li key={x.label}>
 								{x.href && !x.disabled ? (
 									<a href={x.href} target="_blank" rel="noreferrer" className={item}>
@@ -189,6 +189,11 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 						</span>
 						<img src={arrow} alt="" width={18} height={18} className="shrink-0" />
 					</Link>
+					{/* Last and apart from the screen links, so a thumb reaching for Open prize draw on the
+					    night can't sign the door out */}
+					<button type="button" onClick={signOut} className={`${item} mt-2 w-full text-left`}>
+						Sign out
+					</button>
 				</div>
 			</dialog>
 		</>
