@@ -60,7 +60,7 @@ export default function AttendeesPage() {
 								type="search"
 								value={query}
 								onChange={(e) => setQuery(e.target.value)}
-								placeholder="Search attendee"
+								placeholder="Search"
 								className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/30"
 							/>
 						</label>
