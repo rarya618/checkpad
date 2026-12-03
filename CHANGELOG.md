@@ -4,6 +4,18 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.11.0 (2026-12-03)
+
+- [organisers] Merge people who are on the list twice: Attendees finds tickets whose emails reach the same inbox or that share a name, and merging keeps one ticket, checked in if either was; either email still checks them in
+- [organisers] Check in finds people by name as you type, and a walk-in whose email is already on the list offers Find them
+- [organisers] Before an event, Attendees shows registrations instead of check-in stats, and each row's Check in waits in its ⋮ menu
+- [organisers] Forms no longer grey out their button: pressing it says what's missing
+- [organisers] Status reads Check-in open, Not open yet or Check-in closed everywhere, and times read like 6:24pm
+- [organisers] Analytics shows registered counts before anyone arrives, and skips comparisons with only one event
+- [organisers] The organiser guide is linked from the account menu and More
+- [organisers, attendees] Dates drop their comma, and show both years when an event runs into the next one
+- [organisers] Clearer text, stronger contrast and easier tap targets across the dashboard
+
 ## 1.10.1 (2026-12-03)
 
 - [attendees] If your email isn't on the list, you can search for your name instead
