@@ -30,7 +30,7 @@ export function StatTile({
 		<div className={`flex min-w-0 flex-1 flex-col gap-1 rounded-xl border border-line bg-white px-5 py-4 md:px-5 md:py-5 ${className}`}>
 			<p className="truncate text-sm leading-normal text-med-blue">{label}</p>
 			<p className={`font-display leading-tight tabular-nums ${size === 'lg' ? 'text-6xl' : 'text-4xl'}`}>{value}</p>
-			{note && <p className="text-sm leading-normal text-med-blue">{note}</p>}
+			{note && <p className="text-sm leading-normal text-pretty text-med-blue">{note}</p>}
 			{children && <div className="pt-2 pb-1">{children}</div>}
 			{compare.length > 0 && (
 				<ul className="flex flex-wrap gap-1.5 pt-2">

@@ -205,9 +205,11 @@ export default function AnalyticsPage() {
 			<div className="flex flex-col gap-8 px-6 pt-3.5 pb-7">
 				<div className="flex flex-col gap-5">
 					{latest && <LatestEvent latest={latest} others={results.slice(0, -1)} date={date(latest)} />}
-					{/* Turnout is how a night is judged, so it leads; the others support it. With no
-					    finished events there's nothing to show, and NothingToCompare says so below. */}
-					{results.length > 0 && (
+					{/* Turnout is how a night is judged, so it leads; the others support it. With one
+					    finished event or none there's nothing to compare: the sentence above has its
+					    turnout, and NothingToCompare below says where the rest is, rather than a big 0%
+					    and a row of dashes. */}
+					{results.length > 1 && (
 					<div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
 						{/* A share of nothing is no result, not 0%: those tiles show a dash until there's something to divide */}
 						<StatTile
