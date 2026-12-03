@@ -358,8 +358,9 @@ service cloud.firestore {
           && isImportedCheckIn(request.resource.data);
 
         // Merging duplicates (the others are deleted in the same batch): the ticket kept takes their
-        // tickets and emails, the earliest check-in among them, and what an import knew that it didn't
-        allow update: if changes().hasOnly(['mergedTickets', 'otherEmails', 'checkedInAt', 'checkedInBy', 'checkInMethod', 'checkInImported',
+        // tickets and emails, the earliest check-in among them, what an import knew that it didn't,
+        // and a working email if its own has a misspelt domain
+        allow update: if changes().hasOnly(['email', 'mergedTickets', 'otherEmails', 'checkedInAt', 'checkedInBy', 'checkInMethod', 'checkInImported',
             'ticketType', 'answers', 'registeredAt'])
           && runsTeam(eventTeams(eventId))
           && changes().hasAny(['mergedTickets'])

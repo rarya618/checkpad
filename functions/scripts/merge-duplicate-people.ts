@@ -15,6 +15,7 @@ import { parseArgs } from 'node:util';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { parseCsv, toCsv } from '../../apps/dashboard/src/lib/csv.ts';
+import { hasTypo, inbox } from '../../apps/dashboard/src/lib/inbox.ts';
 import type { AttendeeDoc } from '../src/model.ts';
 
 const { values } = parseArgs({
@@ -31,20 +32,6 @@ if (!project || !list === !apply) throw new Error('Pass --project and one of --l
 initializeApp({ projectId: project });
 const db = getFirestore();
 
-const TYPOS: Record<string, string> = {
-	'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gnail.com': 'gmail.com',
-	'gmaill.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.comm': 'gmail.com', 'hmail.com': 'gmail.com',
-	'googlemail.com': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.con': 'hotmail.com',
-	'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com', 'yahoo.con': 'yahoo.com', 'icloud.con': 'icloud.com',
-};
-/** The inbox an email reaches: +tags dropped, typos fixed, and Gmail's dots ignored. */
-function inbox(email: string) {
-	let [user, domain = ''] = email.trim().toLowerCase().split('@');
-	domain = TYPOS[domain] ?? domain;
-	user = user.split('+')[0];
-	if (domain === 'gmail.com') user = user.replace(/\./g, '');
-	return `${user}@${domain}`;
-}
 const fullName = (a: AttendeeDoc) => `${a.firstName} ${a.lastName}`.trim().toLowerCase().replace(/\s+/g, ' ');
 const status = (a: AttendeeDoc) => `${a.source === 'walk-in' ? 'walk-in' : 'registered'}${a.checkedInAt ? ', checked in' : ''}`;
 
@@ -115,8 +102,7 @@ for (const r of yes) {
 		if (!keep || !drop || !keepAsListed || drop.email !== r[col('drop email')] || status(drop) !== r[col('drop')]) return false;
 		const first = [keep, drop].filter((a) => a.checkedInAt).sort((a, b) => a.checkedInAt!.toMillis() - b.checkedInAt!.toMillis())[0];
 		// Keep a working email: someone who registered with a typo may have checked in without it
-		const typo = (e: string) => e.split('@')[1] in TYPOS;
-		const email = typo(keep.email) && !typo(drop.email) ? drop.email : keep.email;
+		const email = hasTypo(keep.email) && !hasTypo(drop.email) ? drop.email : keep.email;
 		if (write) {
 			tx.update(k.ref, { email, ...(first && first !== keep && { checkedInAt: first.checkedInAt, checkedInBy: first.checkedInBy ?? null }) });
 			tx.delete(d.ref);

@@ -11,7 +11,9 @@ import EventOverview from '../components/EventOverview';
 import PageHeader from '../components/PageHeader';
 import RegistrationsCard from '../components/RegistrationsCard';
 import StatsCard from '../components/StatsCard';
+import { DuplicatesDialog, DuplicatesNotice } from '../components/Duplicates';
 import { WalkInDialog } from '../components/WalkIn';
+import { possibleDuplicates } from '../lib/duplicates';
 import type { ImportPlan } from '../lib/attendeeImport';
 import { useEvent, type DashboardEvent } from '../lib/events';
 import { useCanEditEvents } from '../lib/organisers';
@@ -34,6 +36,9 @@ export default function AttendeesPage() {
 	const [walkIn, setWalkIn] = useState<string | null>(null);
 	const [importing, setImporting] = useState<{ done?: ImportPlan } | null>(null);
 	const canEdit = useCanEditEvents();
+	// Only organisers can merge (firestore.rules), so only they're told
+	const duplicates = useMemo(() => (canEdit ? possibleDuplicates(roster) : []), [canEdit, roster]);
+	const [reviewing, setReviewing] = useState(false);
 	const upcoming = new Date(event.startsAt) > new Date();
 
 	const filtered = useMemo(() => {
@@ -111,6 +116,7 @@ export default function AttendeesPage() {
 						{stats.checkedIn === 0 && upcoming && <RehearsalNote event={event} canEdit={canEdit} />}
 						{/* Before the night it's a list being built, so registrations; then the check-in count */}
 						{upcoming ? <RegistrationsCard event={event} roster={roster} stats={stats} /> : <StatsCard stats={stats} />}
+						{duplicates.length > 0 && <DuplicatesNotice groups={duplicates} onReview={() => setReviewing(true)} />}
 						{filtered.length === 0 ? (
 							// Figma "Attendees – no search results"
 							<EmptyState
@@ -144,6 +150,7 @@ export default function AttendeesPage() {
 						setQuery(email);
 					}}
 				/>}
+			{reviewing && duplicates.length > 0 && <DuplicatesDialog event={event} groups={duplicates} onClose={() => setReviewing(false)} />}
 			{importing && (
 				<Suspense fallback={null}>
 					<ImportDialog event={event} done={importing.done} onClose={() => setImporting(null)} onImported={(plan) => setImporting({ done: plan })} />

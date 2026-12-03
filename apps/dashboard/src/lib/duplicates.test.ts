@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { planMerge, possibleDuplicates } from './duplicates';
+import { planMerge, possibleDuplicates, type DuplicateGroup } from './duplicates';
+import { inbox } from './inbox';
 import type { RosterAttendee } from './roster';
 
 vi.mock('./roster', () => ({}));
@@ -15,7 +16,7 @@ const person = (id: string, overrides: Partial<RosterAttendee> = {}): RosterAtte
 	...overrides,
 });
 
-const ids = (groups: RosterAttendee[][]) => groups.map((g) => g.map((a) => a.id));
+const ids = (groups: DuplicateGroup[]) => groups.map((g) => g.people.map((a) => a.id));
 
 describe('possibleDuplicates', () => {
 	it('groups people with the same whole name, however it’s typed', () => {
@@ -44,6 +45,18 @@ describe('possibleDuplicates', () => {
 		expect(possibleDuplicates(apart)).toEqual([]);
 	});
 
+	it('groups emails that reach one inbox, whatever the names, ahead of same names', () => {
+		const roster = [
+			person('A', { firstName: 'Al', lastName: 'Bo' }),
+			person('B', { firstName: 'Al', lastName: 'Bo' }),
+			person('C', { firstName: 'Jon', email: 'jane.doe@gmail.com' }),
+			person('D', { email: 'janedoe+meetup@gmai.com', walkIn: true }),
+		];
+		const groups = possibleDuplicates(roster);
+		expect(ids(groups)).toEqual([['C', 'D'], ['A', 'B']]);
+		expect(groups.map((g) => g.sameInbox)).toEqual([true, false]);
+	});
+
 	it('puts the ticket to keep first: a registration, still coming, registered first', () => {
 		const walkIn = person('W', { walkIn: true });
 		const late = person('L', { registeredAt: new Date('2026-11-02') });
@@ -52,7 +65,21 @@ describe('possibleDuplicates', () => {
 	});
 });
 
+describe('inbox', () => {
+	it('drops +tags, fixes misspelt domains and ignores Gmail’s dots', () => {
+		expect(inbox(' Jane.Doe+meetup@GMAI.com')).toBe('janedoe@gmail.com');
+		expect(inbox('jane.doe@example.com')).toBe('jane.doe@example.com');
+	});
+});
+
 describe('planMerge', () => {
+	it('takes a working email when the kept ticket’s has a misspelt domain', () => {
+		const merge = planMerge([person('A', { email: 'jane@gmai.com' }), person('B', { email: 'jane@gmail.com', walkIn: true })]);
+		expect(merge.update.email).toBe('jane@gmail.com');
+		expect(merge.update.otherEmails).toEqual(['jane@gmai.com']);
+		expect(planMerge([person('A'), person('B', { email: 'b@gmai.com' })]).update.email).toBeUndefined();
+	});
+
 	it('keeps the first ticket, with the others’ tickets and emails', () => {
 		const merge = planMerge([person('A', { mergedTickets: ['Z'] }), person('B', { otherEmails: ['old@example.com'] })]);
 		expect(merge.keep.id).toBe('A');

@@ -536,6 +536,8 @@ describe('merging duplicates', () => {
 		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, checkedInAt: Timestamp.fromMillis(Date.now() + hour) }));
 		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, firstName: 'Sam' }));
 		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, otherEmails: 'sam@example.com' }));
+		await assertFails(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, email: 'Not an email' }));
+		await assertSucceeds(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA001'), { ...merge, email: 'jane@gmail.com' }));
 	});
 
 	test('organisers say two people with one name are different people', async () => {
