@@ -150,7 +150,7 @@ export function LinkField({
 						autoCapitalize="off"
 						{...control}
 						{...input}
-						className="min-w-0 flex-1 bg-transparent outline-none read-only:cursor-default"
+						className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-dark-blue/70 read-only:cursor-default"
 					/>
 				</div>
 			)}
