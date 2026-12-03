@@ -159,6 +159,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 			'If people already on the list have since declined, cancelled or been refunded, the import offers Remove people who are no longer coming. Ticked, they leave the list, and their details are still saved for Analytics. Left unticked, they stay on the list marked Declined, Not going, Cancelled or Refunded, and they can still check in, but the attendee total leaves them out unless they do. People who have checked in stay on the list either way. To have it ticked whenever you import, turn on Remove people who are no longer coming under Importing attendees on your Profile page.',
 			{ tip: 'Walk-ins added by mistake can be removed from the attendee list: choose Remove walk-in from their row’s menu.' },
 			'If someone may be on the list twice, organisers see it above the attendee list: people whose emails reach the same inbox (a dot in a Gmail address, or gmai.com for gmail.com), or with the same first and last name. Choose Review, then Merge to keep one ticket, checked in if either was, or Different people so they aren’t offered again. Either email still checks a merged person in.',
+			{ tip: 'At the door, searching an email that reaches someone’s inbox (jane.doe@gmail.com for janedoe@gmail.com) finds them, and Add walk-in says when an email looks like someone already on the list, or has a misspelt domain like gmai.com.' },
 		],
 	},
 	{
