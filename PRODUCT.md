@@ -10,7 +10,7 @@ web
 
 - **Organisers (primary):** volunteers who run community meetups, tech or otherwise, and register people on Bevy, Luma or a similar platform. On the night they're setting up a venue, greeting people and running the program at once, so they use Checkpad in short glances from a laptop or phone. Before and after the event they import lists, set up events and look back at turnout. GDG Sydney is the first team; GDG on Campus UTS is next. GDG is the first customer, not the boundary.
 - **Attendees:** arrive at the door, scan a QR code with their own phone camera (or type the short link) and type their email. They've never seen Checkpad before and won't install anything; it has to work first time, on mobile data or venue Wi-Fi.
-- **Team members and door volunteers:** check people in by email or ticket number and add walk-ins, without being able to change the event.
+- **Team members and door volunteers:** check people in by name, email or ticket number and add walk-ins, without being able to change the event.
 - **Roles:** super admin, organiser and team member. Only people with an organiser record can sign in to the dashboard.
 
 ## Product Purpose

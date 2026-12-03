@@ -187,7 +187,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'If not, they’re asked to find an organiser.',
 				],
 			},
-			'Staff check people in from Check in on a laptop or phone. Search by email or ticket number and choose Check in. If nobody matches, choose Add walk-in to add them with the next walk-in ticket, like CPWALKIN0001. Walk-in numbers never repeat, even when several people are checking in on different devices.',
+			'Staff check people in from Check in on a laptop or phone. Search by name, email or ticket number and choose Check in; when several people share a name, each shows with their email. If nobody matches, choose Add as walk-in to add them with the next walk-in ticket, like CPWALKIN0001. Walk-in numbers never repeat, even when several people are checking in on different devices.',
 			{ tip: 'Checked someone in by mistake? Choose Undo check-in next to their name, on the Check in page or in the attendee list.' },
 		],
 	},
