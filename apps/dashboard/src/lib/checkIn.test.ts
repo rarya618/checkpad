@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addWalkInAndCheckIn, checkIn, findAttendee, fullName, initials, looksLikeEmail, removeWalkIn, safely, undoCheckIn } from './checkIn';
+import { addWalkInAndCheckIn, checkIn, findAttendee, findByName, fullName, initials, looksLikeEmail, removeWalkIn, safely, undoCheckIn } from './checkIn';
 import type { DashboardEvent } from './events';
 import { reportError } from './errorTracking';
 import { addWalkIn, removeAttendee, setCheckedIn, type RosterAttendee } from './roster';
@@ -147,5 +147,27 @@ describe('addWalkInAndCheckIn', () => {
 		await addWalkInAndCheckIn(event, walkIn);
 		expect(showToast).toHaveBeenCalledOnce();
 		expect(showToast).toHaveBeenCalledWith('Couldn’t add Grace Hopper. Check the connection and try again.');
+	});
+});
+
+describe('findByName', () => {
+	const list = [
+		person({ id: 'A', firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com' }),
+		person({ id: 'B', firstName: 'Janet', lastName: 'Smith', email: 'janet@example.com' }),
+		person({ id: 'C', firstName: 'Sam', lastName: 'Jane', email: 'sam@example.com' }),
+		person({ id: 'D', firstName: 'Zoë', lastName: "O'Brien-Smith", email: 'zoe@example.com' }),
+	];
+	const ids = (q: string) => findByName(list, q).map((a) => a.id);
+	it('matches the start of any name word, first names first', () => expect(ids('jane')).toEqual(['A', 'B', 'C']));
+	it('needs every word typed to match', () => expect(ids('jane d')).toEqual(['A']));
+	it('ignores case, accents and apostrophes', () => {
+		expect(ids('ZOE')).toEqual(['D']);
+		expect(ids('obrien')).toEqual(['D']);
+		expect(ids('smith')).toEqual(['B', 'D']);
+	});
+	it('waits for two letters', () => expect(ids('j')).toEqual([]));
+	it('finds no one for an email or ticket', () => {
+		expect(ids('nobody@example.com')).toEqual([]);
+		expect(ids('CPWALKIN0001')).toEqual([]);
 	});
 });

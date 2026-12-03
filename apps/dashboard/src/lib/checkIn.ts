@@ -33,6 +33,50 @@ export function findAttendee(roster: RosterAttendee[], query: string) {
 	return roster.find((a) => a.email.toLowerCase() === q || a.ticket?.toLowerCase() === q);
 }
 
+// Lowercase, without accents or apostrophes, split into words: "Zoë O'Brien-Smith" → zoe, obrien,
+// smith. The same folding as the attendee page's name search (functions/src/nameSearch.ts), kept
+// apart because the functions can't load the shared package's code.
+const FOLD: Record<string, string> = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
+function words(text: string) {
+	return text
+		.normalize('NFKD')
+		.replace(/\p{M}/gu, '')
+		.toLowerCase()
+		.replace(/[ßæœøłđðþı]/g, (c) => FOLD[c])
+		.replace(/['’.]/g, '')
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter(Boolean);
+}
+
+/** How many name matches the Check in page lists before asking for more of the name. */
+export const NAME_MATCH_LIMIT = 5;
+
+/**
+ * Staff looking someone up by name: everyone whose name has a word starting with each word
+ * typed ("jane", "jane d", "doe"), those matching on the first name first, then by name. Nothing
+ * for under two letters. Unlike the attendee page, staff see full names and emails, so people
+ * with the same name are listed one by one.
+ */
+export function findByName(roster: RosterAttendee[], query: string) {
+	const typed = words(query);
+	if (typed.join('').length < 2) return [];
+	const scored: { attendee: RosterAttendee; score: number }[] = [];
+	for (const attendee of roster) {
+		const name = [...words(attendee.firstName), ...words(attendee.lastName)];
+		let score = 0;
+		for (const t of typed) {
+			const at = name.findIndex((w) => w.startsWith(t));
+			if (at < 0) {
+				score = -1;
+				break;
+			}
+			if (at > 0) score += 1;
+		}
+		if (score >= 0) scored.push({ attendee, score });
+	}
+	return scored.sort((a, b) => a.score - b.score || fullName(a.attendee).localeCompare(fullName(b.attendee))).map((x) => x.attendee);
+}
+
 export function looksLikeEmail(text: string) {
 	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim());
 }
