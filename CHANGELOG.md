@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.5 (2026-12-07)
+
+- [organisers] The “Try it before the night” tip stays away once you've tried a check-in, even after undoing it as its steps say
+
 ## 1.12.4 (2026-12-07)
 
 - [organisers] The attendee views have a little more room above them, including while they stay in sight as you scroll
