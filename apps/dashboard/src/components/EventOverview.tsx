@@ -14,7 +14,7 @@ import type { ImportPlan } from '../lib/attendeeImport';
 import { ownsEvent, setSelfCheckIn, type DashboardEvent } from '../lib/events';
 import { useSession } from '../lib/auth';
 import { checkInStatus } from '../lib/eventPhase';
-import { showToast } from '../lib/toast';
+import { showProblem, showToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/useMediaQuery';
 import StatusBadge from './StatusBadge';
 import { useCanEditEvents, useMe } from '../lib/organisers';
@@ -225,7 +225,7 @@ function CheckInState({ event, canSwitch }: { event: DashboardEvent; canSwitch: 
 					onSelect: () =>
 						setSelfCheckIn(event, open, me.name ?? session?.email ?? 'An organiser')
 							.then(() => showToast(open ? 'Self check-in is open' : 'Self check-in is closed'))
-							.catch(() => showToast(`Couldn’t ${open ? 'open' : 'close'} self check-in. Try again.`)),
+							.catch(() => showProblem(`Couldn’t ${open ? 'open' : 'close'} self check-in. Try again.`)),
 				},
 			]}
 		>

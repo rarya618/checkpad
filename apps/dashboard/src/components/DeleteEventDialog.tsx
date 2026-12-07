@@ -2,7 +2,7 @@ import { buttonClass } from '@checkpad/shared/button';
 import { useState } from 'react';
 import x from '../assets/x.svg';
 import { deleteEvent, type DashboardEvent } from '../lib/events';
-import { showToast } from '../lib/toast';
+import { showProblem } from '../lib/toast';
 import Dialog from './Dialog';
 import { TextField } from './Field';
 
@@ -30,7 +30,7 @@ export default function DeleteEventDialog({ event, onClose }: { event: Dashboard
 				onSubmit={(e) => {
 					e.preventDefault();
 					if (!matches) return;
-					deleteEvent(event).catch(() => showToast(`Couldn’t delete ${event.name}. Try again.`));
+					deleteEvent(event).catch(() => showProblem(`Couldn’t delete ${event.name}. Try again.`));
 					onClose();
 				}}
 			>

@@ -7,7 +7,7 @@ import { signOut, useSession } from '../lib/auth';
 import { inviteOrganiser, isOrganiser, needsTeam, removeOrganiser, roles, updateOrganiser, useMe, useOrganisers, type Organiser, type OrganiserChangeError, type Role } from '../lib/organisers';
 import { teamName, useTeams } from '../lib/teams';
 import { useShowProblems } from '../lib/showProblems';
-import { showToast } from '../lib/toast';
+import { showProblem, showToast } from '../lib/toast';
 import Dialog from './Dialog';
 import { SelectField, TextField } from './Field';
 
@@ -120,7 +120,7 @@ export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }
 					e.preventDefault();
 					if (!valid) return show();
 					const address = email.trim();
-					inviteOrganiser(address, role, teamIdFor(team)).catch(() => showToast(`Couldn’t add ${address}. Try again.`));
+					inviteOrganiser(address, role, teamIdFor(team)).catch(() => showProblem(`Couldn’t add ${address}. Try again.`));
 					showToast(`Invite sent to ${address}`);
 					onClose();
 				}}

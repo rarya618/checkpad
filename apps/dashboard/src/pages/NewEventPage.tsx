@@ -16,7 +16,7 @@ import { useTeams, WALK_IN_PREFIX, type Team } from '../lib/teams';
 import { useIsDesktop } from '../lib/useMediaQuery';
 import { useShowProblems } from '../lib/showProblems';
 import { usePageArrival, useTransitionLink, useTransitionNavigate } from '../lib/pageTransition';
-import { showToast } from '../lib/toast';
+import { showProblem } from '../lib/toast';
 
 const blank: EventForm = {
 	name: '',
@@ -86,7 +86,7 @@ export default function NewEventPage() {
 	const nameError = attempted && !form.name.trim() ? 'Give the event a name.' : null;
 	// The link follows the name, so a blank name is the one problem to report
 	const slugError = slugTaken ? 'Another event already uses this link.' : attempted && !slug && form.name.trim() ? 'Give the event a link.' : null;
-	const showProblems = () => show(() => showToast(team ? 'Check the date and times.' : 'Add a team on the Organisers page first.'));
+	const showProblems = () => show(() => showProblem(team ? 'Check the date and times.' : 'Add a team on the Organisers page first.'));
 	const desktop = useIsDesktop();
 	const buttons = (
 		<div className="flex shrink-0 items-center gap-4">
@@ -128,7 +128,7 @@ export default function NewEventPage() {
 					await createEvent(formToInput(form, slug));
 					toEvent(`/events/${slug}`);
 				} catch {
-					showToast(`Couldn’t create ${form.name.trim()}. Its link may be taken: try another, or check the connection.`);
+					showProblem(`Couldn’t create ${form.name.trim()}. Its link may be taken: try another, or check the connection.`);
 					setSaving(false);
 				}
 			}}

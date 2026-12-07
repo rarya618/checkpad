@@ -31,7 +31,7 @@ import { nextWalkInTicket } from '../lib/roster';
 import { useTeams } from '../lib/teams';
 import { useLeaveGuard, usePageArrival } from '../lib/pageTransition';
 import { useShowProblems } from '../lib/showProblems';
-import { showToast } from '../lib/toast';
+import { showProblem, showToast } from '../lib/toast';
 
 // Keyed by slug so moving between events (or saving a new link) starts a fresh form.
 export default function EventSettingsRoute() {
@@ -67,7 +67,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 	const valid = formIsComplete(form) && !slugTaken;
 	// Save rests only with nothing to save; with a problem it says what (DESIGN.md)
 	const { attempted, ref: formRef, show } = useShowProblems();
-	const showProblems = () => show(() => showToast('Check the date and times.'));
+	const showProblems = () => show(() => showProblem('Check the date and times.'));
 
 	// Ask before leaving with unsaved changes: in-app links via the router, closing the tab via the browser.
 	const dirtyRef = useRef(dirty);
@@ -94,7 +94,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 		dirtyRef.current = false;
 		// Shows at once; the rules refuse a link another team's event has, which we can't see
 		updateEvent(event, input, me.name ?? session?.email ?? 'An organiser').catch(() =>
-			showToast(`Couldn’t save the settings.${input.slug !== slug ? ' The new link may be taken: try another.' : ' Try again.'}`),
+			showProblem(`Couldn’t save the settings.${input.slug !== slug ? ' The new link may be taken: try another.' : ' Try again.'}`),
 		);
 		// Saving trims text, so take the saved values back or the form would still look changed
 		setForm(eventToForm({ ...event, ...input }));

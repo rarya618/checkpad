@@ -3,10 +3,10 @@ import { addWalkInAndCheckIn, checkIn, findAttendee, fixedDomain, findByName, fu
 import type { DashboardEvent } from './events';
 import { reportError } from './errorTracking';
 import { addWalkIn, removeAttendee, setCheckedIn, type RosterAttendee } from './roster';
-import { showToast } from './toast';
+import { showProblem, showToast } from './toast';
 
 vi.mock('./roster', () => ({ addWalkIn: vi.fn(), removeAttendee: vi.fn(), setCheckedIn: vi.fn() }));
-vi.mock('./toast', () => ({ showToast: vi.fn() }));
+vi.mock('./toast', () => ({ showToast: vi.fn(), showProblem: vi.fn() }));
 vi.mock('./errorTracking', () => ({ reportError: vi.fn() }));
 
 const person = (overrides: Partial<RosterAttendee> = {}): RosterAttendee => ({
@@ -71,13 +71,14 @@ describe('safely', () => {
 	it('resolves to what the action gives, with no toast or report', async () => {
 		await expect(safely(async () => 'ticket', 'Failed')).resolves.toBe('ticket');
 		expect(showToast).not.toHaveBeenCalled();
+		expect(showProblem).not.toHaveBeenCalled();
 		expect(reportError).not.toHaveBeenCalled();
 	});
 
 	it('says so and reports the error when the action fails', async () => {
 		const error = new Error('permission-denied');
 		await expect(safely(() => Promise.reject(error), 'Failed')).resolves.toBeUndefined();
-		expect(showToast).toHaveBeenCalledWith('Failed');
+		expect(showProblem).toHaveBeenCalledWith('Failed');
 		expect(reportError).toHaveBeenCalledWith(error);
 	});
 
@@ -87,12 +88,12 @@ describe('safely', () => {
 				throw new Error('sync');
 			}, 'Failed'),
 		).resolves.toBeUndefined();
-		expect(showToast).toHaveBeenCalledWith('Failed');
+		expect(showProblem).toHaveBeenCalledWith('Failed');
 	});
 
 	it('doesn’t report being offline', async () => {
 		await safely(() => Promise.reject(offline), 'Failed');
-		expect(showToast).toHaveBeenCalledWith('Failed');
+		expect(showProblem).toHaveBeenCalledWith('Failed');
 		expect(reportError).not.toHaveBeenCalled();
 	});
 });
@@ -112,8 +113,8 @@ describe('checkIn', () => {
 		const error = new Error('permission-denied');
 		vi.mocked(setCheckedIn).mockRejectedValue(error);
 		checkIn(event, person());
-		await vi.waitFor(() => expect(showToast).toHaveBeenCalledTimes(2));
-		expect(vi.mocked(showToast).mock.calls.map(([message]) => message)).toEqual(['Ada Lovelace checked in', 'Couldn’t check Ada Lovelace in. Try again.']);
+		expect(showToast).toHaveBeenCalledWith('Ada Lovelace checked in', expect.objectContaining({ label: 'Undo' }));
+		await vi.waitFor(() => expect(showProblem).toHaveBeenCalledWith('Couldn’t check Ada Lovelace in. Try again.'));
 		expect(reportError).toHaveBeenCalledWith(error);
 	});
 });
@@ -122,7 +123,7 @@ describe('undoCheckIn', () => {
 	it('says so when the undo fails', async () => {
 		vi.mocked(setCheckedIn).mockRejectedValue(new Error('nope'));
 		undoCheckIn(event, person());
-		await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('Couldn’t undo Ada Lovelace’s check-in. Try again.'));
+		await vi.waitFor(() => expect(showProblem).toHaveBeenCalledWith('Couldn’t undo Ada Lovelace’s check-in. Try again.'));
 	});
 });
 
@@ -131,7 +132,7 @@ describe('removeWalkIn', () => {
 		vi.mocked(removeAttendee).mockRejectedValue(new Error('nope'));
 		removeWalkIn(event, person());
 		expect(showToast).toHaveBeenCalledWith('Ada Lovelace removed');
-		await vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Couldn’t remove Ada Lovelace. Try again.'));
+		await vi.waitFor(() => expect(showProblem).toHaveBeenCalledWith('Couldn’t remove Ada Lovelace. Try again.'));
 	});
 });
 
@@ -152,8 +153,9 @@ describe('addWalkInAndCheckIn', () => {
 	it('shows only the failure when it can’t be added', async () => {
 		vi.mocked(addWalkIn).mockRejectedValue(offline);
 		await addWalkInAndCheckIn(event, walkIn);
-		expect(showToast).toHaveBeenCalledOnce();
-		expect(showToast).toHaveBeenCalledWith('Couldn’t add Grace Hopper. Check the connection and try again.');
+		expect(showToast).not.toHaveBeenCalled();
+		expect(showProblem).toHaveBeenCalledOnce();
+		expect(showProblem).toHaveBeenCalledWith('Couldn’t add Grace Hopper. Check the connection and try again.');
 	});
 });
 

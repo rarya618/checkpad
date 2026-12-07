@@ -5,7 +5,7 @@ import { formatClockTime } from '@checkpad/shared/format';
 import { downloadCsv } from './csv';
 import type { DashboardEvent } from './events';
 import { loadRoster, type RosterAttendee } from './roster';
-import { showToast } from './toast';
+import { showProblem } from './toast';
 
 const yesNo = (value: unknown) => (value ? 'Yes' : 'No');
 
@@ -46,7 +46,7 @@ async function exportWith(event: DashboardEvent, write: (event: DashboardEvent, 
 	try {
 		write(event, await loadRoster(event));
 	} catch {
-		showToast('Couldn’t export the attendees. Check the connection and try again.');
+		showProblem('Couldn’t export the attendees. Check the connection and try again.');
 	}
 }
 

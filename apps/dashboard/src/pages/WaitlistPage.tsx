@@ -9,7 +9,7 @@ import { AddOrganiserDialog } from '../components/OrganiserDialogs';
 import PageHeader from '../components/PageHeader';
 import { downloadCsv } from '../lib/csv';
 import { useMe, useOrganisers } from '../lib/organisers';
-import { showToast } from '../lib/toast';
+import { showProblem } from '../lib/toast';
 import { useIsDesktop } from '../lib/useMediaQuery';
 import { removeFromWaitlist, useWaitlist, type WaitlistSignup } from '../lib/waitlist';
 import { usePageArrival } from '../lib/pageTransition';
@@ -140,7 +140,7 @@ function WaitlistMenu({ signup, invited, onInvite }: { signup: WaitlistSignup; i
 					label: 'Remove from waitlist',
 					icon: trash,
 					separated: true,
-					onSelect: () => removeFromWaitlist(signup).catch(() => showToast(`Couldn’t remove ${signup.email}. Try again.`)),
+					onSelect: () => removeFromWaitlist(signup).catch(() => showProblem(`Couldn’t remove ${signup.email}. Try again.`)),
 				},
 			]}
 		>

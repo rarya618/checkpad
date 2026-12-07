@@ -10,7 +10,7 @@ import { useDeclines } from '../lib/declines';
 import { markDeclinesRecorded, setImportedQuestions, type DashboardEvent } from '../lib/events';
 import { useMe } from '../lib/organisers';
 import { importAttendees, useRoster } from '../lib/roster';
-import { showToast } from '../lib/toast';
+import { showProblem, showToast } from '../lib/toast';
 import Dialog from './Dialog';
 import MiddleTruncate from './MiddleTruncate';
 import RollingCount from './RollingCount';
@@ -138,7 +138,7 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 		// The list shows them straight away; the toast waits until they're saved
 		Promise.all([importAttendees(event, roster, plan, checkIns, goes), remember, recorded]).then(
 			() => showToast(message, skipped || plan.declines.length ? { label: 'Details', onClick: () => onImported?.(ran) } : undefined),
-			() => showToast('The import stopped partway. Import the same file again to finish it.'),
+			() => showProblem('The import stopped partway. Import the same file again to finish it.'),
 		);
 		onClose();
 	}

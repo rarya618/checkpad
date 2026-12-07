@@ -3,7 +3,7 @@ import type { DashboardEvent } from './events';
 import { reportError } from './errorTracking';
 import { addWalkIn, removeAttendee, setCheckedIn, type RosterAttendee } from './roster';
 import { inbox, TYPOS } from './inbox';
-import { showToast } from './toast';
+import { showProblem, showToast } from './toast';
 
 /**
  * Runs a save and, if it fails, says so in a toast and reports the error. Resolves to the save's
@@ -13,7 +13,7 @@ export async function safely<T>(action: () => Promise<T>, failureMessage: string
 	try {
 		return await action();
 	} catch (error) {
-		showToast(failureMessage);
+		showProblem(failureMessage);
 		if ((error as { code?: unknown } | null)?.code !== 'unavailable') reportError(error);
 		return undefined;
 	}

@@ -8,7 +8,7 @@ import { WEB_HOST } from '../lib/config';
 import { cleanSlug, slugify } from '../lib/eventForm';
 import { initialsOf, isOrganiser, roleLabel, saveTeamMembers, useMe, useOrganisers } from '../lib/organisers';
 import { useTeams, type Team } from '../lib/teams';
-import { showToast } from '../lib/toast';
+import { showProblem, showToast } from '../lib/toast';
 import Dialog from './Dialog';
 import { TextField } from './Field';
 import { useShowProblems } from '../lib/showProblems';
@@ -73,7 +73,7 @@ export default function ManageTeamDialog({ team, onClose, onDelete }: { team: Te
 						() => {
 							if (invites.length) showToast(invites.length === 1 ? `Invite sent to ${invites[0]}` : `Invites sent to ${invites.length} people`);
 						},
-						() => showToast(`Couldn’t save ${cleanName}. Try again.`),
+						() => showProblem(`Couldn’t save ${cleanName}. Try again.`),
 					);
 					onClose();
 				}}

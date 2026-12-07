@@ -1,3 +1,4 @@
+import alert from '../assets/alert-light.svg';
 import check from '../assets/check.svg';
 import { dismissToast, useToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/useMediaQuery';
@@ -21,7 +22,7 @@ export default function Toaster() {
 							: `gap-3.5 rounded-xl py-3.5 pl-5 text-lg leading-normal ${toast.action ? 'pr-3' : 'pr-6'}`
 					}`}
 				>
-					<img src={check} alt="" width={desktop ? 16.5 : 22} height={desktop ? 16.5 : 22} />
+					<img src={toast.problem ? alert : check} alt="" width={desktop ? 16.5 : 22} height={desktop ? 16.5 : 22} />
 					<p>{toast.message}</p>
 					{toast.action && (
 						<button

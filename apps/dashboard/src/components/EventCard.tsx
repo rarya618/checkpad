@@ -8,7 +8,7 @@ import { setSelfCheckIn, type EventSummary } from '../lib/events';
 import { useCanEditEvents, useMe } from '../lib/organisers';
 import { eventNameOut, useTransitionLink } from '../lib/pageTransition';
 import { preloadRoster } from '../lib/roster';
-import { showToast } from '../lib/toast';
+import { showProblem, showToast } from '../lib/toast';
 import { useIsDesktop, useMediaQuery } from '../lib/useMediaQuery';
 import CheckInBar from './CheckInBar';
 import EventMenu from './EventMenu';
@@ -63,7 +63,7 @@ export default function EventCard({ summary, team }: { summary: EventSummary; /*
 		setSwitching(true);
 		setSelfCheckIn(event, open, me.name ?? session?.email ?? 'An organiser')
 			.then(() => showToast(open ? 'Self check-in is open' : 'Self check-in is closed'))
-			.catch(() => showToast(`Couldn’t ${open ? 'open' : 'close'} self check-in. Try again.`))
+			.catch(() => showProblem(`Couldn’t ${open ? 'open' : 'close'} self check-in. Try again.`))
 			.finally(() => setSwitching(false));
 	};
 

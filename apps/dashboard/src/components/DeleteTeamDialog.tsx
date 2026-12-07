@@ -4,7 +4,7 @@ import { WEB_HOST } from '../lib/config';
 import { useEvents } from '../lib/events';
 import { useMe, useOrganisers } from '../lib/organisers';
 import { deleteTeam, type Team } from '../lib/teams';
-import { showToast } from '../lib/toast';
+import { showProblem, showToast } from '../lib/toast';
 import Dialog from './Dialog';
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
@@ -37,7 +37,7 @@ export default function DeleteTeamDialog({ team, onClose }: { team: Team; onClos
 				onSubmit={(e) => {
 					e.preventDefault();
 					if (inUse) return onClose();
-					deleteTeam(team).then((error) => showToast(error ?? `${team.name} deleted`));
+					deleteTeam(team).then((error) => (error ? showProblem(error) : showToast(`${team.name} deleted`)));
 					onClose();
 				}}
 			>

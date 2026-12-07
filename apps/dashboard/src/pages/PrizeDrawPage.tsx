@@ -10,7 +10,7 @@ import Toaster from '../components/Toaster';
 import { useEvent, type DashboardEvent } from '../lib/events';
 import { addWinner, markLatestNotHere, resetDraw, useDraw } from '../lib/prizeDraw';
 import { useRoster, useRosterLoading } from '../lib/roster';
-import { showToast } from '../lib/toast';
+import { showProblem } from '../lib/toast';
 import { useWakeLock } from '../lib/useWakeLock';
 
 // The prize draw display: ready, drawing, winner, nobody checked in, everyone has won, start
@@ -61,7 +61,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 		const reveal = () => {
 			setSpinning(null);
 			setShowWinner(true);
-			addWinner(event, draw, winner.id).catch(() => showToast('Couldn’t save the winner. Check the connection and draw again.'));
+			addWinner(event, draw, winner.id).catch(() => showProblem('Couldn’t save the winner. Check the connection and draw again.'));
 		};
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			setSpinning('');
@@ -163,7 +163,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 								<button
 									type="button"
 									onClick={() => {
-										markLatestNotHere(event, draw).catch(() => showToast('Couldn’t save that. Try again.'));
+										markLatestNotHere(event, draw).catch(() => showProblem('Couldn’t save that. Try again.'));
 										drawWinner();
 									}}
 									className={buttonClass('secondary')}
@@ -212,7 +212,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 						<button
 							type="button"
 							onClick={() => {
-								resetDraw(event).catch(() => showToast('Couldn’t start over. Try again.'));
+								resetDraw(event).catch(() => showProblem('Couldn’t start over. Try again.'));
 								setShowWinner(true);
 								setConfirmStartOver(false);
 							}}
