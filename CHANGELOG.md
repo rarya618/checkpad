@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.6 (2026-12-07)
+
+- [organisers, attendees] The venue display stacks its words over a full-width QR code on a portrait TV, and its link wraps after "checkpad.app/" rather than mid-word
+- [organisers, attendees] A long event name or description no longer pushes "Scan to check in" and the link off the venue display; the description stops at three lines
+- [organisers, attendees] The venue display's prompt and link are a size or two smaller, so the event's name leads
+- [organisers] The venue display and the prize draw keep the screen from dimming or sleeping while they're open
+
 ## 1.12.5 (2026-12-07)
 
 - [organisers] The “Try it before the night” tip stays away once you've tried a check-in, even after undoing it as its steps say
