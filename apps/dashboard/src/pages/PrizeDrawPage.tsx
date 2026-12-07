@@ -90,6 +90,24 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 						? 'everyone-won'
 						: 'ready';
 	const stillIn = pool.length;
+
+	// A presenter's clicker: its "next" button (Page Down, or an arrow key on some) draws, so whoever
+	// runs the draw can stay at the front of the room. Only drawing, never Not here or Start over,
+	// since a stray press of "back" shouldn't take anyone out of the draw. Ignored while drawing,
+	// and while Start over asks to confirm. A focused button doesn't stop it: buttons only answer
+	// Enter and Space, and closing the dialog leaves focus on Start over.
+	const next = useRef<(() => void) | null>(null);
+	next.current = view === 'ready' || view === 'nobody' || view === 'winner' ? drawWinner : null;
+	useEffect(() => {
+		function onKey(e: KeyboardEvent) {
+			if (!['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key) || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			if (confirmStartOver || (e.target instanceof HTMLElement && e.target.closest('input, textarea, [role=dialog]'))) return;
+			e.preventDefault();
+			next.current?.();
+		}
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [confirmStartOver]);
 	const startOverLink = (
 		<button type="button" onClick={() => setConfirmStartOver(true)} className="text-base font-semibold text-light-blue underline hover:text-off-white">
 			Start over

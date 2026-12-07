@@ -219,6 +219,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 		body: [
 			'Choose Open prize draw from the event’s options menu and put it on the projector. It draws from everyone who has checked in and shows names only.',
 			'Nobody wins twice, even if the page is refreshed. If a winner isn’t in the room, mark them not here and draw again. To start over, every winner goes back into the draw, along with anyone marked not here.',
+			'A presentation clicker works too: its next button draws a winner, then draws again, so you can run the draw from the front of the room. Not here and Start over stay on the laptop.',
 		],
 	},
 	{
