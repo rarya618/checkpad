@@ -136,7 +136,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'The ticket number. This is how people are matched when you import again.',
 					'Ticket type, shown in the attendee list and in Analytics.',
 					'When they registered, for Analytics’ Registrations section: when people signed up, day by day, and which of them came.',
-					'Status. Only people who are going are added to the list. People who declined, aren’t going, cancelled or were refunded are saved apart, for Analytics (below).',
+					'Status. Only people who are going are added to the list, and people on the waitlist if you ask for them (below). People who declined, aren’t going, cancelled or were refunded are saved apart, for Analytics (below).',
 					'What each ticket cost, and the discount and access codes used. These are saved apart from the attendee list, where only organisers can see them, and each import replaces them, so refunds show up. Free tickets with no code aren’t saved.',
 					'Check-ins, only if you turn on Import check-ins. People checked in on the platform but not in Checkpad are checked in at the time the platform recorded. Use it when the platform ran check-in, not alongside Checkpad.',
 				],
@@ -145,7 +145,8 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 			'Rows are skipped, with the reason and the row numbers shown before you import, when they:',
 			{
 				list: [
-					'are on the waitlist, waiting for approval, or invited but not registered',
+					'are on the waitlist, unless you turn on Add people on the waitlist',
+					'are waiting for approval, or invited but not registered',
 					'have no email address, or one that isn’t valid',
 					'have no first name or no ticket number',
 					'repeat a ticket number from an earlier row',
@@ -157,6 +158,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 			'People the file has as declined, not going, cancelled or refunded are counted under Not coming. Their names, emails, ticket types, answers and registration dates are saved apart from the attendee list, for Analytics: they can’t check in, and they aren’t in the counts, the prize draw or Export attendance. If someone comes again in a later file, they’re added to the list as usual.',
 			'Importing again adds new people and updates the names, ticket types, answers and registration dates of people already on the list. It doesn’t change anyone’s email, or undo or move a check-in made in Checkpad.',
 			'If people already on the list have since declined, cancelled or been refunded, the import offers Remove people who are no longer coming. Ticked, they leave the list, and their details are still saved for Analytics. Left unticked, they stay on the list marked Declined, Not going, Cancelled or Refunded, and they can still check in, but the attendee total leaves them out unless they do. People who have checked in stay on the list either way. To have it ticked whenever you import, turn on Remove people who are no longer coming under Importing attendees on your Profile page.',
+			'If the file has people on the waitlist, the import offers Add people on the waitlist. Ticked, they join the attendee list marked Waitlist, so staff can check them in, or they can check themselves in, if there’s room on the night. The attendee total and turnout leave them out unless they check in, and Analytics shows how many on the waitlist came. Export attendance gets a Waitlist column saying who was added from it. Once a later file gives someone a place, the import takes the mark off and they count like everyone else. To have it ticked whenever you import, turn it on under Importing attendees on your Profile page.',
 			{ tip: 'Walk-ins added by mistake can be removed from the attendee list: choose Remove walk-in from their row’s menu.' },
 			'If someone may be on the list twice, organisers see it above the attendee list: people whose emails reach the same inbox (a dot in a Gmail address, or gmai.com for gmail.com), or with the same first and last name. Choose Review, then Merge to keep one ticket, checked in if either was, or Different people so they aren’t offered again. Either email still checks a merged person in.',
 			{ tip: 'At the door, searching an email that reaches someone’s inbox (jane.doe@gmail.com for janedoe@gmail.com) finds them, and Add walk-in says when an email looks like someone already on the list, or has a misspelt domain like gmai.com.' },
