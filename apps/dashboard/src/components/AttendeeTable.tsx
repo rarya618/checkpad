@@ -127,7 +127,7 @@ export default function AttendeeTable({ event, attendees }: Props) {
 	}, [shown]);
 
 	return (
-		<div ref={card} className="rounded-xl border border-line bg-white px-4 py-4 md:px-6">
+		<div ref={card} className="rounded-xl border border-line bg-white px-4 pt-5 pb-4 md:px-6 md:pt-6">
 			<div ref={viewsBox} className="sticky z-[5] bg-white" style={{ top: stick.top }}>
 				{offered.length > 1 && (
 					<div className="pb-3">
