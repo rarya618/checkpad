@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.0 (2026-12-07)
+
+- [organisers] Imports can add people on the waitlist, marked Waitlist on Attendees: they can check in if there's room, and count only if they do. Choose it per import or set the default on Profile
+- [organisers] Analytics shows how many came off the waitlist, and Export attendance says who was on it
+
 ## 1.11.1 (2026-12-03)
 
 - [organisers] Searching an email on Check in finds the person whose inbox it reaches, like jane.doe@gmail.com for janedoe@gmail.com
