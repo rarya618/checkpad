@@ -3,7 +3,7 @@ import { formatSchedule } from '@checkpad/shared/format';
 import logo from '@checkpad/shared/checkpad-logo.svg';
 import { Navigate, useParams } from 'react-router';
 import QrCode from '../components/QrCode';
-import { checkInUrl } from '../lib/config';
+import { checkInUrl, WEB_HOST } from '../lib/config';
 import { useEvent } from '../lib/events';
 
 // What the screen asks people to do. The QR code stays up whatever the status, so a display
@@ -15,14 +15,15 @@ const prompts: Record<CheckInStatus, { heading: string; link: string }> = {
 };
 
 // Figma "QR Code screen": the full-screen venue display (old app's &display=qr), opened from
-// the Share dialog onto a projector or TV. Side by side on a landscape screen, so the QR code
-// can fill most of the height for people at the back; stacked on a portrait screen or phone.
+// the Share dialog onto a projector or TV. Side by side on a wide landscape screen, so the QR
+// code can fill most of the height for people at the back; stacked on a portrait screen (a TV
+// on its side is wide enough for lg but tall, so the QR goes under the words, full width) or a
+// phone. That's why the side-by-side classes are lg:landscape: rather than lg: alone.
 export default function VenueDisplayPage() {
 	const { slug } = useParams();
 	const event = useEvent(slug);
 	if (!event) return <Navigate to="/events" replace />;
 	const url = checkInUrl(event.slug);
-	const shortUrl = url.replace(/^https?:\/\//, '');
 	const prompt =
 		prompts[
 			checkInStatus({
@@ -36,9 +37,9 @@ export default function VenueDisplayPage() {
 
 	return (
 		<main className="flex min-h-dvh flex-col px-6 pt-10 pb-6 lg:px-16 lg:pt-12">
-			<div className="mx-auto grid w-full max-w-7xl flex-1 content-center items-center gap-10 lg:grid-cols-2 lg:gap-16">
-				<div className="flex flex-col items-center gap-8 text-center lg:items-start lg:gap-12 lg:text-left">
-					<div className="flex flex-col items-center gap-3 lg:items-start lg:gap-4">
+			<div className="mx-auto grid w-full max-w-7xl flex-1 content-center items-center gap-10 lg:gap-16 lg:landscape:grid-cols-2">
+				<div className="flex flex-col items-center gap-8 text-center lg:gap-12 lg:landscape:items-start lg:landscape:text-left">
+					<div className="flex flex-col items-center gap-3 lg:gap-4 lg:landscape:items-start">
 						<p className="text-lg font-semibold text-med-blue lg:text-xl 2xl:text-2xl">
 							{formatSchedule(start, new Date(event.endsAt), event.timeZone, { year: false })}
 						</p>
@@ -46,23 +47,29 @@ export default function VenueDisplayPage() {
 						{event.description && <p className="text-xl leading-snug whitespace-pre-line text-med-blue lg:text-2xl 2xl:text-3xl">{event.description}</p>}
 					</div>
 
-					<div className="flex flex-col items-center gap-2 lg:items-start">
+					<div className="flex flex-col items-center gap-2 lg:landscape:items-start">
 						<p className="font-display text-3xl leading-tight lg:text-4xl 2xl:text-5xl">{prompt.heading}</p>
-						{/* Read from the back of the room by whoever can't scan: near the prompt's size */}
+						{/* Read from the back of the room by whoever can't scan: near the prompt's size.
+						    The link has a line of its own and breaks after the host when it must, never
+						    mid-word, so nobody types half a slug. */}
 						<p className="text-2xl text-med-blue lg:text-3xl 2xl:text-4xl">
-							{prompt.link} <span className="inline-block font-semibold break-all text-dark-blue">{shortUrl}</span>
+							{prompt.link}
+							<span className="block font-semibold text-dark-blue">
+								<span className="inline-block">{WEB_HOST}/</span>
+								<span className="inline-block break-words">{event.slug}</span>
+							</span>
 						</p>
 					</div>
 				</div>
 
-				<div className="flex justify-center lg:justify-end">
+				<div className="flex justify-center lg:landscape:justify-end">
 					{/* Sized in CSS, with the height following the width, so the card stays square
 					    without depending on its parent's height */}
 					<QrCode
 						value={url}
 						size="100%"
 						label={`QR code for ${url}`}
-						className="aspect-square h-auto w-[min(70vw,40vh)] shrink-0 rounded-3xl shadow-[0_8px_40px_rgb(17_45_78/0.12)] lg:w-[min(34vw,52vh)]"
+						className="aspect-square h-auto w-[min(70vw,40vh)] shrink-0 rounded-3xl shadow-[0_8px_40px_rgb(17_45_78/0.12)] lg:landscape:w-[min(34vw,52vh)]"
 					/>
 				</div>
 			</div>
