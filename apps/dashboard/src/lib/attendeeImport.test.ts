@@ -82,6 +82,40 @@ describe('planFromText', () => {
 		expect(skippedCount(p)).toBe(2);
 	});
 
+	it('adds the waitlist, marked, when asked', () => {
+		const text = 'First name,Email,Ticket,Status\nA,a@example.com,T1,approved\nB,b@example.com,T2,Waitlist\nC,c@example.com,T3,pending_approval\n';
+		const skipped = plan(text);
+		expect(skipped.waitlist).toEqual([3]);
+		expect(skipped.added.map((r) => r.ticket)).toEqual(['T1']);
+
+		const added = plan(text, [], { addWaitlist: true });
+		expect(added.waitlist).toEqual([3]);
+		expect(added.added.map((r) => [r.ticket, r.waitlisted])).toEqual([
+			['T1', undefined],
+			['T2', true],
+		]);
+		expect(added.skipped).toEqual(new Map([['Waiting for approval', [4]]]));
+	});
+
+	it('takes the mark off someone given a place, and puts it back on someone waitlisted again', () => {
+		const roster = [
+			{ ticket: 'T1', email: 'a@example.com', firstName: 'A', lastName: '', checkedInAt: null, walkIn: false, waitlisted: true as const },
+			{ ticket: 'T2', email: 'b@example.com', firstName: 'B', lastName: '', checkedInAt: null, walkIn: false },
+			{ ticket: 'T3', email: 'c@example.com', firstName: 'C', lastName: '', checkedInAt: null, walkIn: false, waitlisted: true as const },
+		];
+		const text = 'First name,Email,Ticket,Status\nA,a@example.com,T1,approved\nB,b@example.com,T2,waitlisted\nC,c@example.com,T3,waitlist\n';
+		const p = plan(text, roster, { addWaitlist: true });
+		expect(p.updated.map((r) => [r.ticket, r.waitlisted])).toEqual([
+			['T1', undefined],
+			['T2', true],
+		]);
+		expect(p.unchanged).toBe(1);
+		// Without the waitlist, the place still clears the mark; the waitlisted rows are skipped
+		const without = plan(text, roster);
+		expect(without.updated.map((r) => r.ticket)).toEqual(['T1']);
+		expect(without.skipped).toEqual(new Map([['On the waitlist', [3, 4]]]));
+	});
+
 	it('saves people no longer coming, whole, rather than skipping them', () => {
 		const p = plan('First name,Email,Ticket,Status,Ticket type,Why?\nA,a@example.com,T1,declined,VIP,Busy\nB,B@example.com,T2,Not going,,\nC,c@example.com,T3,Refunded,,\nD,d@example.com,T4,canceled,,\n');
 		expect(p.added).toEqual([]);

@@ -1,7 +1,7 @@
 // Attendee CSVs from registration platforms, read into an import plan. Columns are matched
 // by name, never by platform, so Bevy, Luma, Humanitix and lookalike exports go through the same steps.
 // Anything with a meaning beyond its name hangs off a column too: a status column filters
-// out the waitlist, a lone name column is split. The platform is recognised only to name it
+// out the waitlist (or marks it, when the organiser asks for it), a lone name column is split. The platform is recognised only to name it
 // in the dialog and to record where each attendee came from (`source`).
 import { parseCsv } from './csv';
 import { looksLikeEmail } from './checkIn';
@@ -27,6 +27,8 @@ export interface ImportRow {
 	registeredAt?: Date;
 	/** What was paid for the ticket, when the file says. */
 	payment?: ImportPayment;
+	/** On the platform's waitlist, added because the organiser asked: out of the counts unless they check in. */
+	waitlisted?: true;
 }
 
 /**
@@ -120,6 +122,8 @@ export interface ImportPlan {
 	declinedCheckedIn: string[];
 	/** Saved declines whose ticket the file has as coming again: their decline is removed. */
 	undeclined: string[];
+	/** Rows on the platform's waitlist: skipped, or added as waitlisted when `addWaitlist`. */
+	waitlist: number[];
 	/** The file has a status column, so it says who's no longer coming (Bevy's exports don't). */
 	tracksStatus: boolean;
 	/**
@@ -149,6 +153,8 @@ export interface ImportOptions {
 	skipQuestions?: string[];
 	/** Tickets of the declines earlier imports saved for this event. */
 	savedDeclines?: string[];
+	/** Add people on the waitlist, marked as waitlisted, rather than skipping them. */
+	addWaitlist?: boolean;
 }
 
 export type ImportError =
@@ -206,7 +212,11 @@ const platformLike = /phone|mobile|address|postcode|zip|card|price|amount|paid|p
 
 // Statuses that mean the person is coming. A blank status counts as coming.
 const coming = new Set(['', 'approved', 'going', 'attending', 'confirmed', 'registered', 'checkedin', 'active', 'valid', 'complete', 'completed']);
+// Statuses that mean the person is on the waitlist: skipped, unless the organiser adds them
+const onWaitlist = new Set(['waitlist', 'waitlisted', 'onwaitlist', 'onthewaitlist']);
 const notComing: Record<string, string> = {
+	onwaitlist: 'On the waitlist',
+	onthewaitlist: 'On the waitlist',
 	waitlist: 'On the waitlist',
 	waitlisted: 'On the waitlist',
 	pendingapproval: 'Waiting for approval',
@@ -313,7 +323,10 @@ export async function planImport(file: File, roster: RosterAttendee[], options: 
 export function planFromText(
 	fileName: string,
 	text: string,
-	roster: Pick<RosterAttendee, 'ticket' | 'email' | 'firstName' | 'lastName' | 'ticketType' | 'answers' | 'registeredAt' | 'checkedInAt' | 'walkIn' | 'mergedTickets' | 'otherEmails'>[],
+	roster: Pick<
+		RosterAttendee,
+		'ticket' | 'email' | 'firstName' | 'lastName' | 'ticketType' | 'answers' | 'registeredAt' | 'checkedInAt' | 'walkIn' | 'mergedTickets' | 'otherEmails' | 'waitlisted'
+	>[],
 	options: ImportOptions = {},
 ): ImportPlan | ImportError {
 	const [header = [], ...rows] = parseCsv(text).filter((r) => r.some((c) => c.trim() !== ''));
@@ -378,6 +391,7 @@ export function planFromText(
 		leaving: [],
 		declinedCheckedIn: [],
 		undeclined: [],
+		waitlist: [],
 		tracksStatus: index.status >= 0,
 		checkIns: [],
 		checkInsWithoutTime: [],
@@ -394,7 +408,9 @@ export function planFromText(
 
 		const status = cell(index.status);
 		const declined = noLongerComing[key(status)];
-		if (!coming.has(key(status)) && !declined) return skip(notComing[key(status)] ?? `Status is “${status}”`, rowNumber);
+		const waitlisted = onWaitlist.has(key(status));
+		if (waitlisted) plan.waitlist.push(rowNumber);
+		if (!coming.has(key(status)) && !declined && !(waitlisted && options.addWaitlist)) return skip(notComing[key(status)] ?? `Status is “${status}”`, rowNumber);
 
 		let firstName = cell(index.firstName);
 		let lastName = cell(index.lastName);
@@ -408,7 +424,7 @@ export function planFromText(
 		let ticket = cell(index.ticket);
 		const nth = ticket.match(/^(\d+)(?:st|nd|rd|th)$/i);
 		if (nth && cell(index.order)) ticket = `${cell(index.order)}-${Number(nth[1])}`;
-		const row: ImportRow = { firstName, lastName, email: cell(index.email), ticket, ticketType: cell(index.ticketType), answers };
+		const row: ImportRow = { firstName, lastName, email: cell(index.email), ticket, ticketType: cell(index.ticketType), answers, ...(waitlisted && { waitlisted: true as const }) };
 		const registeredAt = parseRegisteredAt(cell(index.registeredAt), cell(index.timeZone));
 		if (registeredAt) row.registeredAt = registeredAt;
 		if (moneyCols.length || codeCols.length) {
@@ -477,6 +493,8 @@ export function planFromText(
 			existing.lastName !== row.lastName ||
 			(row.ticketType && existing.ticketType !== row.ticketType) ||
 			(plan.allQuestions.length > 0 && !sameAnswers(existing.answers, row.answers)) ||
+			// Off the waitlist with a place, or back on it
+			!!existing.waitlisted !== !!row.waitlisted ||
 			// Lists imported before Checkpad kept registration dates get them on the next import
 			(row.registeredAt && existing.registeredAt?.getTime() !== row.registeredAt.getTime())
 		)

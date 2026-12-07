@@ -47,6 +47,8 @@ export interface RosterAttendee extends Attendee {
 	checkInImported?: boolean;
 	/** Declined, not going, cancelled or refunded on the platform, but still on the list: not counted unless they check in. */
 	noLongerComing?: DeclineStatus;
+	/** On the platform's waitlist, added by an import that was asked to: not counted unless they check in. */
+	waitlisted?: true;
 	/** How they checked themselves in on the check-in page; absent when staff or an import did. */
 	checkInMethod?: 'name' | 'email' | 'walk-in';
 	/** Tickets merged into this one as the same person (duplicates.ts): imports skip them. */
@@ -79,6 +81,7 @@ function toAttendee(snap: QueryDocumentSnapshot): RosterAttendee {
 		...(data.checkedInAt && data.checkedInBy && { checkedInBy: data.checkedInBy }),
 		...(data.checkedInAt && data.checkInImported && { checkInImported: true }),
 		...(data.noLongerComing && { noLongerComing: data.noLongerComing }),
+		...(data.waitlisted && { waitlisted: true as const }),
 		...(data.checkedInAt && data.checkInMethod && { checkInMethod: data.checkInMethod }),
 		...(data.mergedTickets?.length && { mergedTickets: data.mergedTickets }),
 		...(data.otherEmails?.length && { otherEmails: data.otherEmails }),
@@ -239,6 +242,7 @@ export async function importAttendees(
 				...(row.ticketType && { ticketType: row.ticketType }),
 				...(Object.keys(row.answers).length && { answers: row.answers }),
 				...(row.registeredAt && { registeredAt: Timestamp.fromDate(row.registeredAt) }),
+				...(row.waitlisted && { waitlisted: true }),
 			},
 			create: true,
 		})),
@@ -252,6 +256,7 @@ export async function importAttendees(
 				...(plan.allQuestions.length && { answers: Object.keys(row.answers).length ? row.answers : deleteField() }),
 				...(row.registeredAt && { registeredAt: Timestamp.fromDate(row.registeredAt) }),
 				...(comingAgain.has(row.ticket.toLowerCase()) && { noLongerComing: deleteField() }),
+				waitlisted: row.waitlisted ?? deleteField(),
 			},
 			create: false,
 		})),
@@ -316,6 +321,7 @@ export async function importAttendees(
 }
 
 export interface RosterStats {
+	/** Everyone expected: the list, less people no longer coming or on the waitlist who haven't checked in. */
 	total: number;
 	checkedIn: number;
 	preRegistered: number;
@@ -327,16 +333,18 @@ export function rosterStats(roster: RosterAttendee[]): RosterStats {
 	let preRegistered = 0;
 	let walkIns = 0;
 	let notComing = 0;
+	let waitlisted = 0;
 	for (const a of roster) {
 		if (!a.checkedInAt) {
-			// Still on the list but no longer coming: not expected, so not counted (as countChange does)
+			// Still on the list but no longer coming, or waiting for a place: not expected, so not counted (as countChange does)
 			if (a.noLongerComing) notComing++;
+			else if (a.waitlisted) waitlisted++;
 			continue;
 		}
 		if (a.walkIn) walkIns++;
 		else preRegistered++;
 	}
 	const checkedIn = preRegistered + walkIns;
-	const total = roster.length - notComing;
+	const total = roster.length - notComing - waitlisted;
 	return { total, checkedIn, preRegistered, walkIns, notArrived: total - checkedIn };
 }
