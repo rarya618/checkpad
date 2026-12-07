@@ -26,6 +26,10 @@ export default function PrizeDrawPage() {
 	return <PrizeDraw event={event} />;
 }
 
+// A long name a size down, so it fits on the projector without wrapping mid-word. The names
+// flicking past use the same sizes as the winner, so the last one lands where the reveal does.
+const nameSize = (name: string) => (name.length > 18 ? 'text-6xl md:text-8xl' : 'text-7xl md:text-9xl');
+
 function PrizeDraw({ event }: { event: DashboardEvent }) {
 	const { slug, name } = event;
 	const roster = useRoster(slug);
@@ -97,7 +101,9 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 
 			<section aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
 				{view === 'drawing' && (
-					<p className="max-w-full truncate font-display text-7xl text-med-blue md:text-9xl" aria-hidden="true">
+					// Light blue at 60%: dimmer than the winner, but still readable on a projector (med-blue
+					// on navy is under 3:1)
+					<p className={`max-w-full truncate font-display text-light-blue/60 ${nameSize(spinning || '…')}`} aria-hidden="true">
 						{spinning || '…'}
 					</p>
 				)}
@@ -106,7 +112,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 					// Keyed by winner, so each new one plays the reveal
 					<div key={latest.id} className="flex max-w-full flex-col items-center gap-4 motion-safe:animate-winner-in">
 						<p className="text-2xl font-semibold text-light-blue md:text-3xl">Winner #{draw.winners.length}</p>
-						<p className={`max-w-full font-display break-words ${fullName(latest).length > 18 ? 'text-6xl md:text-8xl' : 'text-7xl md:text-9xl'}`}>
+						<p className={`max-w-full font-display break-words ${nameSize(fullName(latest))}`}>
 							{fullName(latest)}
 						</p>
 					</div>
