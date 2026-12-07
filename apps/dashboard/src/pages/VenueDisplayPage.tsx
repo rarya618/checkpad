@@ -59,11 +59,11 @@ export default function VenueDisplayPage() {
 					</div>
 
 					<div className="flex flex-col items-center gap-2 lg:landscape:items-start">
-						<p className="font-display text-3xl leading-tight lg:text-4xl 2xl:text-5xl">{prompt.heading}</p>
-						{/* Read from the back of the room by whoever can't scan: near the prompt's size.
-						    The link has a line of its own and breaks after the host when it must, never
-						    mid-word, so nobody types half a slug. */}
-						<p className="text-2xl text-med-blue lg:text-3xl 2xl:text-4xl">
+						<p className="font-display text-2xl leading-tight lg:text-3xl 2xl:text-4xl">{prompt.heading}</p>
+						{/* For whoever can't scan: the description's size, a step under the prompt. The link
+						    has a line of its own and breaks after the host when it must, never mid-word,
+						    so nobody types half a slug. */}
+						<p className="text-xl text-med-blue lg:text-2xl 2xl:text-3xl">
 							{prompt.link}
 							<span className="block font-semibold text-dark-blue">
 								<span className="inline-block">{WEB_HOST}/</span>
