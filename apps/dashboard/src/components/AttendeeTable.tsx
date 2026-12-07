@@ -235,10 +235,17 @@ function Views({ views: list, chosen, counts, onChoose }: { views: typeof views;
 						type="button"
 						aria-pressed={v.id === chosen}
 						onClick={() => onChoose(v.id)}
-						className="group relative flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm max-md:min-h-11 leading-normal whitespace-nowrap text-dark-blue transition-colors hover:bg-light-blue/50 aria-pressed:font-bold aria-pressed:hover:bg-transparent"
+						className="group relative flex shrink-0 items-center rounded-lg px-3 py-2 text-sm max-md:min-h-11 leading-normal whitespace-nowrap text-dark-blue transition-colors hover:bg-light-blue/50 aria-pressed:hover:bg-transparent"
 					>
-						{v.label}
-						<span className="text-xs text-med-blue tabular-nums group-aria-pressed:text-dark-blue">{counts[i]}</span>
+						{/* The count sits on the label's baseline, and the label keeps its bold width
+						    either way, so choosing a view doesn't nudge the ones after it */}
+						<span className="flex items-baseline gap-2">
+							<span className="grid">
+								<span className="col-start-1 row-start-1 group-aria-pressed:font-bold">{v.label}</span>
+								<span aria-hidden="true" className="invisible col-start-1 row-start-1 font-bold">{v.label}</span>
+							</span>
+							<span className="text-xs text-med-blue tabular-nums group-aria-pressed:text-dark-blue">{counts[i]}</span>
+						</span>
 					</button>
 				))}
 			</div>
