@@ -11,6 +11,7 @@ import { useEvent, type DashboardEvent } from '../lib/events';
 import { addWinner, markLatestNotHere, resetDraw, useDraw } from '../lib/prizeDraw';
 import { useRoster, useRosterLoading } from '../lib/roster';
 import { showToast } from '../lib/toast';
+import { useWakeLock } from '../lib/useWakeLock';
 
 // The prize draw display: ready, drawing, winner, nobody checked in, everyone has won, start
 // over?. Redesigned dark for the projector on 12 November 2026, so it no longer follows the
@@ -19,6 +20,7 @@ export default function PrizeDrawPage() {
 	const { slug } = useParams();
 	const event = useEvent(slug);
 	const roster = useRosterLoading(slug ?? '');
+	useWakeLock();
 	if (!event) return <Navigate to="/events" replace />;
 	if (!roster) return <Loading />;
 	return <PrizeDraw event={event} />;
