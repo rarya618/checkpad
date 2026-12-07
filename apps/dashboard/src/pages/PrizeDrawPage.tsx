@@ -43,10 +43,16 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 	// After the pool runs out, Draw again shows "Everyone here has won" instead of the last winner
 	const [showWinner, setShowWinner] = useState(true);
 	const [confirmStartOver, setConfirmStartOver] = useState(false);
+	// Draw a winner pressed with nobody checked in: the line under the count says why, brighter
+	const [nudged, setNudged] = useState(false);
 	const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 	useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
 	function drawWinner() {
+		if (checkedIn.length === 0) {
+			setNudged(true);
+			return;
+		}
 		if (pool.length === 0) {
 			setShowWinner(false);
 			return;
@@ -80,7 +86,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 				? 'nobody'
 				: latest && showWinner
 					? 'winner'
-					: pool.length === 0 && draw.winners.length > 0
+					: pool.length === 0
 						? 'everyone-won'
 						: 'ready';
 	const stillIn = pool.length;
@@ -124,8 +130,10 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 							<span className="font-display text-8xl md:text-9xl">{stillIn}</span>
 							<span className="text-3xl text-light-blue md:text-5xl">{stillIn === 1 ? 'person' : 'people'} in the draw</span>
 						</p>
-						<p className="text-xl text-light-blue md:text-2xl">
-							{view === 'ready' ? 'Everyone who has checked in' : 'Check people in first. The draw uses everyone who has arrived.'}
+						<p className={`text-xl md:text-2xl ${view === 'nobody' && nudged ? 'font-semibold text-off-white' : 'text-light-blue'}`}>
+							{view === 'ready'
+								? 'Everyone who has checked in'
+								: `${nudged ? 'No one has checked in yet. ' : ''}Check people in first. The draw uses everyone who has arrived.`}
 						</p>
 					</>
 				)}
@@ -146,7 +154,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 					{/* The organiser's controls; the row keeps its height while drawing so nothing jumps */}
 					<div className="flex min-h-9 flex-wrap items-center gap-3">
 						{(view === 'ready' || view === 'nobody') && (
-							<button type="button" onClick={drawWinner} disabled={view === 'nobody'} className={`${buttonClass('accent')} disabled:opacity-50`}>
+							<button type="button" onClick={drawWinner} className={buttonClass('accent')}>
 								Draw a winner
 							</button>
 						)}
@@ -158,8 +166,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 										markLatestNotHere(event, draw).catch(() => showToast('Couldn’t save that. Try again.'));
 										drawWinner();
 									}}
-									disabled={stillIn === 0}
-									className={`${buttonClass('secondary')} disabled:opacity-50`}
+									className={buttonClass('secondary')}
 								>
 									Not here
 								</button>
@@ -185,7 +192,11 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 			{confirmStartOver && (
 				<Dialog
 					title="Start the draw over?"
-					description={`${draw.winners.length === 1 ? 'The winner goes' : `All ${draw.winners.length} winners go`} back into the draw, along with anyone marked not here.`}
+					description={
+						draw.winners.length === 0
+							? 'Everyone marked not here goes back into the draw.'
+							: `${draw.winners.length === 1 ? 'The winner goes' : `All ${draw.winners.length} winners go`} back into the draw, along with anyone marked not here.`
+					}
 					onClose={() => setConfirmStartOver(false)}
 					className="w-[450px] text-left"
 					closeButton={
