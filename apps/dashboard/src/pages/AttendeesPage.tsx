@@ -1,5 +1,5 @@
 import { buttonClass } from '@checkpad/shared/button';
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import close from '../assets/close.svg';
 import magnifyingGlass from '../assets/magnifying-glass.svg';
@@ -113,7 +113,7 @@ export default function AttendeesPage() {
 				) : (
 					<>
 						{/* Before the night only: once the event starts, the door needs the list, not the tip */}
-						{stats.checkedIn === 0 && upcoming && <RehearsalNote event={event} canEdit={canEdit} />}
+						{upcoming && <RehearsalNote event={event} canEdit={canEdit} checkedIn={stats.checkedIn} />}
 						{/* Before the night it's a list being built, so registrations; then the check-in count */}
 						{upcoming ? <RegistrationsCard event={event} roster={roster} stats={stats} /> : <StatsCard stats={stats} />}
 						{duplicates.length > 0 && <DuplicatesNotice groups={duplicates} onReview={() => setReviewing(true)} />}
@@ -162,8 +162,9 @@ export default function AttendeesPage() {
 
 // Not in Figma: shown until the first check-in or the start, so organisers try the attendee side before the
 // night. Only organisers can remove a self walk-in (firestore.rules), so team members are told
-// who to ask. Dismissing it is remembered on this device only.
-function RehearsalNote({ event, canEdit }: { event: DashboardEvent; canEdit: boolean }) {
+// who to ask. A check-in puts it away for good, even once it's undone as the steps say, and so does
+// dismissing it; both are remembered on this device only.
+function RehearsalNote({ event, canEdit, checkedIn }: { event: DashboardEvent; canEdit: boolean; checkedIn: number }) {
 	const key = `rehearsal-dismissed:${event.id}`;
 	const [dismissed, setDismissed] = useState(() => {
 		try {
@@ -172,7 +173,11 @@ function RehearsalNote({ event, canEdit }: { event: DashboardEvent; canEdit: boo
 			return false;
 		}
 	});
-	if (dismissed) return null;
+	const tried = checkedIn > 0;
+	useEffect(() => {
+		if (tried) dismiss();
+	}, [tried]);
+	if (dismissed || tried) return null;
 	function dismiss() {
 		setDismissed(true);
 		try {
