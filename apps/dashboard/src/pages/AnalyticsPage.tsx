@@ -9,6 +9,7 @@ import Select from '../components/Select';
 import {
 	byTicketType,
 	checkInMethods,
+	countedAll,
 	dropOuts,
 	formatDaysBefore,
 	eventResult,
@@ -102,7 +103,9 @@ export default function AnalyticsPage() {
 	const results = useMemo(() => included.map((e) => eventResult(e)), [included]);
 	// Returning attendees needs every list of the team's past events, matched by email
 	const teamEvents = useMemo(() => events.filter((e) => e.teamIds.includes(team) && new Date(e.startsAt).getTime() < Date.now()), [events, team]);
-	const rosters = useRosters(teamEvents);
+	const lists = useRosters(teamEvents);
+	// Anyone added from the waitlist who didn't check in never had a place, so isn't counted
+	const rosters = useMemo(() => countedAll(lists), [lists]);
 	const onList = results.reduce((n, r) => n + r.registered, 0);
 	const checkIns = results.reduce((n, r) => n + r.checkedIn, 0);
 	const loaded = teamEvents.every((e) => e.id in rosters);

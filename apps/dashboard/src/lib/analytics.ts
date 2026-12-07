@@ -244,6 +244,32 @@ export function eventResult(event: DashboardEvent): EventResult {
 	return { event, registered, checkedIn, walkIns, turnout: percent(checkedIn, registered) };
 }
 
+/**
+ * The list as Analytics counts it. People an import added from the waitlist never had a place,
+ * so they're left out unless they checked in: then they came, and count like anyone registered.
+ */
+export function counted<T extends Pick<RosterAttendee, 'waitlisted' | 'checkedInAt'>>(roster: T[]): T[] {
+	return roster.some((a) => a.waitlisted && !a.checkedInAt) ? roster.filter((a) => !a.waitlisted || a.checkedInAt) : roster;
+}
+
+/** Every event's list as Analytics counts it (counted), by event ID. */
+export function countedAll(rosters: Record<string, RosterAttendee[]>) {
+	return Object.fromEntries(Object.entries(rosters).map(([id, roster]) => [id, counted(roster)]));
+}
+
+export interface WaitlistResult {
+	/** Everyone an import added from the waitlist, let in or not. */
+	total: number;
+	/** Of them, how many checked in. */
+	letIn: number;
+}
+
+/** How the waitlist an import added did: how many were on it, and how many came. */
+export function waitlistResult(roster: Pick<RosterAttendee, 'waitlisted' | 'checkedInAt' | 'noLongerComing'>[]): WaitlistResult {
+	const waitlist = roster.filter((a) => a.waitlisted && (!a.noLongerComing || a.checkedInAt));
+	return { total: waitlist.length, letIn: waitlist.filter((a) => a.checkedInAt).length };
+}
+
 export const declineStatuses: { id: DeclineStatus; label: string }[] = [
 	{ id: 'declined', label: 'Declined' },
 	{ id: 'not-going', label: 'Not going' },

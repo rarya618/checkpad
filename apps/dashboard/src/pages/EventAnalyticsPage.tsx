@@ -15,6 +15,8 @@ import {
 	byTicketType,
 	checkInMethods,
 	comparableEvents,
+	counted,
+	countedAll,
 	firstCheckIns,
 	formatDaysBefore,
 	formatOffset,
@@ -35,6 +37,7 @@ import {
 	turnoutVersus,
 	versusAverage,
 	walkInsVersus,
+	waitlistResult,
 	type Comparison,
 } from '../lib/analytics';
 import type { ImportPlan } from '../lib/attendeeImport';
@@ -72,7 +75,10 @@ export default function EventAnalyticsPage() {
 	const { slug = '' } = useParams();
 	// EventLayout has already redirected unknown slugs.
 	const event = useEvent(slug)!;
-	const roster = useRoster(slug);
+	const wholeList = useRoster(slug);
+	// Anyone added from the waitlist who didn't check in is left out of everything but its own card
+	const roster = useMemo(() => counted(wholeList), [wholeList]);
+	const waitlist = useMemo(() => waitlistResult(wholeList), [wholeList]);
 	const stats = useMemo(() => rosterStats(roster), [roster]);
 	const bins = useMemo(() => arrivalBins(event, roster), [event, roster]);
 	const busiest = busiestBin(bins);
@@ -109,7 +115,8 @@ export default function EventAnalyticsPage() {
 		() => events.filter((e) => e.teamIds.some((id) => event.teamIds.includes(id)) && e.startsAt < event.startsAt),
 		[events, event.teamIds, event.startsAt],
 	);
-	const rosters = useRosters(earlier);
+	const earlierLists = useRosters(earlier);
+	const rosters = useMemo(() => countedAll(earlierLists), [earlierLists]);
 	const rostersLoaded = earlier.every((e) => e.id in rosters);
 	const firstSeen = useMemo(() => firstCheckIns(earlier, rosters), [earlier, rosters]);
 	const split = useMemo(() => newVsReturning(event, roster, firstSeen), [event, roster, firstSeen]);
@@ -126,7 +133,8 @@ export default function EventAnalyticsPage() {
 	const signUpTurnout = useMemo(() => turnoutBySignUp(event, roster).filter((g) => g.total), [event, roster]);
 	// Came back: the team's next few events since, which need their lists too
 	const later = useMemo(() => laterEvents(events, event), [events, event]);
-	const laterRosters = useRosters(later);
+	const laterLists = useRosters(later);
+	const laterRosters = useMemo(() => countedAll(laterLists), [laterLists]);
 	const laterLoaded = later.every((e) => e.id in laterRosters);
 	const back = useMemo(() => cameBack(event, roster, firstSeen, later.map((e) => laterRosters[e.id] ?? [])), [event, roster, firstSeen, later, laterRosters]);
 
@@ -218,6 +226,17 @@ export default function EventAnalyticsPage() {
 									</div>
 								</div>
 							)}
+						</ChartCard>
+					)}
+					{waitlist.total > 0 && (
+						<ChartCard level={4} title="From the waitlist" caption="On the platform’s waitlist and added by an import: counted as registered only if they checked in">
+							<div className="flex flex-col gap-4 md:flex-row md:items-start">
+								<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
+									<Figure label="On the waitlist" value={String(waitlist.total)} />
+									<Figure label="Checked in" value={String(waitlist.letIn)} />
+									<Figure label="Of the waitlist" value={`${percent(waitlist.letIn, waitlist.total)}%`} />
+								</dl>
+							</div>
 						</ChartCard>
 					)}
 				</Section>

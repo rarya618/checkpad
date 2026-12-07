@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byEmailDomain, clubDomains, domainName, dropOuts, topDomains } from './analytics';
+import { byEmailDomain, clubDomains, counted, domainName, dropOuts, topDomains, waitlistResult } from './analytics';
 
 const person = (ticket: string, checkedIn = false, walkIn = false) => ({ ticket, checkedInAt: checkedIn ? new Date() : null, walkIn });
 
@@ -74,5 +74,22 @@ describe('clubDomains', () => {
 			{ name: 'gmail.com, gmail.co.uk', total: 4, checkedIn: 2 },
 			{ name: 'outlook.com', total: 2, checkedIn: 0 },
 		]);
+	});
+});
+
+describe('the waitlist', () => {
+	const waiting = (ticket: string, checkedIn = false) => ({ ...person(ticket, checkedIn), waitlisted: true as const });
+
+	it('leaves people added from the waitlist out unless they checked in', () => {
+		const roster = [person('T1'), waiting('T2'), waiting('T3', true)];
+		expect(counted(roster).map((a) => a.ticket)).toEqual(['T1', 'T3']);
+		// Nobody waiting: the same list back
+		const plain = [person('T1')];
+		expect(counted(plain)).toBe(plain);
+	});
+
+	it('counts how many came off the waitlist, leaving out anyone who stopped coming', () => {
+		const roster = [person('T1', true), waiting('T2'), waiting('T3', true), { ...waiting('T4'), noLongerComing: 'cancelled' as const }];
+		expect(waitlistResult(roster)).toEqual({ total: 2, letIn: 1 });
 	});
 });
