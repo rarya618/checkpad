@@ -107,6 +107,8 @@ function AttendeeRow({
 		if (checkedIn !== wasCheckedIn.current) setArrived(checkedIn);
 		wasCheckedIn.current = checkedIn;
 	}, [attendee.checkedInAt]);
+	// Left on the list by an import, no longer coming or from the waitlist: they can still check in, and count if they do
+	const status = attendee.noLongerComing ? declineStatuses.find((s) => s.id === attendee.noLongerComing)?.label : attendee.waitlisted ? 'Waitlist' : undefined;
 	const toggle = (checkingIn: boolean) => {
 		refocus.current = true;
 		// Checking in confirms with a toast that offers Undo (Figma "Toast – checked in")
@@ -126,7 +128,15 @@ function AttendeeRow({
 					</span>
 					<div className="flex min-w-0 flex-col gap-0.5 px-2 text-dark-blue">
 						<p className="line-clamp-2 font-display text-base break-words md:truncate">{name}</p>
-						<p className="truncate text-xs">{attendee.email}</p>
+						{/* Why they aren't counted sits beside the email, which gives way to it, not in the narrow action column */}
+						<p className="flex min-w-0 gap-1 text-xs">
+							<span className="truncate">{attendee.email}</span>
+							{status && !attendee.checkedInAt && (
+								<span className="shrink-0 whitespace-nowrap text-med-blue" title="Not counted in the total unless they check in">
+									· {status}
+								</span>
+							)}
+						</p>
 					</div>
 				</div>
 			</td>
@@ -157,18 +167,6 @@ function AttendeeRow({
 					</div>
 				) : (
 					<div className="flex items-center justify-end gap-3">
-						{/* Left on the list by the import: they can still check in, and count if they do */}
-						{attendee.noLongerComing && (
-							<span className="text-xs whitespace-nowrap text-med-blue" title="Not counted in the total unless they check in">
-								{declineStatuses.find((s) => s.id === attendee.noLongerComing)?.label}
-							</span>
-						)}
-						{/* Added from the waitlist: let in if there's room, and counted if they are */}
-						{attendee.waitlisted && !attendee.noLongerComing && (
-							<span className="text-xs whitespace-nowrap text-med-blue" title="Not counted in the total unless they check in">
-								Waitlist
-							</span>
-						)}
 						{!early && (
 							<button
 								ref={actionRef}
