@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.1 (2026-12-07)
+
+- [organisers] Waitlist, Declined and Cancelled labels on Attendees sit beside the email instead of overlapping the ticket or name
+
 ## 1.12.0 (2026-12-07)
 
 - [organisers] Imports can add people on the waitlist, marked Waitlist on Attendees: they can check in if there's room, and count only if they do. Choose it per import or set the default on Profile
