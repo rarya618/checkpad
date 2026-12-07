@@ -43,8 +43,17 @@ export default function VenueDisplayPage() {
 						<p className="text-lg font-semibold text-med-blue lg:text-xl 2xl:text-2xl">
 							{formatSchedule(start, new Date(event.endsAt), event.timeZone, { year: false })}
 						</p>
-						<h1 className="font-display text-4xl leading-tight text-balance lg:text-6xl 2xl:text-7xl">{event.name}</h1>
-						{event.description && <p className="text-xl leading-snug whitespace-pre-line text-med-blue lg:text-2xl 2xl:text-3xl">{event.description}</p>}
+						{/* The screen never scrolls, so the prompt and link must stay on it whatever the
+						    organiser typed: a long name drops a size (as the prize draw's winner does), and
+						    the description stops at three lines (it's all on the check-in page) */}
+						<h1
+							className={`font-display leading-tight text-balance ${event.name.length > 32 ? 'text-3xl lg:text-5xl 2xl:text-6xl' : 'text-4xl lg:text-6xl 2xl:text-7xl'}`}
+						>
+							{event.name}
+						</h1>
+						{event.description && (
+							<p className="line-clamp-3 text-xl leading-snug whitespace-pre-line text-med-blue lg:text-2xl 2xl:text-3xl">{event.description}</p>
+						)}
 					</div>
 
 					<div className="flex flex-col items-center gap-2 lg:landscape:items-start">
