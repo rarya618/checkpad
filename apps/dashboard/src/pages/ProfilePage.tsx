@@ -8,7 +8,7 @@ import PageHeader from '../components/PageHeader';
 import TeamLink from '../components/TeamLink';
 import { signOut, useSession } from '../lib/auth';
 import { WEB_URL } from '../lib/config';
-import { roleLabel, saveMyName, saveRemoveDeclinedOnImport, useMe, type Organiser } from '../lib/organisers';
+import { roleLabel, saveMyName, saveAddWaitlistOnImport, saveRemoveDeclinedOnImport, useMe, type Organiser } from '../lib/organisers';
 import { usePageArrival } from '../lib/pageTransition';
 import { teamName, useTeams, type Team } from '../lib/teams';
 import { showToast } from '../lib/toast';
@@ -123,6 +123,12 @@ function Imports({ me }: { me: Organiser }) {
 				note="People the file has as declined, not going, cancelled or refunded leave the attendee list, unless they’ve checked in. Their details are saved for Analytics either way."
 				checked={me.removeDeclinedOnImport}
 				onChange={(remove) => saveRemoveDeclinedOnImport(me, remove).catch(() => showToast('Couldn’t save that. Try again.'))}
+			/>
+			<SwitchRow
+				label="Add people on the waitlist"
+				note="People the file has on the waitlist join the attendee list marked Waitlist, so they can check in if there’s room. They aren’t counted in its total unless they do."
+				checked={me.addWaitlistOnImport}
+				onChange={(add) => saveAddWaitlistOnImport(me, add).catch(() => showToast('Couldn’t save that. Try again.'))}
 			/>
 		</FormCard>
 	);

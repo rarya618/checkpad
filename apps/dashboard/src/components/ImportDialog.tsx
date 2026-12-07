@@ -35,9 +35,12 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 	// Both off by default: an import otherwise never checks anyone in, and keeps one ticket per email
 	const [withCheckIns, setWithCheckIns] = useState(false);
 	const [keepSharedEmails, setKeepSharedEmails] = useState(false);
-	// Whether people no longer coming leave the list starts as the organiser chose on Profile
-	const takeOffByDefault = useMe().removeDeclinedOnImport;
+	// Whether people no longer coming leave the list, and whether the waitlist joins it, start as the organiser chose on Profile
+	const me = useMe();
+	const takeOffByDefault = me.removeDeclinedOnImport;
 	const [takeOff, setTakeOff] = useState(takeOffByDefault);
+	const addWaitlistByDefault = me.addWaitlistOnImport;
+	const [addWaitlist, setAddWaitlist] = useState(addWaitlistByDefault);
 	// Questions whose answers aren't imported, starting from what this event's earlier imports chose
 	const leftOutBefore = Object.keys(event.importedQuestions).filter((q) => !event.importedQuestions[q]);
 	const [skipQuestions, setSkip] = useState<string[]>(leftOutBefore);
@@ -77,27 +80,33 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 		setWithCheckIns(false);
 		setKeepSharedEmails(false);
 		setTakeOff(takeOffByDefault);
+		setAddWaitlist(addWaitlistByDefault);
 		setSkip(leftOutBefore);
-		await replan(chosen, { skipQuestions: leftOutBefore });
+		await replan(chosen, { skipQuestions: leftOutBefore, addWaitlist: addWaitlistByDefault });
 	}
 
 	// A file read before the saved declines arrived is read again with them
 	const declinesLoaded = declines !== undefined;
 	useEffect(() => {
-		if (declinesLoaded && file && !done) replan(file, { keepSharedEmails, skipQuestions });
+		if (declinesLoaded && file && !done) replan(file, { keepSharedEmails, skipQuestions, addWaitlist });
 		// Only when they arrive: the choices re-read the file themselves
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [declinesLoaded]);
 
 	async function toggleSharedEmails(keep: boolean) {
 		setKeepSharedEmails(keep);
-		if (file) await replan(file, { keepSharedEmails: keep, skipQuestions });
+		if (file) await replan(file, { keepSharedEmails: keep, skipQuestions, addWaitlist });
+	}
+
+	async function toggleWaitlist(add: boolean) {
+		setAddWaitlist(add);
+		if (file) await replan(file, { keepSharedEmails, skipQuestions, addWaitlist: add });
 	}
 
 	async function toggleQuestion(question: string, keep: boolean) {
 		const next = keep ? skipQuestions.filter((q) => q !== question) : [...skipQuestions, question];
 		setSkip(next);
-		if (file) await replan(file, { keepSharedEmails, skipQuestions: next });
+		if (file) await replan(file, { keepSharedEmails, skipQuestions: next, addWaitlist });
 	}
 
 	// On a re-import, questions this event hasn't seen before are pointed out: they arrive ticked.
@@ -219,13 +228,14 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 				</div>
 			)}
 
-			{plan && !done && (plan.sharedEmails.length > 0 || plan.checkIns.length > 0 || plan.leaving.length > 0) && (
+			{plan && !done && (plan.sharedEmails.length > 0 || plan.checkIns.length > 0 || plan.leaving.length > 0 || plan.waitlist.length > 0) && (
 				<fieldset className="flex flex-col gap-2">
 					<legend className="mb-2 text-sm font-bold">Options</legend>
 					{plan.sharedEmails.length > 0 && (
 						<Option label="Keep tickets that share an email" note={sharedEmailNote(plan)} checked={keepSharedEmails} onChange={toggleSharedEmails} />
 					)}
 					{plan.checkIns.length > 0 && <Option label="Import check-ins" note={checkInNote(plan, platform)} checked={withCheckIns} onChange={setWithCheckIns} />}
+					{plan.waitlist.length > 0 && <Option label="Add people on the waitlist" note={waitlistNote(plan, platform)} checked={addWaitlist} onChange={toggleWaitlist} />}
 					{plan.leaving.length > 0 && <Option label="Remove people who are no longer coming" note={leavingNote(plan, platform)} checked={takeOff} onChange={setTakeOff} />}
 				</fieldset>
 			)}
@@ -480,8 +490,16 @@ function sharedEmailNote(plan: ImportPlan) {
 function newNote(plan: ImportPlan, checkIns: ImportPlan['checkIns']) {
 	const added = new Set(plan.added.map((row) => row.ticket.toLowerCase()));
 	const arrived = checkIns.filter((c) => added.has(c.ticket.toLowerCase())).length;
-	if (!arrived) return 'Added as not arrived';
-	return arrived === plan.added.length ? 'Added as checked in' : `Added, ${arrived} of them checked in`;
+	const waitlisted = plan.added.filter((row) => row.waitlisted).length;
+	const fromWaitlist = waitlisted === 0 ? '' : waitlisted === plan.added.length ? ', from the waitlist' : `, ${waitlisted} from the waitlist`;
+	if (!arrived) return `Added as not arrived${fromWaitlist}`;
+	return (arrived === plan.added.length ? 'Added as checked in' : `Added, ${arrived} of them checked in`) + fromWaitlist;
+}
+
+/** "8 people are on the waitlist on Luma. They join the list marked Waitlist…" */
+function waitlistNote(plan: ImportPlan, platform: string | null) {
+	const n = plan.waitlist.length;
+	return `${n === 1 ? 'One person is' : `${n} people are`} on the waitlist ${platform ? `on ${platform}` : 'in the file'}. Added, they’re marked Waitlist and can check in if there’s room, but aren’t counted in the list’s total unless they do. Left out, they’re skipped.`;
 }
 
 /** "12 people are checked in on Humanitix and not here. Check them in at the times it recorded." */

@@ -43,6 +43,8 @@ export interface Organiser {
 	invited: boolean;
 	/** Whether imports start with "Remove people who are no longer coming" ticked; their own choice, on Profile. */
 	removeDeclinedOnImport: boolean;
+	/** Whether imports start with "Add people on the waitlist" ticked; their own choice, on Profile. */
+	addWaitlistOnImport: boolean;
 }
 
 function toOrganiser(snap: DocumentSnapshot): Organiser {
@@ -56,6 +58,7 @@ function toOrganiser(snap: DocumentSnapshot): Organiser {
 		teamId: data.teamId ?? null,
 		invited: !data.lastSignInAt,
 		removeDeclinedOnImport: data.removeDeclinedOnImport === true,
+		addWaitlistOnImport: data.addWaitlistOnImport === true,
 	};
 }
 
@@ -154,6 +157,11 @@ export function saveMyName(me: Organiser, name: string) {
 /** Your own default for imports, from the Profile page. */
 export function saveRemoveDeclinedOnImport(me: Organiser, remove: boolean) {
 	return updateDoc(doc(db, 'admins', me.id), { removeDeclinedOnImport: remove });
+}
+
+/** Your own default for whether imports add the waitlist, from the Profile page. */
+export function saveAddWaitlistOnImport(me: Organiser, add: boolean) {
+	return updateDoc(doc(db, 'admins', me.id), { addWaitlistOnImport: add });
 }
 
 /** What went wrong with a change to an organiser, for the dialog to say. */
