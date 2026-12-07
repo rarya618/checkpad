@@ -5,6 +5,7 @@ import { Navigate, useParams } from 'react-router';
 import QrCode from '../components/QrCode';
 import { checkInUrl, WEB_HOST } from '../lib/config';
 import { useEvent } from '../lib/events';
+import { useWakeLock } from '../lib/useWakeLock';
 
 // What the screen asks people to do. The QR code stays up whatever the status, so a display
 // opened before self check-in starts is ready the moment an organiser opens it.
@@ -22,6 +23,7 @@ const prompts: Record<CheckInStatus, { heading: string; link: string }> = {
 export default function VenueDisplayPage() {
 	const { slug } = useParams();
 	const event = useEvent(slug);
+	useWakeLock();
 	if (!event) return <Navigate to="/events" replace />;
 	const url = checkInUrl(event.slug);
 	const prompt =
