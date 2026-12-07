@@ -75,6 +75,7 @@ export async function editOrganiser(db: Firestore, auth: Auth, authorization: st
 				invitedBy: me,
 				// Their own choices go with them
 				...(before.removeDeclinedOnImport !== undefined && { removeDeclinedOnImport: before.removeDeclinedOnImport }),
+				...(before.addWaitlistOnImport !== undefined && { addWaitlistOnImport: before.addWaitlistOnImport }),
 			});
 			tx.delete(ref);
 		} else {

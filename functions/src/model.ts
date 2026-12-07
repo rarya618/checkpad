@@ -87,6 +87,8 @@ export interface AttendeeDoc {
 	 * import (declines/{ticket} has the rest): out of counts.registered unless they check in.
 	 */
 	noLongerComing?: 'declined' | 'not-going' | 'cancelled' | 'refunded';
+	/** On the platform's waitlist, imported because the organiser asked: out of counts.registered unless they check in. */
+	waitlisted?: true;
 	/** Tickets an organiser merged into this one as the same person (Attendees' duplicates): imports skip them. */
 	mergedTickets?: string[];
 	/** Those tickets' emails, so checking in with any of them finds this ticket. */
@@ -163,6 +165,8 @@ export interface AdminDoc {
 	lastSignInAt?: Timestamp;
 	/** Whether their imports start with "Remove people who are no longer coming" ticked (Profile). */
 	removeDeclinedOnImport?: boolean;
+	/** Whether their imports start with "Add people on the waitlist" ticked (Profile). */
+	addWaitlistOnImport?: boolean;
 }
 
 /** slugs/{slug}: claims an event link (firestore.rules). */

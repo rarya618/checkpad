@@ -629,6 +629,14 @@ describe('declines', () => {
 		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { noLongerComing: 'cancelled' }));
 	});
 
+	test('an import marks someone as on the waitlist, and clears it', async () => {
+		const ticket = doc(priya(), 'events/syd/attendees/GOOGA001');
+		await assertSucceeds(updateDoc(ticket, { waitlisted: true }));
+		await assertSucceeds(updateDoc(ticket, { waitlisted: deleteField() }));
+		await assertFails(updateDoc(ticket, { waitlisted: false }));
+		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { waitlisted: true }));
+	});
+
 	test('volunteers and other teams can’t see or change declines', async () => {
 		await assertSucceeds(setDoc(ref(priya()), decline));
 		await assertFails(getDoc(ref(tom())));
@@ -734,6 +742,9 @@ describe('organisers and teams', () => {
 		await assertFails(updateDoc(doc(priya(), 'admins/priya@example.com'), { removeDeclinedOnImport: 'yes' }));
 		await assertFails(updateDoc(doc(priya(), 'admins/priya@example.com'), { removeDeclinedOnImport: true, role: 'super-admin' }));
 		await assertFails(updateDoc(doc(priya(), 'admins/tom@example.com'), { removeDeclinedOnImport: true }));
+		await assertSucceeds(updateDoc(doc(priya(), 'admins/priya@example.com'), { addWaitlistOnImport: true }));
+		await assertFails(updateDoc(doc(priya(), 'admins/priya@example.com'), { addWaitlistOnImport: 'yes' }));
+		await assertFails(updateDoc(doc(priya(), 'admins/tom@example.com'), { addWaitlistOnImport: true }));
 	});
 
 	test('super admins create and rename teams; nobody else does', async () => {

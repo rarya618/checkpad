@@ -78,6 +78,21 @@ describe('countAttendees', () => {
 		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 2, checkedIn: 0, walkIns: 0 }));
 	});
 
+	test('leaves people on the waitlist out of registered, unless they check in', async () => {
+		const ref = event.collection('attendees').doc('GOOGA001');
+		await ref.set({ ...person('a@example.com'), waitlisted: true });
+		await event.collection('attendees').doc('GOOGA002').set(person('b@example.com'));
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 1, checkedIn: 0, walkIns: 0 }));
+		// Let in off the waitlist at the door
+		await ref.update({ checkedInAt: Timestamp.now() });
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 2, checkedIn: 1, walkIns: 0 }));
+		await ref.update({ checkedInAt: null });
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 1, checkedIn: 0, walkIns: 0 }));
+		// Given a place in a later file
+		await ref.update({ waitlisted: FieldValue.delete() });
+		await eventually(async () => assert.deepEqual((await event.get()).get('counts'), { registered: 2, checkedIn: 0, walkIns: 0 }));
+	});
+
 	test('a rush of check-ins is counted exactly', async () => {
 		const batch = db.batch();
 		for (let i = 0; i < 40; i++) batch.set(event.collection('attendees').doc(`GOOGA${i}`), person(`p${i}@example.com`));

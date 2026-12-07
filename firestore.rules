@@ -90,7 +90,7 @@ service cloud.firestore {
     }
 
     // admins/{email}: role, teamId, invitedAt, invitedBy, and name and lastSignInAt once they
-    // sign in, and removeDeclinedOnImport once they choose it on Profile. teamId is null for super admins, and for an organiser invited to start a new
+    // sign in, and removeDeclinedOnImport and addWaitlistOnImport once they choose them on Profile. teamId is null for super admins, and for an organiser invited to start a new
     // team until they set it up when they first sign in, through the API (functions/src/teams.ts)
 
     function isAdminEntry(email, data) {
@@ -135,8 +135,9 @@ service cloud.firestore {
       // How your imports start, from your Profile page
       allow update: if isOrganiser()
         && email == myEmail()
-        && changes().hasOnly(['removeDeclinedOnImport'])
-        && request.resource.data.removeDeclinedOnImport is bool;
+        && changes().hasOnly(['removeDeclinedOnImport', 'addWaitlistOnImport'])
+        && request.resource.data.get('removeDeclinedOnImport', false) is bool
+        && request.resource.data.get('addWaitlistOnImport', false) is bool;
 
       // Signing in records your name and when, which ends "Invited"
       allow update: if isOrganiser()
@@ -276,7 +277,7 @@ service cloud.firestore {
       function isAttendee(ticket, data) {
         return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'checkedInAt'])
           && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'checkedInAt', 'checkedInBy', 'jobTitle',
-            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing', 'checkInMethod',
+            'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing', 'waitlisted', 'checkInMethod',
             'mergedTickets', 'otherEmails', 'notSameAs'])
           && ticket.size() <= 100
           && isName(data.firstName)
@@ -292,6 +293,8 @@ service cloud.firestore {
           && (!('checkInImported' in data) || isImportedCheckIn(data))
           // No longer coming on the platform, but left on the list: out of the counts unless they check in
           && (!('noLongerComing' in data) || data.noLongerComing in ['declined', 'not-going', 'cancelled', 'refunded'])
+          // On the platform's waitlist, and imported because the organiser asked: out of the counts unless they check in
+          && (!('waitlisted' in data) || data.waitlisted == true)
           // How they checked themselves in, written by the check-in API (functions/src/checkin.ts)
           && (!('checkInMethod' in data) || data.checkInMethod in ['name', 'email', 'walk-in'])
           // Merged duplicates: the tickets merged into this one, and their emails, which still find it
@@ -348,7 +351,7 @@ service cloud.firestore {
           && !('checkedInBy' in request.resource.data)
           && request.resource.data.importedAt == request.time
           && request.resource.data.importedBy == myEmail();
-        allow update: if changes().hasOnly(['firstName', 'lastName', 'ticketType', 'answers', 'registeredAt', 'noLongerComing'])
+        allow update: if changes().hasOnly(['firstName', 'lastName', 'ticketType', 'answers', 'registeredAt', 'noLongerComing', 'waitlisted'])
           && runsTeam(eventTeams(eventId))
           && isAttendee(ticket, request.resource.data);
         allow update: if changes().hasOnly(['checkedInAt', 'checkInImported'])
