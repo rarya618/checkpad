@@ -127,8 +127,9 @@ export default function AttendeeTable({ event, attendees }: Props) {
 	}, [shown]);
 
 	return (
-		<div ref={card} className="rounded-xl border border-line bg-white px-4 pt-5 pb-4 md:px-6 md:pt-6">
-			<div ref={viewsBox} className="sticky z-[5] bg-white" style={{ top: stick.top }}>
+		<div ref={card} className="rounded-xl border border-line bg-white px-4 pb-4 md:px-6">
+			{/* The space above the views is part of what sticks, so they never butt against the page header */}
+			<div ref={viewsBox} className="sticky z-[5] bg-white pt-5 md:pt-6" style={{ top: stick.top }}>
 				{offered.length > 1 && (
 					<div className="pb-3">
 						<Views views={offered} chosen={view.id} counts={offered.map((v) => attendees.filter(v.test).length)} onChoose={choose} />
