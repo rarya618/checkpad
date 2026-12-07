@@ -163,6 +163,12 @@ function AttendeeRow({
 								{declineStatuses.find((s) => s.id === attendee.noLongerComing)?.label}
 							</span>
 						)}
+						{/* Added from the waitlist: let in if there's room, and counted if they are */}
+						{attendee.waitlisted && !attendee.noLongerComing && (
+							<span className="text-xs whitespace-nowrap text-med-blue" title="Not counted in the total unless they check in">
+								Waitlist
+							</span>
+						)}
 						{!early && (
 							<button
 								ref={actionRef}

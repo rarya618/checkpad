@@ -33,9 +33,11 @@ function bevyCsv(event: DashboardEvent, roster: RosterAttendee[]) {
 /** Who registered and who came, from any platform, with the answers to its registration questions. */
 function attendanceCsv(event: DashboardEvent, roster: RosterAttendee[]) {
 	const questions = [...new Set(roster.flatMap((a) => Object.keys(a.answers ?? {})))];
+	// Only for events whose import added the waitlist, so who came off it can be told apart
+	const waitlist = roster.some((a) => a.waitlisted) ? ['Waitlist'] : [];
 	downloadCsv(`${event.slug}-attendance.csv`, [
-		['First Name', 'Last Name', 'Email', 'Ticket or Guest ID', 'Ticket Type', 'Walk-in', 'Checked In', 'Checked In At', ...questions],
-		...roster.map((a) => [...details(event, a), ...questions.map((q) => a.answers?.[q] ?? '')]),
+		['First Name', 'Last Name', 'Email', 'Ticket or Guest ID', 'Ticket Type', 'Walk-in', 'Checked In', 'Checked In At', ...waitlist, ...questions],
+		...roster.map((a) => [...details(event, a), ...(waitlist.length ? [yesNo(a.waitlisted)] : []), ...questions.map((q) => a.answers?.[q] ?? '')]),
 	]);
 }
 

@@ -7,15 +7,18 @@ const WEEK = 7 * 86_400_000;
 /**
  * Attendees before the event starts: who's registered, rather than the night's check-in count, which
  * would only read "0 checked in". How many signed up this week, how many dropped out, and when the
- * list was last imported, so organisers know whether to import again.
+ * list was last imported, so organisers know whether to import again. The waitlist, when an import
+ * added it, is on the list but not in the registered count.
  */
 export default function RegistrationsCard({ event, roster, stats }: { event: DashboardEvent; roster: RosterAttendee[]; stats: RosterStats }) {
 	const now = Date.now();
-	const thisWeek = roster.filter((a) => !a.noLongerComing && a.registeredAt && now - a.registeredAt.getTime() < WEEK).length;
+	const thisWeek = roster.filter((a) => !a.noLongerComing && !a.waitlisted && a.registeredAt && now - a.registeredAt.getTime() < WEEK).length;
 	const droppedOut = roster.filter((a) => a.noLongerComing && !a.checkedInAt).length;
+	const waitlist = roster.filter((a) => a.waitlisted && !a.noLongerComing && !a.checkedInAt).length;
 	const imported = roster.reduce<Date | null>((latest, a) => (a.importedAt && (!latest || a.importedAt > latest) ? a.importedAt : latest), null);
 	const facts = [
 		thisWeek > 0 && `${thisWeek} in the last week`,
+		waitlist > 0 && `${waitlist} on the waitlist`,
 		droppedOut > 0 && `${droppedOut} no longer coming`,
 		imported && `Last imported ${formatDay(imported, event.timeZone)}, ${formatTime(imported, event.timeZone)}`,
 	].filter(Boolean) as string[];
