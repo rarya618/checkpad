@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.2 (2026-12-07)
+
+- [organisers] The attendees table has views for Not arrived, Arrived, Walk-ins and the waitlist, each with its count, and sorts by name or arrival time; the views and headings stay in sight as you scroll
+- [organisers] Each attendee's circle shows at a glance whether they've arrived or walked in, and arrivals say when and how they checked in, such as Self check-in or By Priya
+
 ## 1.12.1 (2026-12-07)
 
 - [organisers] Waitlist, Declined and Cancelled labels on Attendees sit beside the email instead of overlapping the ticket or name
