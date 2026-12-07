@@ -331,7 +331,7 @@ function AttendeeRow({
 			: 'bg-light-blue text-dark-blue';
 
 	return (
-		<tr data-arrived={arrived || undefined} className="border-t border-light-blue max-md:first:border-t-0">
+		<tr data-arrived={arrived || undefined}>
 			<td className="rounded-l-lg py-2.5 pr-2">
 				<div className="flex items-center gap-4">
 					<span
