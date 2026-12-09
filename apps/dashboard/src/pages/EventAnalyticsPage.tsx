@@ -124,7 +124,7 @@ export default function EventAnalyticsPage() {
 	const average = useMemo(() => teamAverage(comparableEvents(events, event)), [events, event]);
 	// Walk-ins count as attendees: turnout is everyone checked in of everyone on the list
 	const turnout = percent(stats.checkedIn, stats.total);
-	const versus = average && { turnout: versusAverage(turnout, average.turnout), walkIns: versusAverage(stats.walkIns, average.walkIns) };
+	const versus = average && { turnout: average.turnout === null ? null : versusAverage(turnout, average.turnout), walkIns: versusAverage(stats.walkIns, average.walkIns) };
 	const teamName = useTeams()?.find((t) => t.id === event.ownerTeamId)?.name;
 	const started = new Date(event.startsAt).getTime() <= Date.now();
 	const ended = new Date(event.endsAt).getTime() <= Date.now();

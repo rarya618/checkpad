@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byEmailDomain, clubDomains, counted, domainName, dropOuts, topDomains, waitlistResult } from './analytics';
+import { byEmailDomain, clubDomains, counted, domainName, dropOuts, pooledTurnout, topDomains, waitlistResult } from './analytics';
 
 const person = (ticket: string, checkedIn = false, walkIn = false) => ({ ticket, checkedInAt: checkedIn ? new Date() : null, walkIn });
 
@@ -91,5 +91,17 @@ describe('the waitlist', () => {
 	it('counts how many came off the waitlist, leaving out anyone who stopped coming', () => {
 		const roster = [person('T1', true), waiting('T2'), waiting('T3', true), { ...waiting('T4'), noLongerComing: 'cancelled' as const }];
 		expect(waitlistResult(roster)).toEqual({ total: 2, letIn: 1 });
+	});
+});
+
+describe('pooledTurnout', () => {
+	it('counts big nights by size, not each event’s percentage', () => {
+		// 90 of 100 and 1 of 10: 91 of 110, not the 50% a mean of 90% and 10% would give
+		expect(Math.round(pooledTurnout([{ registered: 100, checkedIn: 90 }, { registered: 10, checkedIn: 1 }])!)).toBe(83);
+	});
+
+	it('has no turnout with no one on any list', () => {
+		expect(pooledTurnout([])).toBeNull();
+		expect(pooledTurnout([{ registered: 0, checkedIn: 0 }])).toBeNull();
 	});
 });

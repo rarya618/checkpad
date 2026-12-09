@@ -21,6 +21,7 @@ import {
 	niceTicks,
 	people,
 	percent,
+	pooledTurnout,
 	ranges,
 	registrationQuestions,
 	registrations,
@@ -486,7 +487,7 @@ export default function AnalyticsPage() {
 function LatestEvent({ latest, others, date }: { latest: EventResult; others: EventResult[]; date: string }) {
 	const came = latest.checkedIn === 1 ? '1 person' : `${latest.checkedIn} people`;
 	const walkIns = latest.walkIns === 0 ? '' : latest.walkIns === latest.checkedIn ? ', all walk-ins' : `, ${latest.walkIns} of them walk-in${latest.walkIns === 1 ? '' : 's'}`;
-	const average = others.length ? others.reduce((n, r) => n + r.turnout, 0) / others.length : null;
+	const average = pooledTurnout(others);
 	const against = others.length === 1 ? 'the event before it' : `the average of the other ${others.length} events`;
 	return (
 		<p className="max-w-prose text-lg leading-normal text-pretty">

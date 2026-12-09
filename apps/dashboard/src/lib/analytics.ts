@@ -639,12 +639,21 @@ export function comparableEvents(events: DashboardEvent[], event: DashboardEvent
 	);
 }
 
-/** Average turnout (points) and walk-ins of `events`, from their counts; null under two events. */
+/**
+ * Turnout across `results`, pooled: everyone checked in of everyone on the list, so big nights
+ * count by size, as the Turnout tile does. Unrounded, so comparisons round once; null with no one on any list.
+ */
+export function pooledTurnout(results: Pick<EventResult, 'registered' | 'checkedIn'>[]) {
+	const registered = results.reduce((n, r) => n + r.registered, 0);
+	return registered ? (results.reduce((n, r) => n + r.checkedIn, 0) / registered) * 100 : null;
+}
+
+/** Pooled turnout (points, see pooledTurnout) and average walk-ins of `events`, from their counts; null under two events. */
 export function teamAverage(events: DashboardEvent[]) {
 	if (events.length < 2) return null;
 	const results = events.map(eventResult);
 	const mean = (f: (r: EventResult) => number) => results.reduce((n, r) => n + f(r), 0) / results.length;
-	return { turnout: Math.round(mean((r) => r.turnout)), checkedIn: Math.round(mean((r) => r.checkedIn)), walkIns: Math.round(mean((r) => r.walkIns)) };
+	return { turnout: pooledTurnout(results), checkedIn: Math.round(mean((r) => r.checkedIn)), walkIns: Math.round(mean((r) => r.walkIns)) };
 }
 
 export interface Comparison {
