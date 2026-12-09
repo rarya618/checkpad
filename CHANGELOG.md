@@ -4,6 +4,12 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.13.0 (2026-12-09)
+
+- [organisers] Mark someone who's checked in as having left early from their ⋮ menu on Attendees, and undo it; they get a "Left early" badge and their own view, and still count as checked in
+- [organisers] People who left early are left out of the prize draw
+- [organisers] The attendance export has a Left Early column, and an event's Analytics says how many left early, when anyone did
+
 ## 1.12.9 (2026-12-09)
 
 - [organisers] Analytics across events shows By ticket type under Turnout and registration questions under Audience, where an event's Analytics has them
