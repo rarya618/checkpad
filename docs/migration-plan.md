@@ -197,7 +197,10 @@ events/{eventId}/attendees/{ticket}  firstName, lastName, email (lowercase), sou
                                      mergedTickets?, otherEmails? (tickets an organiser merged into this
                                      one as the same person, and their emails, which still check it in;
                                      imports skip those tickets), notSameAs? (same-name tickets an
-                                     organiser said are someone else)
+                                     organiser said are someone else), leftEarlyAt?, leftEarlyBy?
+                                     (when staff marked someone checked in as having left before the
+                                     end, and who: still counted as checked in, out of the prize draw;
+                                     undoing the check-in clears it)
 events/{eventId}/payments/{ticket}   source, amounts (name → cents: price, paid, passedOnFees, earnings…),
                                      currency?, discountCode?, accessCode?, gateway?, importedAt, importedBy
                                      (organisers only; replaced by each import)
