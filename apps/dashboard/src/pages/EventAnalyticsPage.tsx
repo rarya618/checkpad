@@ -446,9 +446,9 @@ export default function EventAnalyticsPage() {
 						)}
 						{/* The organiser's registration questions, from imports; nothing shows without them */}
 						{chartedQuestions.map((q) => (
-							<ChartCard key={q.question} level={4} title={q.question} caption={`${q.answered} answered`} legend={registrationSeries}>
+							<ChartCard key={q.question} level={4} title={q.question} caption={`${q.answered} answered`} legend={arrived ? registrationSeries : undefined}>
 								{q.answers.map((a) => (
-									<AnswerRow key={a.name} {...a} answered={q.answered} />
+									<AnswerRow key={a.name} {...a} answered={q.answered} arrived={arrived} />
 								))}
 							</ChartCard>
 						))}

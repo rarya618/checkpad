@@ -551,21 +551,20 @@ export function CheckedInRow({ name, checkedIn, total }: { name: string; checked
  * An answer's registrations as a share of everyone who answered the question: who checked in,
  * then who didn't (the Registrations chart's colours), on a full-width track.
  */
-export function AnswerRow({ name, checkedIn, total, answered }: { name: string; checkedIn: number; total: number; answered: number }) {
+/** One answer to a registration question. Before anyone arrives (`arrived` false), only who registered: a checked-in split of zero would read as a result. */
+export function AnswerRow({ name, checkedIn, total, answered, arrived = true }: { name: string; checkedIn: number; total: number; answered: number; arrived?: boolean }) {
 	return (
 		<div className="flex flex-col gap-1.5">
 			<div className="flex items-start gap-1.5 leading-normal">
 				<p className="min-w-0 flex-1 truncate text-sm font-bold" title={name}>
 					{name}
 				</p>
-				<p className="shrink-0 text-xs text-med-blue">
-					{total} registered · {checkedIn} checked in
-				</p>
+				<p className="shrink-0 text-xs text-med-blue">{arrived ? `${total} registered · ${checkedIn} checked in` : `${total} registered`}</p>
 			</div>
 			<div className="flex h-[7.5px] overflow-hidden rounded-full bg-light-blue" role="presentation">
-				<div className="h-full bg-dark-blue" style={{ width: `${(checkedIn / answered) * 100}%` }} />
+				<div className="h-full bg-dark-blue" style={{ width: `${((arrived ? checkedIn : total) / answered) * 100}%` }} />
 				{/* Hollow, as med-blue means walk-ins */}
-				<div className="h-full border border-med-blue bg-white" style={{ width: `${((total - checkedIn) / answered) * 100}%` }} />
+				{arrived && <div className="h-full border border-med-blue bg-white" style={{ width: `${((total - checkedIn) / answered) * 100}%` }} />}
 			</div>
 		</div>
 	);
