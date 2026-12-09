@@ -26,6 +26,7 @@ import {
 	registrationQuestions,
 	registrations,
 	regulars,
+	NO_SHOW_MIN,
 	repeatNoShows,
 	returningShare,
 	sumRows,
@@ -388,7 +389,7 @@ export default function AnalyticsPage() {
 										{loaded ? <PeopleList list={regularList} count={(p) => `${p.attended} of ${included.length} events`} empty="No one has come twice yet." /> : <Loading />}
 									</ChartCard>
 									<ChartCard level={3} title="Registered but never came" caption="Registered for three or more of these events and came to none">
-										{loaded ? <NoShows list={noShowList} /> : <Loading />}
+										{loaded ? <NoShows list={noShowList} events={included.length} /> : <Loading />}
 									</ChartCard>
 								</div>
 								{(!loaded || domains.length > 1) && (
@@ -694,8 +695,10 @@ function PeopleList({ list, count, empty }: { list: Person[]; count: (p: Person)
  * list kept on the community (PRODUCT.md, attendee privacy). Someone with no name shows by email,
  * or they couldn't be told apart.
  */
-function NoShows({ list }: { list: Person[] }) {
+function NoShows({ list, events }: { list: Person[]; events: number }) {
 	const [open, setOpen] = useState(false);
+	// Under three events no one can qualify, so "No one" would read as a result
+	if (events < NO_SHOW_MIN) return <p className="text-sm text-med-blue">Fills in once there are {NO_SHOW_MIN} events to look at. This range has {events}.</p>;
 	if (!list.length) return <p className="text-sm text-med-blue">No one.</p>;
 	return (
 		<div className="flex flex-col gap-4">

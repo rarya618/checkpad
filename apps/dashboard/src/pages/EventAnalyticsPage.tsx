@@ -286,7 +286,9 @@ export default function EventAnalyticsPage() {
 									]}
 								/>
 							</StatTile>
-							{/* Registered counts until someone arrives, rather than a column of 0% bars */}
+							{/* Registered counts until someone arrives, rather than a column of 0% bars. A single type
+							    ("Other" when the import had none) has nothing to break down, as on the all-events page */}
+							{types.length > 1 && (
 							<ChartCard level={4} title="By ticket type" caption={arrived ? 'Checked in of registered' : 'Registered'} className={manyTypes ? '' : SIDE}>
 								{!arrived ? (
 									types.map((t) => <DomainCount key={t.name} {...t} />)
@@ -301,6 +303,7 @@ export default function EventAnalyticsPage() {
 								</TicketTypeRows>
 								)}
 							</ChartCard>
+							)}
 						</div>
 					</Section>
 

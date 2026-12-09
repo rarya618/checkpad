@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalBins, busiestBin, byEmailDomain, clubDomains, counted, domainName, dropOuts, formatOffset, pooledTurnout, topDomains, waitlistResult } from './analytics';
+import { arrivalBins, busiestBin, byEmailDomain, clubDomains, counted, domainName, dropOuts, formatOffset, pooledTurnout, regulars, topDomains, waitlistResult } from './analytics';
 import type { DashboardEvent } from './events';
 import type { RosterAttendee } from './roster';
 
@@ -131,5 +131,12 @@ describe('arrivalBins', () => {
 		const bins = arrivalBins(event('2027-03-03T07:00:00Z'), [at('2026-05-10T03:20:00Z')]);
 		expect(bins[0]).toMatchObject({ label: '1:15pm', day: 'Sun 10 May' });
 		expect(busiestBin(bins)).toMatchObject({ range: '1:15–1:30pm', day: 'Sun 10 May' });
+	});
+});
+
+describe('regulars', () => {
+	it('breaks ties by name, with numbers in order', () => {
+		const p = (name: string) => ({ email: `${name}@x.com`, name, registered: 2, attended: 2, lastAt: '2026-01-01' });
+		expect(regulars([p('Guest 10'), p('Guest 9'), p('Amy')]).map((r) => r.name)).toEqual(['Amy', 'Guest 9', 'Guest 10']);
 	});
 });

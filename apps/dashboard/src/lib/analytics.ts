@@ -627,13 +627,19 @@ export function people(events: DashboardEvent[], rosters: Record<string, RosterA
 	return [...byEmail.values()];
 }
 
+/** Names in reading order, numbers by value: "Event 9" before "Event 10". */
+const nameOrder = (a: Person, b: Person) => a.name.localeCompare(b.name, 'en-AU', { numeric: true });
+
 /** People who came to two or more of the events, most events first. */
 export const regulars = (list: Person[]) =>
-	list.filter((p) => p.attended >= 2).sort((a, b) => b.attended - a.attended || b.lastAt.localeCompare(a.lastAt) || a.name.localeCompare(b.name));
+	list.filter((p) => p.attended >= 2).sort((a, b) => b.attended - a.attended || b.lastAt.localeCompare(a.lastAt) || nameOrder(a, b));
+
+/** Registrations it takes, with no check-ins, to count as a repeat no-show. */
+export const NO_SHOW_MIN = 3;
 
 /** People who registered for `min` or more of the events and came to none, most registrations first. */
-export const repeatNoShows = (list: Person[], min = 3) =>
-	list.filter((p) => p.registered >= min && p.attended === 0).sort((a, b) => b.registered - a.registered || b.lastAt.localeCompare(a.lastAt) || a.name.localeCompare(b.name));
+export const repeatNoShows = (list: Person[], min = NO_SHOW_MIN) =>
+	list.filter((p) => p.registered >= min && p.attended === 0).sort((a, b) => b.registered - a.registered || b.lastAt.localeCompare(a.lastAt) || nameOrder(a, b));
 
 /** The owner team's finished events in the 6 months before `event`, not counting it. */
 export function comparableEvents(events: DashboardEvent[], event: DashboardEvent) {
