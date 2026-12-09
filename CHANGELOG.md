@@ -4,6 +4,12 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.8 (2026-12-09)
+
+- [organisers] Turnout comparisons in Analytics count everyone checked in out of everyone on the list across the other events, so big nights count by size, matching the Turnout tile
+- [organisers] Analytics for an event open for days gives the date of its busiest arrivals and says how many days after the start the middle arrival came
+- [organisers] Before anyone checks in, registration questions in Analytics show how many registered with each answer, not a row of zero check-ins
+
 ## 1.12.7 (2026-12-09)
 
 - [organisers] A presentation clicker's next button draws a winner, so you can run the prize draw from the front of the room
