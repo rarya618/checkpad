@@ -35,7 +35,9 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 	const roster = useRoster(slug);
 	const draw = useDraw(slug);
 	const checkedIn = useMemo(() => roster.filter((a) => a.checkedInAt), [roster]);
-	const pool = useMemo(() => checkedIn.filter((a) => !draw.winners.includes(a.id) && !draw.notHere.includes(a.id)), [checkedIn, draw]);
+	// People marked as left early aren't in the room to win
+	const here = useMemo(() => checkedIn.filter((a) => !a.leftEarlyAt), [checkedIn]);
+	const pool = useMemo(() => here.filter((a) => !draw.winners.includes(a.id) && !draw.notHere.includes(a.id)), [here, draw]);
 	const latest = roster.find((a) => a.id === draw.winners[draw.winners.length - 1]);
 
 	// The name flicking past while drawing; null when not drawing.
@@ -159,7 +161,7 @@ function PrizeDraw({ event }: { event: DashboardEvent }) {
 				{view === 'everyone-won' && (
 					<>
 						<p className="font-display text-5xl md:text-7xl">Everyone here has won</p>
-						<p className="text-xl text-light-blue md:text-2xl">Start over to put all {checkedIn.length} people back in the draw.</p>
+						<p className="text-xl text-light-blue md:text-2xl">Start over to put all {here.length} people back in the draw.</p>
 					</>
 				)}
 			</section>
