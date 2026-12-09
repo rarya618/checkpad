@@ -89,6 +89,8 @@ export default function EventAnalyticsPage() {
 	const ticks = niceTicks(maxOf(bins.map((b) => b.preRegistered + b.walkIns), 1));
 	const timing = useMemo(() => arrivalTiming(event, roster), [event, roster]);
 	const methods = useMemo(() => checkInMethods(event, roster), [event, roster]);
+	// Marked by staff: still checked in, so a note on the count rather than a figure of its own
+	const leftEarly = useMemo(() => roster.filter((a) => a.leftEarlyAt).length, [roster]);
 	const signUps = useMemo(() => registrations(event, roster), [event, roster]);
 	const signUpLabel = thinLabels(signUps.bins.length, 6);
 	const arrivalLabel = thinLabels(bins.length, 8);
@@ -266,7 +268,7 @@ export default function EventAnalyticsPage() {
 							<StatTile
 								label="Checked in"
 								value={String(stats.checkedIn)}
-								note={arrived ? `${turnout}% of ${stats.total} on the list, walk-ins included` : `of ${stats.total} on the list so far`}
+								note={`${arrived ? `${turnout}% of ${stats.total} on the list, walk-ins included` : `of ${stats.total} on the list so far`}${leftEarly ? `. ${leftEarly} left early` : ''}`}
 								compare={
 									versus
 										? [{ direction: versus.walkIns.direction, text: walkInsVersus(versus.walkIns, 'the team average') }]

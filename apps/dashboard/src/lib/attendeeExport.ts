@@ -22,6 +22,11 @@ function details(event: DashboardEvent, a: RosterAttendee) {
 	];
 }
 
+/** Only for events where staff marked someone as having left early, so other exports stay as they were. */
+function leftEarly(roster: RosterAttendee[]) {
+	return roster.some((a) => a.leftEarlyAt) ? ['Left Early'] : [];
+}
+
 /** Figma's "Export for Bevy": the attendee list as a CSV for Bevy's bulk upload, walk-ins included. */
 function bevyCsv(event: DashboardEvent, roster: RosterAttendee[]) {
 	downloadCsv(`${event.slug}-attendees.csv`, [
@@ -35,9 +40,15 @@ function attendanceCsv(event: DashboardEvent, roster: RosterAttendee[]) {
 	const questions = [...new Set(roster.flatMap((a) => Object.keys(a.answers ?? {})))];
 	// Only for events whose import added the waitlist, so who came off it can be told apart
 	const waitlist = roster.some((a) => a.waitlisted) ? ['Waitlist'] : [];
+	const left = leftEarly(roster);
 	downloadCsv(`${event.slug}-attendance.csv`, [
-		['First Name', 'Last Name', 'Email', 'Ticket or Guest ID', 'Ticket Type', 'Walk-in', 'Checked In', 'Checked In At', ...waitlist, ...questions],
-		...roster.map((a) => [...details(event, a), ...(waitlist.length ? [yesNo(a.waitlisted)] : []), ...questions.map((q) => a.answers?.[q] ?? '')]),
+		['First Name', 'Last Name', 'Email', 'Ticket or Guest ID', 'Ticket Type', 'Walk-in', 'Checked In', 'Checked In At', ...left, ...waitlist, ...questions],
+		...roster.map((a) => [
+			...details(event, a),
+			...(left.length ? [yesNo(a.leftEarlyAt)] : []),
+			...(waitlist.length ? [yesNo(a.waitlisted)] : []),
+			...questions.map((q) => a.answers?.[q] ?? ''),
+		]),
 	]);
 }
 
