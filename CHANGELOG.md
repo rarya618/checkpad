@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.7 (2026-12-09)
+
+- [organisers] A presentation clicker's next button draws a winner, so you can run the prize draw from the front of the room
+- [organisers] The prize draw's flicker is slow enough to read, and lands at the winner's full size
+- [organisers] The prize draw's buttons are never greyed out: Draw says to check people in first, and Start over says who goes back into the draw, including when everyone left was marked not here
+- [organisers] Failure messages show an alert icon instead of a tick
+
 ## 1.12.6 (2026-12-07)
 
 - [organisers, attendees] The venue display stacks its words over a full-width QR code on a portrait TV, and its link wraps after "checkpad.app/" rather than mid-word
