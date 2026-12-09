@@ -1,7 +1,7 @@
 // Staff check-in actions shared by the Check in page and the Attendees table.
 import type { DashboardEvent } from './events';
 import { reportError } from './errorTracking';
-import { addWalkIn, removeAttendee, setCheckedIn, type RosterAttendee } from './roster';
+import { addWalkIn, removeAttendee, setCheckedIn, setLeftEarly, type RosterAttendee } from './roster';
 import { inbox, TYPOS } from './inbox';
 import { showProblem, showToast } from './toast';
 
@@ -114,6 +114,17 @@ export function checkIn(event: DashboardEvent, attendee: RosterAttendee) {
 
 export function undoCheckIn(event: DashboardEvent, attendee: RosterAttendee) {
 	safely(() => setCheckedIn(event, attendee.id, false), `Couldn’t undo ${fullName(attendee)}’s check-in. Try again.`);
+}
+
+/** Marks someone as having left before the end, and offers Undo in the toast. They still count as checked in. */
+export function markLeftEarly(event: DashboardEvent, attendee: RosterAttendee) {
+	const name = fullName(attendee);
+	safely(() => setLeftEarly(event, attendee.id, true), `Couldn’t mark ${name} as left early. Try again.`);
+	showToast(`${name} marked as left early`, { label: 'Undo', onClick: () => unmarkLeftEarly(event, attendee) });
+}
+
+export function unmarkLeftEarly(event: DashboardEvent, attendee: RosterAttendee) {
+	safely(() => setLeftEarly(event, attendee.id, false), `Couldn’t undo ${fullName(attendee)} leaving early. Try again.`);
 }
 
 /** Takes a walk-in off the list, and out of the counts. */

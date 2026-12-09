@@ -51,6 +51,10 @@ export interface RosterAttendee extends Attendee {
 	waitlisted?: true;
 	/** How they checked themselves in on the check-in page; absent when staff or an import did. */
 	checkInMethod?: 'name' | 'email' | 'walk-in';
+	/** When staff marked them as having left before the end; only while checked in. */
+	leftEarlyAt?: Date;
+	/** Who marked them as having left early. */
+	leftEarlyBy?: string;
 	/** Tickets merged into this one as the same person (duplicates.ts): imports skip them. */
 	mergedTickets?: string[];
 	/** Those tickets' emails, which still find this ticket at check-in. */
@@ -83,6 +87,8 @@ function toAttendee(snap: QueryDocumentSnapshot): RosterAttendee {
 		...(data.noLongerComing && { noLongerComing: data.noLongerComing }),
 		...(data.waitlisted && { waitlisted: true as const }),
 		...(data.checkedInAt && data.checkInMethod && { checkInMethod: data.checkInMethod }),
+		// Dashboards from before 1.13 undo a check-in without clearing it, so it counts only while they're checked in
+		...(data.checkedInAt && data.leftEarlyAt && { leftEarlyAt: data.leftEarlyAt.toDate(), leftEarlyBy: data.leftEarlyBy }),
 		...(data.mergedTickets?.length && { mergedTickets: data.mergedTickets }),
 		...(data.otherEmails?.length && { otherEmails: data.otherEmails }),
 		...(data.notSameAs?.length && { notSameAs: data.notSameAs }),
@@ -134,11 +140,20 @@ export function useRosters(events: DashboardEvent[]) {
 	return manyStore.use(key || null) ?? {};
 }
 
-/** Checks someone in as the signed-in organiser, or undoes it. Either way it's no longer an imported check-in or a self check-in. */
+/**
+ * Checks someone in as the signed-in organiser, or undoes it. Either way it's no longer an
+ * imported check-in or a self check-in, and they haven't left early.
+ */
 export function setCheckedIn(event: DashboardEvent, attendeeId: string, checkedIn: boolean) {
 	const ref = doc(attendees(event.id), attendeeId);
 	const change = checkedIn ? { checkedInAt: serverTimestamp(), checkedInBy: myEmail() } : { checkedInAt: null, checkedInBy: null };
-	return updateDoc(ref, { ...change, checkInImported: deleteField(), checkInMethod: deleteField() });
+	return updateDoc(ref, { ...change, checkInImported: deleteField(), checkInMethod: deleteField(), leftEarlyAt: deleteField(), leftEarlyBy: deleteField() });
+}
+
+/** Marks someone checked in as having left before the end, as the signed-in organiser, or undoes it. */
+export function setLeftEarly(event: DashboardEvent, attendeeId: string, leftEarly: boolean) {
+	const ref = doc(attendees(event.id), attendeeId);
+	return updateDoc(ref, leftEarly ? { leftEarlyAt: serverTimestamp(), leftEarlyBy: myEmail() } : { leftEarlyAt: deleteField(), leftEarlyBy: deleteField() });
 }
 
 export function nextWalkInTicket(event: DashboardEvent) {

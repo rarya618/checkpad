@@ -4,12 +4,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useSearchParams } from 'react-router';
 import checkCircle from '../assets/check-circle.svg';
 import chevron from '../assets/chevron-small.svg';
+import logout from '../assets/logout.svg';
 import more from '../assets/more.svg';
 import trash from '../assets/trash.svg';
 import undo from '../assets/undo.svg';
 import { myEmail } from '../lib/auth';
 import { declineStatuses } from '../lib/analytics';
-import { checkIn, undoCheckIn } from '../lib/checkIn';
+import { checkIn, markLeftEarly, undoCheckIn, unmarkLeftEarly } from '../lib/checkIn';
 import type { DashboardEvent } from '../lib/events';
 import { useCanEditEvents, useMe, useOrganisers } from '../lib/organisers';
 import type { RosterAttendee } from '../lib/roster';
@@ -24,20 +25,21 @@ interface Props {
 
 // The views above the table, each a question an organiser asks of the list. Not arrived counts
 // the people still expected, as the stats card does: the waitlist and people no longer coming
-// have their own views.
-type View = 'all' | 'not-arrived' | 'arrived' | 'walk-ins' | 'waitlist' | 'not-coming';
+// have their own views. Left early is a kind of arrival: they still count as checked in.
+type View = 'all' | 'not-arrived' | 'arrived' | 'walk-ins' | 'left-early' | 'waitlist' | 'not-coming';
 
 const views: { id: View; label: string; test: (a: RosterAttendee) => boolean; empty: string }[] = [
 	{ id: 'all', label: 'All', test: () => true, empty: 'No one on the list.' },
 	{ id: 'not-arrived', label: 'Not arrived', test: (a) => !a.checkedInAt && !a.noLongerComing && !a.waitlisted, empty: 'Everyone expected has arrived.' },
 	{ id: 'arrived', label: 'Arrived', test: (a) => !!a.checkedInAt, empty: 'Nobody has arrived yet.' },
 	{ id: 'walk-ins', label: 'Walk-ins', test: (a) => a.walkIn, empty: 'No walk-ins yet.' },
+	{ id: 'left-early', label: 'Left early', test: (a) => !!a.leftEarlyAt, empty: 'Nobody has left early.' },
 	{ id: 'waitlist', label: 'Waitlist', test: (a) => !!a.waitlisted, empty: 'No one from the waitlist.' },
 	{ id: 'not-coming', label: 'No longer coming', test: (a) => !!a.noLongerComing, empty: 'Everyone is still coming.' },
 ];
 
 type Sort = { by: 'name' | 'arrived'; descending: boolean };
-const defaultSort = (view: View): Sort => (view === 'arrived' || view === 'walk-ins' ? { by: 'arrived', descending: true } : { by: 'name', descending: false });
+const defaultSort = (view: View): Sort => (view === 'arrived' || view === 'walk-ins' || view === 'left-early' ? { by: 'arrived', descending: true } : { by: 'name', descending: false });
 const fullName = (a: RosterAttendee) => `${a.firstName} ${a.lastName}`.trim();
 const byName = (a: RosterAttendee, b: RosterAttendee) => fullName(a).localeCompare(fullName(b), undefined, { sensitivity: 'base' });
 
@@ -61,7 +63,7 @@ export default function AttendeeTable({ event, attendees }: Props) {
 	const early = new Date(event.startsAt) > new Date();
 	const anyArrived = attendees.some((a) => a.checkedInAt);
 	// Phones keep a ⋮ column only before the start, when every row has one; during the event a
-	// walk-in's ⋮ sits in its action cell instead of the undo, so other rows keep the room
+	// checked-in row's ⋮ sits in its action cell instead of the undo, so rows still to come keep the room
 	const showOptions = desktop || early;
 	const actionWidth = early && !anyArrived ? 'w-0' : desktop ? 'w-[200px]' : 'w-[88px]';
 	const checkerName = useCheckerNames();
@@ -86,10 +88,10 @@ export default function AttendeeTable({ event, attendees }: Props) {
 		return () => resized.disconnect();
 	}, [desktop]);
 
-	// Before the start, arrival views say nothing; the waitlist and no longer coming show only when someone's in them
+	// Before the start, arrival views say nothing; walk-ins, left early, the waitlist and no longer coming show only when someone's in them
 	const offered = views.filter((v) => {
 		if (v.id === 'all') return true;
-		if (v.id === 'waitlist' || v.id === 'not-coming' || v.id === 'walk-ins') return attendees.some(v.test);
+		if (v.id === 'waitlist' || v.id === 'not-coming' || v.id === 'walk-ins' || v.id === 'left-early') return attendees.some(v.test);
 		return !early || anyArrived;
 	});
 	const [params, setParams] = useSearchParams();
@@ -302,8 +304,13 @@ function AttendeeRow({
 }) {
 	const { timeZone } = event;
 	const name = fullName(attendee);
-	// Phones during the event: a walk-in's ⋮ takes the undo's place, with Undo check-in inside it
-	const inlineMenu = !showOptions && removable;
+	// Marking someone as left early is for during and after the event, once they've checked in
+	const canLeaveEarly = !early && !!attendee.checkedInAt;
+	// Phones during the event: a checked-in row's ⋮ takes the undo's place, with Undo check-in inside it
+	const inlineMenu = !showOptions && (removable || canLeaveEarly);
+	const leftEarlyItem = attendee.leftEarlyAt
+		? { label: 'Undo left early', icon: undo, onSelect: () => unmarkLeftEarly(event, attendee) }
+		: { label: 'Mark as left early', icon: logout, onSelect: () => markLeftEarly(event, attendee) };
 	const initials = `${attendee.firstName[0] ?? ''}${attendee.lastName[0] ?? ''}`.toUpperCase();
 	const [removing, setRemoving] = useState(false);
 
@@ -323,6 +330,12 @@ function AttendeeRow({
 	}, [attendee.checkedInAt]);
 	// Left on the list by an import, no longer coming or from the waitlist: they can still check in, and count if they do
 	const status = attendee.noLongerComing ? declineStatuses.find((s) => s.id === attendee.noLongerComing)?.label : attendee.waitlisted ? 'Waitlist' : undefined;
+	const statusNote = attendee.checkedInAt ? undefined : 'Not counted in the total unless they check in';
+	// Left early wins: by then they've arrived, so whether they'd registered matters less
+	const badge = attendee.leftEarlyAt ? 'Left early' : status;
+	const badgeNote = attendee.leftEarlyAt
+		? `Marked by ${checkerName(attendee.leftEarlyBy ?? '')} at ${formatTime(attendee.leftEarlyAt, timeZone)}. Still counted as checked in`
+		: statusNote;
 	const toggle = (checkingIn: boolean) => {
 		refocus.current = true;
 		// Checking in confirms with a toast that offers Undo (Figma "Toast – checked in")
@@ -352,12 +365,9 @@ function AttendeeRow({
 						{/* On phones a status wraps under a long name rather than squeezing it */}
 						<p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 md:flex-nowrap">
 							<span className="line-clamp-2 font-display text-base break-words md:min-w-0 md:truncate">{name}</span>
-							{status && (
-								<span
-									className="shrink-0 rounded-full bg-light-blue px-2 py-0.5 text-xs font-semibold whitespace-nowrap"
-									title={attendee.checkedInAt ? undefined : 'Not counted in the total unless they check in'}
-								>
-									{status}
+							{badge && (
+								<span className="shrink-0 rounded-full bg-light-blue px-2 py-0.5 text-xs font-semibold whitespace-nowrap" title={badgeNote}>
+									{badge}
 								</span>
 							)}
 						</p>
@@ -387,7 +397,8 @@ function AttendeeRow({
 								buttonClassName="rounded-md p-1 hover:bg-light-blue/60"
 								items={[
 									{ label: 'Undo check-in', icon: undo, onSelect: () => toggle(false) },
-									{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) },
+									...(canLeaveEarly ? [leftEarlyItem] : []),
+									...(removable ? [{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }] : []),
 								]}
 							>
 								<img src={more} alt="" width={18} height={18} />
@@ -423,15 +434,17 @@ function AttendeeRow({
 					)
 				)}
 			</td>
-			{/* Not in Figma: the toast's Undo is the only other way to take a walk-in off the list */}
+			{/* Not in Figma: the toast's Undo is the only other way to take a walk-in off the list, and
+			    marking someone as left early has no other home */}
 			{showOptions && (
 				<td className="rounded-r-lg py-2.5 pl-1 text-right md:pl-3">
-					{(removable || (early && !attendee.checkedInAt)) && (
+					{(removable || canLeaveEarly || (early && !attendee.checkedInAt)) && (
 						<Menu
 							label={`Options for ${name}`}
 							buttonClassName="rounded-md p-1 hover:bg-light-blue/60"
 							items={[
 								...(early && !attendee.checkedInAt ? [{ label: 'Check in', icon: checkCircle, onSelect: () => toggle(true) }] : []),
+								...(canLeaveEarly ? [leftEarlyItem] : []),
 								...(removable ? [{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }] : []),
 							]}
 						>
