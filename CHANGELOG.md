@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.12.9 (2026-12-09)
+
+- [organisers] Analytics across events shows By ticket type under Turnout and registration questions under Audience, where an event's Analytics has them
+- [organisers] An event's Analytics leaves out By ticket type when everyone has the same ticket, as Analytics across events already did
+- [organisers] Registered but never came says it fills in from three events, rather than "No one" when the range has fewer
+- [organisers] Regulars and people who never came list names with numbers in order, so Guest 9 comes before Guest 10
+
 ## 1.12.8 (2026-12-09)
 
 - [organisers] Turnout comparisons in Analytics count everyone checked in out of everyone on the list across the other events, so big nights count by size, matching the Turnout tile
