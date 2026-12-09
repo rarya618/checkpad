@@ -38,6 +38,7 @@ import {
 	versusAverage,
 	walkInsVersus,
 	waitlistResult,
+	type ArrivalBin,
 	type Comparison,
 } from '../lib/analytics';
 import type { ImportPlan } from '../lib/attendeeImport';
@@ -256,7 +257,7 @@ export default function EventAnalyticsPage() {
 						turnout={turnout}
 						versus={versus?.turnout ?? null}
 						teamName={teamName}
-						busiest={busiest?.range ?? null}
+						busiest={busiest}
 					/>
 					<Section level={3} title="Turnout">
 						{/* Ticket types sit beside the tile, or under it across the full width when there are many */}
@@ -318,7 +319,7 @@ export default function EventAnalyticsPage() {
 										bars={bins.map((b, i) => ({
 											label: arrivalLabel(i) ? b.label : '',
 											values: [b.preRegistered, b.walkIns],
-											title: b.range,
+											title: b.day ? `${b.day}, ${b.range}` : b.range,
 											lines: [`${b.preRegistered} pre-registered`, `${b.walkIns} walk-in${b.walkIns === 1 ? '' : 's'}`],
 											showValue: b === busiest ? String(b.preRegistered + b.walkIns) : undefined,
 										}))}
@@ -354,7 +355,7 @@ export default function EventAnalyticsPage() {
 									</ChartCard>
 								</div>
 							</div>
-							<ChartCard level={4} title="Arrival timing" caption="Running total of check-ins, from an hour before the start">
+							<ChartCard level={4} title="Arrival timing" caption={`Running total of check-ins, from ${bins[0].day ? `${bins[0].label} on ${bins[0].day}` : 'an hour before the start'}`}>
 								<dl className="grid grid-cols-3 gap-3 leading-normal">
 									<Figure label="Middle arrival" value={timing.medianMinutes === null ? '–' : formatOffset(timing.medianMinutes)} />
 									<Figure label="By the start" value={`${timing.byStart}%`} />
@@ -507,7 +508,7 @@ function Summary({
 	turnout: number;
 	versus: Comparison | null;
 	teamName: string | undefined;
-	busiest: string | null;
+	busiest: ArrivalBin | null;
 }) {
 	const onList = `${stats.total} ${stats.total === 1 ? 'person' : 'people'} on the list`;
 	let text: ReactNode;
@@ -530,7 +531,7 @@ function Summary({
 				)}{' '}
 				<strong>{turnout}%</strong> of the {stats.total} on the list.
 				{versus && ` ${turnoutVersus(versus, against, 'That’s')}.`}
-				{busiest && ` The door was busiest from ${busiest.replace('–', ' to ')}.`}
+				{busiest && ` The door was busiest${busiest.day ? ` on ${busiest.day}` : ''} from ${busiest.range.replace('–', ' to ')}.`}
 			</>
 		);
 	}

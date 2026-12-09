@@ -1,6 +1,6 @@
 // Numbers for Figma "Event analytics" and "Analytics". They use only check-in times, walk-in
 // flags, imported ticket types and emails (docs/migration-plan.md, Analytics data).
-import { formatTime, formatTimes } from '@checkpad/shared/format';
+import { formatDay, formatTime, formatTimes } from '@checkpad/shared/format';
 import type { DeclineStatus } from './attendeeImport';
 import type { Decline } from './declines';
 import type { DashboardEvent } from './events';
@@ -9,8 +9,10 @@ import type { RosterAttendee } from './roster';
 export interface ArrivalBin {
 	/** "18:15" */
 	label: string;
-	/** "18:15–18:30" */
+	/** "6:15–6:30pm" */
 	range: string;
+	/** "Tue 3 March", only on a chart that doesn't start an hour before the event (see arrivalBins): its times alone don't say which day. */
+	day: string | null;
 	preRegistered: number;
 	walkIns: number;
 }
@@ -26,12 +28,13 @@ const MAX_BINS = 96;
  * Check-ins every 15 minutes from an hour before the start to the end of the event (earlier
  * arrivals join the first bin, later ones the last). An event open for days or years (a demo,
  * a standing check-in link) would need thousands of bars, so its chart covers the day from its
- * first check-in instead.
+ * first check-in instead, and each bin carries its date.
  */
 export function arrivalBins(event: DashboardEvent, roster: RosterAttendee[]): ArrivalBin[] {
 	let start = new Date(event.startsAt).getTime() - LEAD;
 	let end = new Date(event.endsAt).getTime();
-	if ((end - start) / QUARTER > MAX_BINS) {
+	const long = (end - start) / QUARTER > MAX_BINS;
+	if (long) {
 		const first = roster.reduce((m, a) => (a.checkedInAt && a.checkedInAt.getTime() < m ? a.checkedInAt.getTime() : m), Infinity);
 		if (Number.isFinite(first)) start = Math.max(start, Math.floor(first / QUARTER) * QUARTER);
 		end = start + MAX_BINS * QUARTER;
@@ -40,6 +43,7 @@ export function arrivalBins(event: DashboardEvent, roster: RosterAttendee[]): Ar
 	const bins: ArrivalBin[] = Array.from({ length: count }, (_, i) => ({
 		label: formatTime(new Date(start + i * QUARTER), event.timeZone),
 		range: formatTimes(new Date(start + i * QUARTER), new Date(start + (i + 1) * QUARTER), event.timeZone),
+		day: long ? formatDay(new Date(start + i * QUARTER), event.timeZone) : null,
 		preRegistered: 0,
 		walkIns: 0,
 	}));
@@ -576,11 +580,12 @@ export function registrations(event: DashboardEvent, roster: RosterAttendee[]): 
 /** "On the day", "1 day before", "9 days before" */
 export const formatDaysBefore = (days: number) => (days === 0 ? 'On the day' : `${days} day${days === 1 ? '' : 's'} before`);
 
-/** "12 min after the start", "5 min before the start", "At the start" */
+/** "12 min after the start", "5 min before the start", "2.5 h after the start", "3 days after the start", "At the start" */
 export function formatOffset(minutes: number) {
 	if (minutes === 0) return 'At the start';
 	const n = Math.abs(minutes);
-	const amount = n >= 90 ? `${Math.round(n / 6) / 10} h` : `${n} min`;
+	const days = Math.round(n / 1440);
+	const amount = n < 90 ? `${n} min` : n < 2880 ? `${Math.round(n / 6) / 10} h` : `${days} days`;
 	return `${amount} ${minutes > 0 ? 'after' : 'before'} the start`;
 }
 

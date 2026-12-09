@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { byEmailDomain, clubDomains, counted, domainName, dropOuts, pooledTurnout, topDomains, waitlistResult } from './analytics';
+import { arrivalBins, busiestBin, byEmailDomain, clubDomains, counted, domainName, dropOuts, formatOffset, pooledTurnout, topDomains, waitlistResult } from './analytics';
+import type { DashboardEvent } from './events';
+import type { RosterAttendee } from './roster';
 
 const person = (ticket: string, checkedIn = false, walkIn = false) => ({ ticket, checkedInAt: checkedIn ? new Date() : null, walkIn });
 
@@ -103,5 +105,31 @@ describe('pooledTurnout', () => {
 	it('has no turnout with no one on any list', () => {
 		expect(pooledTurnout([])).toBeNull();
 		expect(pooledTurnout([{ registered: 0, checkedIn: 0 }])).toBeNull();
+	});
+});
+
+describe('formatOffset', () => {
+	it('says minutes, then hours, then days', () => {
+		expect(formatOffset(0)).toBe('At the start');
+		expect(formatOffset(-5)).toBe('5 min before the start');
+		expect(formatOffset(150)).toBe('2.5 h after the start');
+		expect(formatOffset(459_702)).toBe('319 days after the start');
+	});
+});
+
+describe('arrivalBins', () => {
+	const at = (iso: string) => ({ checkedInAt: new Date(iso), walkIn: false }) as RosterAttendee;
+	const event = (endsAt: string) => ({ startsAt: '2026-03-03T07:00:00Z', endsAt, timeZone: 'Australia/Sydney' }) as DashboardEvent;
+
+	it('leaves the date off an evening’s bins', () => {
+		const bins = arrivalBins(event('2026-03-03T10:00:00Z'), [at('2026-03-03T07:20:00Z')]);
+		expect(bins[0].label).toBe('5pm');
+		expect(bins.every((b) => b.day === null)).toBe(true);
+	});
+
+	it('dates the bins of an event open for days, from its first check-in', () => {
+		const bins = arrivalBins(event('2027-03-03T07:00:00Z'), [at('2026-05-10T03:20:00Z')]);
+		expect(bins[0]).toMatchObject({ label: '1:15pm', day: 'Sun 10 May' });
+		expect(busiestBin(bins)).toMatchObject({ range: '1:15–1:30pm', day: 'Sun 10 May' });
 	});
 });
