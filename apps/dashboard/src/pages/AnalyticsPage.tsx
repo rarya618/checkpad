@@ -283,6 +283,12 @@ export default function AnalyticsPage() {
 								</ChartCard>
 								</div>
 								<EventTable results={results} wide={wide} date={date} />
+								{/* A single ticket type ("Other" when the import had none) has nothing to break down */}
+								{(!loaded || ticketTypes.length > 1) && (
+									<ChartCard level={3} title="By ticket type" caption="Checked in of registered, across these events">
+										{!loaded ? <Loading /> : <TicketTypeRows types={ticketTypes} />}
+									</ChartCard>
+								)}
 							</Section>
 							<Section level={2} title="Registrations">
 								<div className="grid gap-4 xl:grid-cols-2">
@@ -316,12 +322,6 @@ export default function AnalyticsPage() {
 								<ChartCard level={3} title="Turnout by sign-up timing" caption="Checked in across these events, by how early they registered">
 									{!loaded ? <Loading /> : signUpTurnout.length ? signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />) : <p className="text-sm text-med-blue">No registration dates yet.</p>}
 								</ChartCard>
-								{/* A single ticket type ("Other" when the import had none) has nothing to break down */}
-								{(!loaded || ticketTypes.length > 1) && (
-									<ChartCard level={3} title="By ticket type" caption="Checked in of registered, across these events">
-										{!loaded ? <Loading /> : <TicketTypeRows types={ticketTypes} />}
-									</ChartCard>
-								)}
 								{canEdit && (
 									<ChartCard level={3} title="Dropped out by event" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
 										{!loaded || !allDeclines ? (
@@ -359,14 +359,6 @@ export default function AnalyticsPage() {
 										)}
 									</ChartCard>
 								)}
-								{loaded &&
-									repeatedQuestions.map((q) => (
-										<ChartCard key={q.question} level={3} title={q.question} caption={`${q.answered} answers across ${q.events} events`} legend={answerSeries}>
-											{q.answers.map((a) => (
-												<AnswerRow key={a.name} {...a} answered={q.answered} />
-											))}
-										</ChartCard>
-									))}
 								</div>
 							</Section>
 							<Section level={2} title="Audience">
@@ -407,6 +399,18 @@ export default function AnalyticsPage() {
 											<Loading />
 										)}
 									</ChartCard>
+								)}
+								{/* The organiser's registration questions, asked at two or more of these events: who people are, as on the event page */}
+								{loaded && repeatedQuestions.length > 0 && (
+									<div className="grid items-start gap-4 xl:grid-cols-2">
+										{repeatedQuestions.map((q) => (
+											<ChartCard key={q.question} level={3} title={q.question} caption={`${q.answered} answers across ${q.events} events`} legend={answerSeries}>
+												{q.answers.map((a) => (
+													<AnswerRow key={a.name} {...a} answered={q.answered} />
+												))}
+											</ChartCard>
+										))}
+									</div>
 								)}
 							</Section>
 							<Section level={2} title="Check-in">
