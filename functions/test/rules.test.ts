@@ -381,6 +381,40 @@ describe('checking people in', () => {
 	});
 });
 
+describe('leaving early', () => {
+	// Sam (GOOGA002) is checked in; Jane (GOOGA001) isn't
+	const mark = (db: Firestore, ticket: string, email: string) =>
+		updateDoc(doc(db, `events/syd/attendees/${ticket}`), { leftEarlyAt: serverTimestamp(), leftEarlyBy: email });
+	const unmark = (db: Firestore, ticket = 'GOOGA002') => updateDoc(doc(db, `events/syd/attendees/${ticket}`), { leftEarlyAt: deleteField(), leftEarlyBy: deleteField() });
+
+	test('anyone on the team marks someone checked in as left early, as themselves, and undoes it', async () => {
+		await assertSucceeds(mark(tom(), 'GOOGA002', 'tom@example.com'));
+		await assertSucceeds(unmark(tom()));
+		await assertSucceeds(mark(priya(), 'GOOGA002', 'priya@example.com'));
+	});
+
+	test('can’t mark someone who hasn’t checked in, as someone else, at a made-up time, or at another team’s event', async () => {
+		await assertFails(mark(tom(), 'GOOGA001', 'tom@example.com'));
+		await assertFails(mark(tom(), 'GOOGA002', 'priya@example.com'));
+		await assertFails(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA002'), { leftEarlyAt: Timestamp.fromMillis(0), leftEarlyBy: 'tom@example.com' }));
+		await assertFails(mark(mel(), 'GOOGA002', 'mel@example.com'));
+		await assertFails(mark(visitor(), 'GOOGA002', 'tom@example.com'));
+	});
+
+	test('undoing the check-in clears it, and checking in can’t set it', async () => {
+		await assertSucceeds(mark(tom(), 'GOOGA002', 'tom@example.com'));
+		await assertSucceeds(updateDoc(doc(tom(), 'events/syd/attendees/GOOGA002'), { checkedInAt: null, checkedInBy: null, leftEarlyAt: deleteField(), leftEarlyBy: deleteField() }));
+		await assertFails(
+			updateDoc(doc(tom(), 'events/syd/attendees/GOOGA001'), { checkedInAt: serverTimestamp(), checkedInBy: 'tom@example.com', leftEarlyAt: serverTimestamp(), leftEarlyBy: 'tom@example.com' }),
+		);
+	});
+
+	test('imports still update someone marked as left early', async () => {
+		await assertSucceeds(mark(tom(), 'GOOGA002', 'tom@example.com'));
+		await assertSucceeds(updateDoc(doc(priya(), 'events/syd/attendees/GOOGA002'), { firstName: 'Samuel' }));
+	});
+});
+
 describe('walk-ins', () => {
 	/** The dashboard's walk-in: takes the next number and adds the person, in one transaction. */
 	const addWalkIn = (db: Firestore, ticket: string, by: string, bump = 1) =>

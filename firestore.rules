@@ -278,7 +278,7 @@ service cloud.firestore {
         return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'checkedInAt'])
           && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'checkedInAt', 'checkedInBy', 'jobTitle',
             'company', 'ticketType', 'ticketTitle', 'ticketVenue', 'bevyOrderNumber', 'answers', 'registeredAt', 'importedAt', 'importedBy', 'checkInImported', 'noLongerComing', 'waitlisted', 'checkInMethod',
-            'mergedTickets', 'otherEmails', 'notSameAs'])
+            'mergedTickets', 'otherEmails', 'notSameAs', 'leftEarlyAt', 'leftEarlyBy'])
           && ticket.size() <= 100
           && isName(data.firstName)
           && isText(data.lastName, 100)
@@ -301,7 +301,9 @@ service cloud.firestore {
           && (!('mergedTickets' in data) || (data.mergedTickets is list && data.mergedTickets.size() <= 50))
           && (!('otherEmails' in data) || (data.otherEmails is list && data.otherEmails.size() <= 50))
           // People with the same name an organiser said are someone else
-          && (!('notSameAs' in data) || (data.notSameAs is list && data.notSameAs.size() <= 50));
+          && (!('notSameAs' in data) || (data.notSameAs is list && data.notSameAs.size() <= 50))
+          // Left before the end: when staff marked it, and who
+          && (!('leftEarlyAt' in data) || (data.leftEarlyAt is timestamp && isEmail(data.get('leftEarlyBy', ''))));
       }
 
       function isImportedCheckIn(data) {
@@ -325,11 +327,21 @@ service cloud.firestore {
 
         // Staff check people in and undo it, which makes an imported check-in their own, and
         // clears how they checked themselves in
-        allow update: if changes().hasOnly(['checkedInAt', 'checkedInBy', 'checkInImported', 'checkInMethod'])
+        allow update: if changes().hasOnly(['checkedInAt', 'checkedInBy', 'checkInImported', 'checkInMethod', 'leftEarlyAt', 'leftEarlyBy'])
           && onTeam(eventTeams(eventId))
           && !('checkInImported' in request.resource.data)
           && (!changes().hasAny(['checkInMethod']) || !('checkInMethod' in request.resource.data))
+          // Undoing a check-in clears left early too; it can't set it
+          && (!changes().hasAny(['leftEarlyAt', 'leftEarlyBy']) || !request.resource.data.keys().hasAny(['leftEarlyAt', 'leftEarlyBy']))
           && isCheckInChange(request.resource.data);
+
+        // Staff mark someone who's checked in as having left early, as themselves, now; or undo it
+        allow update: if changes().hasOnly(['leftEarlyAt', 'leftEarlyBy'])
+          && changes().hasAny(['leftEarlyAt', 'leftEarlyBy'])
+          && onTeam(eventTeams(eventId))
+          && resource.data.checkedInAt != null
+          && ((request.resource.data.get('leftEarlyAt', null) == request.time && request.resource.data.get('leftEarlyBy', null) == myEmail())
+            || !request.resource.data.keys().hasAny(['leftEarlyAt', 'leftEarlyBy']));
 
         // A walk-in, checked in as they're added, with the event's next walk-in number:
         // the counter goes up in the same write

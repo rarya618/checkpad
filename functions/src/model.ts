@@ -69,6 +69,9 @@ export interface AttendeeDoc {
 	checkInMethod?: CheckInMethod;
 	/** True when an import brought in a check-in from the registration platform (checkedInAt is when it was). */
 	checkInImported?: boolean;
+	/** When staff marked them as having left before the end, and who: only while checked in; undoing the check-in clears it. */
+	leftEarlyAt?: Timestamp;
+	leftEarlyBy?: string;
 	jobTitle?: string;
 	company?: string;
 	ticketType?: string;
