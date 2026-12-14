@@ -47,7 +47,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 			'If something stops you:',
 			{
 				list: [
-					'“You don’t have access yet”: the address you signed in with isn’t on the organiser list. Choose Use another account, or ask a super admin to add that address.',
+					'“You don’t have access yet”: the address you signed in with isn’t on the organiser list. Choose Use another account, or ask your team’s admin or a super admin to add that address.',
 					'“That code isn’t right, or it’s expired”: check you’re using the code from the newest email (asking again replaces the last code), and that it’s less than 10 minutes old. After five wrong tries a code stops working; send a new one.',
 					'“This link has expired”: it was used already or is more than an hour old. Send yourself a new email from that page and use its code instead.',
 					'No email after a few minutes: check your spam folder, then send it again. If it still doesn’t come, the address probably isn’t the one you were invited with.',
@@ -61,15 +61,16 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 		id: 'teams-and-roles',
 		title: 'Teams and roles',
 		body: [
-			'Events belong to teams. Everyone on a team sees and runs its events. There are three roles:',
+			'Events belong to teams. Everyone on a team sees and runs its events. There are four roles:',
 			{
 				list: [
+					'Admin: does everything an organiser does, and adds, changes and removes their team’s organisers and team members. Whoever sets up a new team becomes its admin.',
 					'Organiser: creates and edits their team’s events and imports attendees.',
 					'Team member: checks people in at their team’s events, without changing the event.',
 					'Super admin: sees every event and team, and manages organisers and teams.',
 				],
 			},
-			'Super admins add people from Organisers: Add organiser on the People tab, or Manage on a team in the Teams tab. They’re emailed an invite and can sign in straight away. Organisers and team members can see who’s on their team there.',
+			'Super admins add people from Organisers: Add organiser, or Add member on a team. A team’s admins add people to their own team the same way, as admins, organisers or team members; only a super admin changes or removes an admin. Everyone added is emailed an invite and can sign in straight away. Organisers and team members can see who’s on their team there.',
 			'Each team has a permanent team link, like checkpad.app/team/tech-meetup. It opens the team’s event that is open for check-in, or else its next upcoming event, so you can print it on signs once and reuse them every month.',
 			{ tip: 'Changing a team’s link name breaks signs that use the old link.' },
 		],
@@ -278,7 +279,7 @@ export const GROUPS = ['Set up', 'On the night', 'Afterwards', 'Help'] as const;
 const meta: Record<string, { group: (typeof GROUPS)[number]; title?: string; slug?: string; description: string }> = {
 	'getting-started': { group: 'Set up', description: 'How to get onto Checkpad, and what happens the first time you sign in.' },
 	'signing-in': { group: 'Set up', description: 'Google or an emailed code, and what to do when sign-in stops you.' },
-	'teams-and-roles': { group: 'Set up', description: 'Organisers, team members and super admins, and your team’s permanent link.' },
+	'teams-and-roles': { group: 'Set up', description: 'Admins, organisers, team members and super admins, and your team’s permanent link.' },
 	'create-an-event': { group: 'Set up', description: 'Name, link, date, teams and walk-in settings.' },
 	'import-attendees': { group: 'Set up', description: 'Bring in your attendee list from Bevy, Luma or Humanitix, and import again as people register.' },
 	'import-reference': { group: 'Set up', description: 'Which columns are read, which rows are skipped, and what importing again changes.' },
