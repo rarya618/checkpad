@@ -5,7 +5,6 @@
 // one result, and checking in from it asks for the end of their email to tell them apart. That
 // only tells look-alikes apart: anyone can check in anyone by name, which is the trade made
 // for speed at free meetups.
-import { createHash } from 'node:crypto';
 import type { NameMatch } from '@checkpad/shared/api';
 
 /** Someone on the list, with an opaque `id` that's safe to send to the browser. */
@@ -98,17 +97,15 @@ function score(person: Searchable, typed: string[]) {
 	return total;
 }
 
-/** Opaque id for a group of look-alikes who show as the same short name; never contains member ids. */
+/** A group of look-alikes' id: the short name they share, as matched ("g:sam k"), not their own ids. */
 const GROUP_PREFIX = 'g:';
-const groupId = (shortNameKey: string) =>
-	`${GROUP_PREFIX}${createHash('sha256').update(shortNameKey).digest('base64url').slice(0, 16)}`;
+const groupKey = (person: Pick<Searchable, 'firstName' | 'lastName'>) => normalize(shortName(person));
 
 const fullNameKey = (person: Pick<Searchable, 'firstName' | 'lastName'>) => normalize(`${person.firstName} ${person.lastName}`);
 
 /**
  * Up to `limit` results for what someone typed, best first: nothing until it's two characters.
- * Look-alikes that match are one result with an opaque group id, so individual ids aren't
- * exposed to bypass the email hint.
+ * Look-alikes that match are one result, whose id is the short name they share.
  */
 export function searchByName(people: Searchable[], query: string, limit = MAX_MATCHES): NameMatch[] {
 	const typed = words(query);
@@ -118,7 +115,7 @@ export function searchByName(people: Searchable[], query: string, limit = MAX_MA
 		const s = score(person, typed);
 		if (s === null) continue;
 		const name = shortName(person);
-		const key = normalize(name);
+		const key = groupKey(person);
 		const group = groups.get(key);
 		if (group) {
 			group.best = Math.min(group.best, s);
@@ -134,7 +131,7 @@ export function searchByName(people: Searchable[], query: string, limit = MAX_MA
 				const [person] = g.people;
 				return { id: person.id, name: g.name, checkedIn: person.checkedIn, needsHint: false };
 			}
-			return { id: groupId(g.key), name: g.name, checkedIn: g.people.every((p) => p.checkedIn), needsHint: true };
+			return { id: GROUP_PREFIX + g.key, name: g.name, checkedIn: g.people.every((p) => p.checkedIn), needsHint: true };
 		});
 }
 
@@ -156,8 +153,10 @@ function pickFromGroup(members: Searchable[], hint?: string): NamePick {
 export function pickByName(people: Searchable[], id: string, hint?: string): NamePick {
 	if (!id) return { status: 'unknown' };
 	if (id.startsWith(GROUP_PREFIX)) {
-		const members = people.filter((p) => groupId(normalize(shortName(p))) === id);
-		if (members.length === 0) return { status: 'unknown' };
+		const key = id.slice(GROUP_PREFIX.length);
+		const members = people.filter((p) => groupKey(p) === key);
+		// Search never shows a group this big, so nor does checking in
+		if (members.length === 0 || members.length > MAX_GROUP) return { status: 'unknown' };
 		return pickFromGroup(members, hint);
 	}
 	const person = people.find((p) => p.id === id);

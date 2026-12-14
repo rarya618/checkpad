@@ -76,17 +76,11 @@ describe('searchByName', () => {
 		assert.equal(searchByName(many, 'alex').length, 5);
 	});
 
-	test('look-alikes are one result with an opaque group id that asks for the end of their email', () => {
+	test('look-alikes are one result, named by their short name, that asks for the end of their email', () => {
 		const list = [person('member-one', 'Sam', 'Kim', 'sam.kim@gmail.com'), person('member-two', 'Sam', 'Kelly', 'skelly@gmail.com')];
 		const sams = searchByName(list, 'sam k');
 		assert.equal(sams.length, 1);
-		assert.equal(sams[0].name, 'Sam K.');
-		assert.equal(sams[0].checkedIn, false);
-		assert.equal(sams[0].needsHint, true);
-		// Must not expose individual member ids that could be split out to bypass the hint
-		assert.ok(!sams[0].id.includes('member-one'));
-		assert.ok(!sams[0].id.includes('member-two'));
-		assert.ok(!sams[0].id.includes('.'));
+		assert.deepEqual(sams[0], { id: 'g:sam k', name: 'Sam K.', checkedIn: false, needsHint: true });
 	});
 
 	test('only matches that look alike are grouped', () => {
@@ -150,6 +144,11 @@ describe('pickByName', () => {
 		assert.deepEqual(pickByName(people, 'a.b'), { status: 'unknown' });
 		assert.deepEqual(pickByName(people, 'a.zzz', 'mkim'), { status: 'unknown' });
 		assert.deepEqual(pickByName(people, 'g:nonexistent', 'mkim'), { status: 'unknown' });
+	});
+
+	test('a group bigger than search shows is unknown', () => {
+		const many = Array.from({ length: 11 }, (_, i) => person(String(i), 'Alex', `Lee${i}`, `alex${i}@example.com`));
+		assert.deepEqual(pickByName(many, 'g:alex l', 'lex3'), { status: 'unknown' });
 		assert.deepEqual(pickByName(people, ''), { status: 'unknown' });
 	});
 
