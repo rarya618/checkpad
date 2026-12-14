@@ -9,7 +9,7 @@ export default function Loading() {
 	return (
 		<main aria-busy="true" className="flex min-h-dvh items-center justify-center">
 			<Spinner className="text-med-blue" />
-			<span className="sr-only">Loading</span>
+			<span className="sr-only">Loading…</span>
 		</main>
 	);
 }
@@ -78,7 +78,7 @@ export function LoadingSteps({ steps }: { steps: LoadingStep[] }) {
 				{stuck && (
 					<div className="flex w-full flex-col gap-3 animate-loading-in">
 						<p role="alert" className="text-sm leading-normal text-med-blue">
-							This is taking longer than usual. Check your connection and reload. If it keeps happening, close other Checkpad tabs.
+							This is taking longer than usual. Check your connection and reload.
 						</p>
 						<button type="button" onClick={() => location.reload()} className={`w-full ${buttonClass('primary')}`}>
 							Reload
