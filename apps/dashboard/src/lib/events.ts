@@ -263,10 +263,10 @@ export function useEventSummaries(): EventSummary[] {
 
 /**
  * Whether `me` chooses the event's teams, hands it to another of them and deletes it: the owner
- * team's organisers, and super admins (as firestore.rules allows).
+ * team's organisers and admins, and super admins (as firestore.rules allows).
  */
 export function ownsEvent(me: Pick<Organiser, 'role' | 'teamId'>, event: Pick<DashboardEvent, 'ownerTeamId'>) {
-	return me.role === 'super-admin' || (me.role === 'organiser' && event.ownerTeamId !== null && me.teamId === event.ownerTeamId);
+	return me.role === 'super-admin' || ((me.role === 'organiser' || me.role === 'team-admin') && event.ownerTeamId !== null && me.teamId === event.ownerTeamId);
 }
 
 /** Remembers the registration questions the event's imports have seen and which of them are kept (Import attendees). */

@@ -20,10 +20,11 @@ import { auth, db } from './firebase';
 import { liveStore } from './live';
 import { newTeamRef, teamData, teamName, type Team } from './teams';
 
-export type Role = 'super-admin' | 'organiser' | 'team-member';
+export type Role = 'super-admin' | 'team-admin' | 'organiser' | 'team-member';
 
 export const roles: { id: Role; label: string; description: string }[] = [
 	{ id: 'super-admin', label: 'Super admin', description: 'Every event and team, and manages organisers' },
+	{ id: 'team-admin', label: 'Admin', description: 'Creates and edits their team’s events, and adds and manages its people' },
 	{ id: 'organiser', label: 'Organiser', description: 'Creates and edits their team’s events' },
 	{ id: 'team-member', label: 'Team member', description: 'Checks people in at their team’s events' },
 ];
@@ -120,6 +121,21 @@ const listStore = liveStore<Organiser[]>((key, emit, fail) => {
 /** The organisers `me` can see; undefined while loading. */
 export function useOrganisers(me: Organiser) {
 	return listStore.use(me.role === 'super-admin' ? 'all' : me.teamId);
+}
+
+/** The roles `me` can give someone: any for super admins, up to admin for a team's admins. */
+export const rolesFor = (me: Pick<Organiser, 'role'>) => (me.role === 'super-admin' ? roles : roles.filter((r) => r.id !== 'super-admin'));
+
+/** Whether `me` can add people: super admins, and admins to their own team. */
+export const canAddOrganisers = (me: Pick<Organiser, 'role' | 'teamId'>) => me.role === 'super-admin' || (me.role === 'team-admin' && me.teamId !== null);
+
+/**
+ * Whether `me` can change or remove `them`: super admins anyone, admins their own team's
+ * organisers and team members but not other admins or themselves (functions/src/admins.ts).
+ */
+export function canManageOrganiser(me: Pick<Organiser, 'id' | 'role' | 'teamId'>, them: Pick<Organiser, 'id' | 'role' | 'teamId'>) {
+	if (me.role === 'super-admin') return true;
+	return canAddOrganisers(me) && them.id !== me.id && them.teamId === me.teamId && (them.role === 'organiser' || them.role === 'team-member');
 }
 
 /** Invited to start a new team and hasn't set it up yet: the dashboard shows onboarding until they do. */

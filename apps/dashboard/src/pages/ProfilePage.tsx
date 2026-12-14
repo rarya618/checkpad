@@ -17,11 +17,12 @@ const VERSION = import.meta.env.VITE_CHECKPAD_VERSION;
 
 // The signed-in organiser's own page: their name and how their imports start (the things they
 // change here; firestore.rules), their address and role, their team and its link, and how they're signed in. Email, role and
-// team are a super admin's to change, on Organisers.
+// team are a super admin's to change, or their team's admin's, on Organisers.
 
 /** What your role lets you do, in your own team's terms. */
 function whatYouCanDo(me: Organiser, team: string | null) {
 	if (me.role === 'super-admin') return 'You see and run every team’s events, and manage organisers and teams.';
+	if (me.role === 'team-admin') return `You create and edit ${team ?? 'your team'}’s events, and add and manage its people on Organisers.`;
 	if (me.role === 'organiser') return `You create and edit ${team ?? 'your team'}’s events, and check people in at them.`;
 	return `You check people in and add walk-ins at ${team ?? 'your team'}’s events. Its organisers create and edit them.`;
 }
