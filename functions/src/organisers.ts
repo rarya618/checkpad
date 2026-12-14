@@ -150,7 +150,7 @@ function access(role: AdminDoc['role'], newTeam: boolean) {
 }
 
 const FIRST_EVENT =
-	'For your first event: create it, import the attendee CSV from Bevy, then scan its QR code with your own phone and check in as someone on the list. You can undo that check-in on the Attendees page.';
+	'For your first event: create it, import its attendee list from Bevy, Luma, Humanitix or another platform, then scan its QR code with your own phone and check in as someone on the list. You can undo that check-in on the Attendees page.';
 
 /** What to do first, so the first time they see check-in from an attendee's side isn't on the night. */
 function firstSteps(role: AdminDoc['role'], newTeam: boolean) {
