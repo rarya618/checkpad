@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.13.2 (2026-12-15)
+
+- [organisers] Opening the dashboard in another tab no longer keeps it loading; only the first tab you open keeps working offline
+
 ## 1.13.1 (2026-12-15)
 
 - [organisers] Invites name the team you're added to, in the subject and the first line
