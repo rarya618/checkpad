@@ -12,7 +12,7 @@ import { AddOrganiserDialog, EditOrganiserDialog, RemoveOrganiserDialog } from '
 import PageHeader from '../components/PageHeader';
 import TeamLink from '../components/TeamLink';
 import { useSession } from '../lib/auth';
-import { initialsOf, needsTeam, organiserTeam, roleLabel, roles, useMe, useOrganisers, type Organiser } from '../lib/organisers';
+import { canAddOrganisers, canManageOrganiser, initialsOf, needsTeam, organiserTeam, roleLabel, roles, useMe, useOrganisers, type Organiser } from '../lib/organisers';
 import { useTeams, type Team } from '../lib/teams';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { usePageArrival } from '../lib/pageTransition';
@@ -22,7 +22,8 @@ import { usePageArrival } from '../lib/pageTransition';
 // panel holds its sign link, the event that link opens and its people, so who runs a team and
 // where its printed signs point are read together. The view lives in the URL (?team=<slug> or
 // ?show=invited) so it survives a reload. Only super admins see every team: everyone else sees
-// their own team's panel and no rail (firestore.rules lets them read only their team).
+// their own team's panel and no rail (firestore.rules lets them read only their team). A team's
+// admins add people to it, and change and remove its organisers and team members.
 
 type View =
 	| { kind: 'everyone' }
@@ -42,7 +43,7 @@ const SHOW = { invited: 'invited', 'super-admins': 'super-admins', 'no-team': 'n
 export default function OrganisersPage() {
 	usePageArrival();
 	const me = useMe();
-	const admin = me.role === 'super-admin';
+	const superAdmin = me.role === 'super-admin';
 	const organisers = useOrganisers(me) ?? [];
 	const teams = useTeams() ?? [];
 	const [params] = useSearchParams();
@@ -53,7 +54,7 @@ export default function OrganisersPage() {
 	const ownTeam = teams.find((t) => t.id === me.teamId);
 	const chosenTeam = teams.find((t) => t.slug === params.get('team'));
 	const show = params.get('show');
-	const view: View | null = !admin
+	const view: View | null = !superAdmin
 		? ownTeam
 			? { kind: 'team', team: ownTeam }
 			: null
@@ -63,8 +64,10 @@ export default function OrganisersPage() {
 				? { kind: show }
 				: { kind: 'everyone' };
 
-	const actions = {
-		admin,
+	const actions: Actions = {
+		superAdmin,
+		canAdd: (teamId) => superAdmin || (canAddOrganisers(me) && teamId === me.teamId),
+		canManage: (o) => canManageOrganiser(me, o),
 		onAdd: (teamId?: string) => setDialog({ kind: 'add', teamId }),
 		onEdit: (organiser: Organiser) => setDialog({ kind: 'edit', organiser }),
 		onRemove: (organiser: Organiser) => setDialog({ kind: 'remove', organiser }),
@@ -76,7 +79,7 @@ export default function OrganisersPage() {
 			<PageHeader
 				title="Organisers"
 				actions={
-					admin && (
+					canAddOrganisers(me) && (
 						<button type="button" onClick={() => setDialog({ kind: 'add' })} className={buttonClass('primary')}>
 							Add organiser
 						</button>
@@ -84,7 +87,7 @@ export default function OrganisersPage() {
 				}
 			/>
 			<div className="flex flex-col gap-4 px-6 pt-3.5 pb-7 xl:flex-row xl:items-start xl:gap-6">
-				{admin && view && <Rail view={view} organisers={organisers} teams={teams} onNewTeam={() => setDialog({ kind: 'team', team: null })} />}
+				{superAdmin && view && <Rail view={view} organisers={organisers} teams={teams} onNewTeam={() => setDialog({ kind: 'team', team: null })} />}
 				{view && (
 					// Keyed by the view, so the panel fades in afresh when another is chosen
 					<section key={viewKey(view)} aria-labelledby="organisers-view" className="@container min-w-0 flex-1 animate-panel-in rounded-xl border border-line bg-white px-4 py-5 md:px-6">
@@ -113,7 +116,10 @@ const viewKey = (view: View) => (view.kind === 'team' ? `team:${view.team.id}` :
 const viewSearch = (view: View) => (view.kind === 'team' ? `?team=${view.team.slug}` : view.kind === 'everyone' ? '' : `?show=${view.kind}`);
 
 interface Actions {
-	admin: boolean;
+	superAdmin: boolean;
+	/** Whether you can add people to this team. */
+	canAdd: (teamId: string) => boolean;
+	canManage: (o: Organiser) => boolean;
 	onAdd: (teamId?: string) => void;
 	onEdit: (o: Organiser) => void;
 	onRemove: (o: Organiser) => void;
@@ -251,7 +257,7 @@ function TeamPanel({ team, organisers, ...actions }: { team: Team; organisers: O
 						)
 					}
 					action={
-						actions.admin && (
+						actions.superAdmin && (
 							<button type="button" onClick={() => actions.onManage(team)} className={buttonClass('secondary')}>
 								Manage
 							</button>
@@ -263,7 +269,7 @@ function TeamPanel({ team, organisers, ...actions }: { team: Team; organisers: O
 			<div className="flex flex-col gap-1">
 				<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
 					<h3 className="font-display text-lg">Members</h3>
-					{actions.admin && (
+					{actions.canAdd(team.id) && (
 						// Short, under its Members heading; the team rides in its accessible name
 						<button type="button" onClick={() => actions.onAdd(team.id)} aria-label={`Add a member to ${team.name}`} className={buttonClass('secondary')}>
 							Add member
@@ -275,13 +281,13 @@ function TeamPanel({ team, organisers, ...actions }: { team: Team; organisers: O
 				) : (
 					<div className="flex flex-col gap-1 border-t border-light-blue pt-4 leading-normal">
 						<p className="text-sm text-dark-blue">No one is in {team.name} yet.</p>
-						<p className="text-sm text-med-blue">Add an organiser to create its events, or a team member to check people in at them.</p>
+						<p className="text-sm text-med-blue">Add an admin or organiser to create its events, or a team member to check people in at them.</p>
 					</div>
 				)}
 			</div>
 			{members.length > 0 && (
 				<p className="max-w-lg text-sm leading-normal text-med-blue">
-					Organisers create and edit {team.name}’s events. Team members check people in at them.
+					Admins and organisers create and edit {team.name}’s events, and admins add and manage its people. Team members check people in at them.
 				</p>
 			)}
 		</div>
@@ -304,7 +310,7 @@ function PanelHeading({ title, about, action }: { title: string; about: ReactNod
 
 // People in a list. Role and Team get columns of their own once the panel is wide enough; below
 // that they sit under the email, so names keep their room.
-function People({ people, teams, showTeam, admin, onEdit, onRemove }: { people: Organiser[]; teams?: Team[]; showTeam: boolean } & Actions) {
+function People({ people, teams, showTeam, canManage, onEdit, onRemove }: { people: Organiser[]; teams?: Team[]; showTeam: boolean } & Actions) {
 	return (
 		<table className="w-full table-fixed leading-normal">
 			<colgroup>
@@ -356,7 +362,7 @@ function People({ people, teams, showTeam, admin, onEdit, onRemove }: { people: 
 							<RoleBadge organiser={o} />
 						</td>
 						{showTeam && <td className="hidden truncate py-5 pr-4 text-sm text-dark-blue @2xl:table-cell">{organiserTeam(teams, o)}</td>}
-						<td className="py-5 align-top @2xl:align-middle">{admin && <OrganiserMenu organiser={o} onEdit={onEdit} onRemove={onRemove} />}</td>
+						<td className="py-5 align-top @2xl:align-middle">{canManage(o) && <OrganiserMenu organiser={o} onEdit={onEdit} onRemove={onRemove} />}</td>
 					</tr>
 				))}
 			</tbody>
@@ -364,7 +370,7 @@ function People({ people, teams, showTeam, admin, onEdit, onRemove }: { people: 
 	);
 }
 
-// What each role can do, under Everyone: the one list where all three roles sit together
+// What each role can do, under Everyone: the one list where every role sits together
 function RoleGuide() {
 	return (
 		<dl className="flex flex-col gap-3 border-t border-light-blue pt-4 leading-normal @2xl:flex-row @2xl:gap-6">

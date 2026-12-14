@@ -4,7 +4,7 @@ import mail from '../assets/mail.svg';
 import x from '../assets/x.svg';
 import { looksLikeEmail } from '../lib/checkIn';
 import { signOut, useSession } from '../lib/auth';
-import { inviteOrganiser, isOrganiser, needsTeam, removeOrganiser, roles, updateOrganiser, useMe, useOrganisers, type Organiser, type OrganiserChangeError, type Role } from '../lib/organisers';
+import { inviteOrganiser, isOrganiser, needsTeam, removeOrganiser, roles, rolesFor, updateOrganiser, useMe, useOrganisers, type Organiser, type OrganiserChangeError, type Role } from '../lib/organisers';
 import { teamName, useTeams } from '../lib/teams';
 import { useShowProblems } from '../lib/showProblems';
 import { showProblem, showToast } from '../lib/toast';
@@ -51,10 +51,13 @@ function emailProblem(email: string) {
 
 /**
  * Role and team selects (team IDs, or NEW_TEAM); super admins see every team, so their team is
- * fixed to "All teams". Only organisers can start a new team: team members join an existing one.
+ * fixed to "All teams". Only organisers can start a new team: team members and admins join an
+ * existing one. A team's admin adds people only to their own team, up to admin.
  */
 function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; team: string; setRole: (r: Role) => void; setTeam: (t: string) => void; teamError?: string | null }) {
-	const teams = useTeams() ?? [];
+	const me = useMe();
+	const superAdmin = me.role === 'super-admin';
+	const teams = (useTeams() ?? []).filter((t) => superAdmin || t.id === me.teamId);
 	return (
 		<>
 			<SelectField
@@ -63,11 +66,11 @@ function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; 
 				onChange={(e) => {
 					const next = e.target.value as Role;
 					setRole(next);
-					if (next === 'team-member' && team === NEW_TEAM) setTeam(teams[0]?.id ?? '');
+					if (next !== 'organiser' && team === NEW_TEAM) setTeam(teams[0]?.id ?? '');
 				}}
 				hint={`${roles.find((r) => r.id === role)!.description}.`}
 			>
-				{roles.map((r) => (
+				{rolesFor(me).map((r) => (
 					<option key={r.id} value={r.id}>
 						{r.label}
 					</option>
@@ -77,14 +80,14 @@ function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; 
 				label="Team"
 				noun="teams"
 				value={role === 'super-admin' ? '' : team}
-				disabled={role === 'super-admin'}
+				disabled={role === 'super-admin' || !superAdmin}
 				onChange={(e) => setTeam(e.target.value)}
 				error={teamError}
 				hint={role === 'organiser' && team === NEW_TEAM ? 'They’ll name the team and say where it meets when they first sign in.' : undefined}
 				className="has-disabled:opacity-60"
 			>
 				{role === 'super-admin' && <option value="">All teams</option>}
-				{role === 'organiser' && <option value={NEW_TEAM}>New team</option>}
+				{role === 'organiser' && superAdmin && <option value={NEW_TEAM}>New team</option>}
 				{teams.map((t) => (
 					<option key={t.id} value={t.id}>
 						{t.name}
@@ -101,10 +104,13 @@ function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; 
  */
 export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }: { email?: string; teamId?: string; onClose: () => void }) {
 	const teams = useTeams() ?? [];
-	const organisers = useOrganisers(useMe()) ?? [];
+	const me = useMe();
+	const superAdmin = me.role === 'super-admin';
+	// A team's admin sees only their own team, so someone already in another one shows only as a failed add
+	const organisers = useOrganisers(me) ?? [];
 	const [email, setEmail] = useState(initialEmail);
 	const [role, setRole] = useState<Role>('organiser');
-	const [team, setTeam] = useState(teamId ?? (initialEmail ? NEW_TEAM : (teams[0]?.id ?? '')));
+	const [team, setTeam] = useState((superAdmin ? undefined : me.teamId) ?? teamId ?? (initialEmail ? NEW_TEAM : (teams[0]?.id ?? '')));
 	const taken = looksLikeEmail(email) && isOrganiser(organisers, email);
 	const valid = looksLikeEmail(email) && !taken && (role === 'super-admin' || team !== '');
 	const { attempted, ref, show } = useShowProblems();
@@ -120,7 +126,9 @@ export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }
 					e.preventDefault();
 					if (!valid) return show();
 					const address = email.trim();
-					inviteOrganiser(address, role, teamIdFor(team)).catch(() => showProblem(`Couldn’t add ${address}. Try again.`));
+					inviteOrganiser(address, role, teamIdFor(team)).catch(() =>
+						showProblem(superAdmin ? `Couldn’t add ${address}. Try again.` : `Couldn’t add ${address}. If they’re in another team, ask a super admin to move them.`),
+					);
 					showToast(`Invite sent to ${address}`);
 					onClose();
 				}}
@@ -150,7 +158,7 @@ export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }
 
 const LAST_SUPER_ADMIN = 'Someone else needs to be a super admin, and to have signed in, before you change this. Otherwise nobody could manage organisers.';
 
-/** A super admin edits someone's name, address, role and team; their own included. */
+/** A super admin edits someone's name, address, role and team, their own included; a team's admin, their team's organisers and team members. */
 export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organiser; onClose: () => void }) {
 	const teams = useTeams() ?? [];
 	const session = useSession();
@@ -226,7 +234,7 @@ export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organis
 	);
 }
 
-/** A super admin takes someone off the list; themselves included, while another super admin can sign in. */
+/** A super admin takes someone off the list, themselves included while another super admin can sign in; a team's admin, their team's organisers and team members. */
 export function RemoveOrganiserDialog({ organiser, onClose }: { organiser: Organiser; onClose: () => void }) {
 	const session = useSession();
 	const self = session?.email === organiser.email;
