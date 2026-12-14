@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.13.1 (2026-12-15)
+
+- [organisers] Invites name the team you're added to, in the subject and the first line
+- [organisers] An invite's first steps mention importing from Bevy, Luma, Humanitix or another platform, not just Bevy
+
 ## 1.13.0 (2026-12-09)
 
 - [organisers] Mark someone who's checked in as having left early from their ⋮ menu on Attendees, and undo it; they get a "Left early" badge and their own view, and still count as checked in
