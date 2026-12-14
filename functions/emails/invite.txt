@@ -1,6 +1,6 @@
 Invitation for {{{ADDRESS}}} · from {{{INVITER}}}
 
-{{{SUBJECT}}}
+You’ve been added to Checkpad
 
 {{{INVITER}}} added you {{{JOINED}}}. {{{ACCESS}}}
 
