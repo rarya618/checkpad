@@ -5,6 +5,8 @@ rules_version = '2';
 // Organisers sign in to the dashboard with Google or an emailed code or link. What they can do comes
 // from admins/{email}, matched against their verified sign-in email:
 //   super-admin   every event and team, manages organisers and teams, and reads the waitlist
+//   team-admin    an organiser who also adds, changes and removes their team's people, shown
+//                 as "Admin" (the edits and removals go through the API, functions/src/admins.ts)
 //   organiser     creates, edits and deletes their team's events, and imports attendees
 //   team-member   checks people in at their team's events, adds walk-ins and runs the prize draw
 // Anyone not on the list, signed in or not, can only join the waitlist.
@@ -42,22 +44,32 @@ service cloud.firestore {
       return isOrganiser() && me().role == 'super-admin';
     }
 
+    /** An admin of their own team: runs its events and manages its people. */
+    function isTeamAdmin() {
+      return isOrganiser() && me().role == 'team-admin' && me().get('teamId', null) != null;
+    }
+
+    /** Runs a team's events: organisers and its admins. */
+    function runsEvents() {
+      return me().role in ['organiser', 'team-admin'];
+    }
+
     /** Anyone on one of these teams; super admins are on every team. */
     function onTeam(teamIds) {
       return isOrganiser() && (me().role == 'super-admin' || me().get('teamId', null) in teamIds);
     }
 
-    /** Organisers of one of these teams, and super admins. */
+    /** Organisers and admins of one of these teams, and super admins. */
     function runsTeam(teamIds) {
       return isOrganiser()
-        && (me().role == 'super-admin' || (me().role == 'organiser' && me().get('teamId', null) in teamIds));
+        && (me().role == 'super-admin' || (runsEvents() && me().get('teamId', null) in teamIds));
     }
 
-    /** Organisers of the team that owns this event, and super admins: they choose its teams. */
+    /** Organisers and admins of the team that owns this event, and super admins: they choose its teams. */
     function ownsEvent(data) {
       return isOrganiser()
         && (me().role == 'super-admin'
-          || (me().role == 'organiser' && data.ownerTeamId != null && me().get('teamId', null) == data.ownerTeamId));
+          || (runsEvents() && data.ownerTeamId != null && me().get('teamId', null) == data.ownerTeamId));
     }
 
     function changes() {
@@ -95,7 +107,7 @@ service cloud.firestore {
 
     function isAdminEntry(email, data) {
       return isEmail(email)
-        && data.role in ['super-admin', 'organiser', 'team-member']
+        && data.role in ['super-admin', 'team-admin', 'organiser', 'team-member']
         && (data.role == 'super-admin'
           ? data.teamId == null
           : (data.teamId is string && exists(doc('teams', data.teamId))) || (data.role == 'organiser' && data.teamId == null));
@@ -117,6 +129,16 @@ service cloud.firestore {
         && email != myEmail()
         && request.resource.data.keys().hasOnly(['role', 'teamId', 'invitedAt', 'invitedBy'])
         && isAdminEntry(email, request.resource.data)
+        && request.resource.data.invitedAt == request.time
+        && request.resource.data.invitedBy == myEmail();
+      // Admins add people to their own team, as admins, organisers or team members. Changing and
+      // removing them goes through the API too, which keeps other admins to super admins
+      allow create: if isTeamAdmin()
+        && email != myEmail()
+        && request.resource.data.keys().hasOnly(['role', 'teamId', 'invitedAt', 'invitedBy'])
+        && isAdminEntry(email, request.resource.data)
+        && request.resource.data.role in ['team-admin', 'organiser', 'team-member']
+        && request.resource.data.teamId == me().teamId
         && request.resource.data.invitedAt == request.time
         && request.resource.data.invitedBy == myEmail();
       allow update: if isSuperAdmin()

@@ -74,6 +74,7 @@ beforeEach(async () => {
 		await setDoc(doc(db, 'admins/boss@example.com'), admin('super-admin', null));
 		await setDoc(doc(db, 'admins/priya@example.com'), admin('organiser', 'sydney'));
 		await setDoc(doc(db, 'admins/tom@example.com'), admin('team-member', 'sydney'));
+		await setDoc(doc(db, 'admins/ada@example.com'), admin('team-admin', 'sydney'));
 		await setDoc(doc(db, 'admins/mel@example.com'), admin('organiser', 'melbourne'));
 		await setDoc(doc(db, 'events/syd'), event('sydney-meetup', ['sydney'], { counts: { registered: 2, checkedIn: 1, walkIns: 0 } }));
 		await setDoc(doc(db, 'slugs/sydney-meetup'), { eventId: 'syd' });
@@ -104,6 +105,7 @@ const boss = () => as('boss@example.com');
 const priya = () => as('priya@example.com');
 const tom = () => as('tom@example.com');
 const mel = () => as('mel@example.com');
+const ada = () => as('ada@example.com');
 
 const LOCKED = ['events/syd', 'events/syd/attendees/GOOGA001', 'events/syd/draw/GOOGA002', 'admins/priya@example.com', 'teams/sydney', 'slugs/sydney-meetup', 'rateLimits/abc', 'signInCodes/abc'];
 
@@ -191,6 +193,13 @@ describe('creating events', () => {
 	test('organisers create their own team’s events; team members don’t', async () => {
 		await assertSucceeds(createEvent(priya(), 'new', event('october-meetup', ['sydney'])));
 		await assertFails(createEvent(tom(), 'new2', event('november-meetup', ['sydney'])));
+	});
+
+	test('admins run their team’s events as organisers do, and no other team’s', async () => {
+		await assertSucceeds(createEvent(ada(), 'new', event('october-meetup', ['sydney'])));
+		await assertSucceeds(updateDoc(doc(ada(), 'events/syd'), { name: 'Renamed' }));
+		await assertFails(createEvent(ada(), 'new2', event('november-meetup', ['melbourne'])));
+		await assertFails(updateDoc(doc(ada(), 'events/mel'), { name: 'Renamed' }));
 	});
 
 	test('organisers create events run with other teams, owned by their own', async () => {
@@ -724,6 +733,27 @@ describe('organisers and teams', () => {
 		await assertFails(deleteDoc(doc(priya(), 'admins/tom@example.com')));
 	});
 
+	test('admins add people to their own team as admins, organisers or team members', async () => {
+		await assertSucceeds(invite(ada(), 'sam@example.com', 'team-member', 'sydney', 'ada@example.com'));
+		await assertSucceeds(invite(ada(), 'kai@example.com', 'organiser', 'sydney', 'ada@example.com'));
+		await assertSucceeds(invite(ada(), 'lou@example.com', 'team-admin', 'sydney', 'ada@example.com'));
+		await assertSucceeds(getDocs(query(collection(ada(), 'admins'), where('teamId', '==', 'sydney'))));
+	});
+
+	test('admins don’t add super admins, new teams, other teams’ people, or as someone else', async () => {
+		await assertFails(invite(ada(), 'sam@example.com', 'super-admin', null, 'ada@example.com'));
+		await assertFails(invite(ada(), 'sam@example.com', 'organiser', null, 'ada@example.com'));
+		await assertFails(invite(ada(), 'sam@example.com', 'organiser', 'melbourne', 'ada@example.com'));
+		await assertFails(invite(ada(), 'sam@example.com', 'organiser', 'sydney', 'boss@example.com'));
+		await assertFails(invite(ada(), 'priya@example.com', 'team-member', 'sydney', 'ada@example.com'));
+	});
+
+	test('admins change and remove people only through the API', async () => {
+		await assertFails(updateDoc(doc(ada(), 'admins/tom@example.com'), { role: 'organiser' }));
+		await assertFails(deleteDoc(doc(ada(), 'admins/tom@example.com')));
+		await assertFails(updateDoc(doc(ada(), 'admins/ada@example.com'), { role: 'super-admin' }));
+	});
+
 	test('nobody raises their own role or removes themselves', async () => {
 		await assertFails(updateDoc(doc(tom(), 'admins/tom@example.com'), { role: 'super-admin' }));
 		await assertFails(updateDoc(doc(boss(), 'admins/boss@example.com'), { role: 'organiser' }));
@@ -735,6 +765,8 @@ describe('organisers and teams', () => {
 		await assertFails(invite(boss(), 'sam@example.com', 'owner', 'sydney'));
 		await assertFails(invite(boss(), 'sam@example.com', 'organiser', 'nowhere'));
 		await assertFails(invite(boss(), 'sam@example.com', 'team-member', null));
+		await assertFails(invite(boss(), 'sam@example.com', 'team-admin', null));
+		await assertSucceeds(invite(boss(), 'kai@example.com', 'team-admin', 'sydney'));
 		await assertFails(invite(boss(), 'sam@example.com', 'super-admin', 'sydney'));
 		await assertSucceeds(invite(boss(), 'sam@example.com', 'super-admin', null));
 	});
