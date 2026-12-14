@@ -15,7 +15,7 @@ import {
 	initializeFirestore,
 	memoryLocalCache,
 	persistentLocalCache,
-	persistentMultipleTabManager,
+	persistentSingleTabManager,
 } from 'firebase/firestore';
 
 const env = import.meta.env;
@@ -47,12 +47,15 @@ export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistenc
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-// Firestore (Standard edition, australia-southeast1) with an offline cache shared across
-// tabs, so check-ins keep working on flaky venue Wi-Fi: they show at once and save when the
-// connection comes back. Signing out clears it (auth.ts). Against the emulators the cache
-// lives in memory, so reseeding never leaves stale data behind.
+// Firestore (Standard edition, australia-southeast1) with an offline cache, so check-ins keep
+// working on flaky venue Wi-Fi: they show at once and save when the connection comes back.
+// Signing out clears it (auth.ts). The first tab open keeps the cache; any other tab gets its
+// own connection and an in-memory cache (Firestore falls back by itself). A cache shared across
+// tabs ran every tab's reads through one of them, and new tabs could keep loading for good,
+// most likely while that tab had stalled in the background. Against the emulators the cache lives in
+// memory, so reseeding never leaves stale data behind.
 export const db = initializeFirestore(app, {
-	localCache: usingEmulators ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+	localCache: usingEmulators ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentSingleTabManager(undefined) }),
 });
 
 if (usingEmulators) {
