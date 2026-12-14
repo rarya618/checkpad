@@ -9,7 +9,7 @@ import { ApiFailure } from './checkin.js';
 import type { AdminDoc, TeamDoc } from './model.js';
 
 /** The signed-in organiser's email from `Authorization: Bearer <ID token>`. */
-async function signedInEmail(auth: Auth, authorization: string | undefined) {
+export async function signedInEmail(auth: Auth, authorization: string | undefined) {
 	const token = authorization?.match(/^Bearer (.+)$/)?.[1];
 	if (!token) throw new ApiFailure('forbidden', 401);
 	const user = await auth.verifyIdToken(token).catch(() => null);
@@ -84,7 +84,7 @@ function parseTeam(body: Record<string, unknown>): Pick<TeamDoc, 'name' | 'slug'
 /**
  * POST /api/onboarding/team with { organiserName, name, slug, country, timeZone, city? }: an
  * organiser invited to start a new team (teamId null) saves their own name, then creates the team
- * and joins it, once. Checked and saved in one transaction, so a team saved at the same moment
+ * and joins it as its admin, once. Checked and saved in one transaction, so a team saved at the same moment
  * can't take the same name or link.
  */
 export async function setUpTeam(db: Firestore, auth: Auth, authorization: string | undefined, body: Record<string, unknown>) {
@@ -101,7 +101,8 @@ export async function setUpTeam(db: Firestore, auth: Auth, authorization: string
 		if (others.some((t) => t.name.toLowerCase() === fields.name.toLowerCase())) throw new ApiFailure('name-taken', 409);
 		const team = db.collection('teams').doc();
 		tx.create(team, { ...fields, walkInTicketPrefix: WALK_IN_PREFIX } satisfies TeamDoc);
-		tx.update(me, { teamId: team.id, name: organiserName });
+		// Whoever starts a team is its admin, so they can bring their own people on
+		tx.update(me, { role: 'team-admin', teamId: team.id, name: organiserName });
 		return { status: 'created' as const, teamId: team.id };
 	});
 }

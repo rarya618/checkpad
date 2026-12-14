@@ -155,7 +155,7 @@ export interface TeamDoc {
 
 /** admins/{email}: who can sign in to the dashboard, and what they can do (firestore.rules). */
 export interface AdminDoc {
-	role: 'super-admin' | 'organiser' | 'team-member';
+	role: 'super-admin' | 'team-admin' | 'organiser' | 'team-member';
 	/**
 	 * Null for super admins, who see every team, and for an organiser invited to start a new
 	 * team, until they set it up when they first sign in (teams.ts).

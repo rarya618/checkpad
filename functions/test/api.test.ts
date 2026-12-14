@@ -649,6 +649,8 @@ describe('POST /onboarding/team', () => {
 		assert.equal(body.status, 'created');
 		assert.equal(await teamOf('sam@example.com'), body.teamId);
 		assert.equal((await db.doc('admins/sam@example.com').get()).get('name'), 'Sam Lee');
+		// Starting the team makes them its admin
+		assert.equal((await db.doc('admins/sam@example.com').get()).get('role'), 'team-admin');
 		const { organiserName: _, ...saved } = team;
 		assert.deepEqual((await db.doc(`teams/${body.teamId}`).get()).data(), { ...saved, walkInTicketPrefix: 'CPWALKIN' });
 	});
@@ -798,12 +800,60 @@ describe('PATCH and DELETE /admin/organisers/:email', () => {
 		assert.equal((await admin('priya@example.com'))?.role, 'organiser');
 	});
 
+	describe('as a team admin', () => {
+		beforeEach(async () => {
+			await db.doc('admins/ada@example.com').set({ role: 'team-admin', teamId: 'team-test', invitedAt: at(0), lastSignInAt: at(0) });
+			await db.doc('admins/tom@example.com').set({ role: 'team-member', teamId: 'team-test', invitedAt: at(0) });
+			await db.doc('admins/lou@example.com').set({ role: 'team-admin', teamId: 'team-test', invitedAt: at(0) });
+			await db.doc('admins/mel@example.com').set({ role: 'organiser', teamId: 'team-empty', invitedAt: at(0) });
+		});
+
+		test('changes their team’s organisers and team members, up to admin, and removes them', async () => {
+			const token = await tokenFor('ada@example.com');
+			assert.equal((await edit('tom@example.com', token, { role: 'organiser', teamId: 'team-test', name: 'Tom' })).status, 200);
+			assert.equal((await admin('tom@example.com'))?.role, 'organiser');
+			assert.equal((await edit('priya@example.com', token, { role: 'team-admin', teamId: 'team-test' })).status, 200);
+			assert.equal((await admin('priya@example.com'))?.role, 'team-admin');
+			assert.deepEqual(await remove('tom@example.com', token), { status: 200, body: { status: 'removed' } });
+		});
+
+		test('moves someone in their team to a new address, as their own invite', async () => {
+			const res = await edit('tom@example.com', await tokenFor('ada@example.com'), { role: 'team-member', teamId: 'team-test', email: 'tom.b@example.com' });
+			assert.equal(res.status, 200);
+			assert.equal((await admin('tom.b@example.com'))?.invitedBy, 'ada@example.com');
+		});
+
+		test('can’t make a super admin, move someone to another team, or touch other teams, other admins or themselves', async () => {
+			const token = await tokenFor('ada@example.com');
+			const refused = { status: 403, body: { error: 'forbidden' } };
+			assert.deepEqual(await edit('tom@example.com', token, { role: 'super-admin', teamId: null }), refused);
+			assert.deepEqual(await edit('tom@example.com', token, { role: 'organiser', teamId: 'team-empty' }), refused);
+			assert.deepEqual(await edit('tom@example.com', token, { role: 'organiser', teamId: null }), refused);
+			assert.deepEqual(await edit('mel@example.com', token, { role: 'team-member', teamId: 'team-test' }), refused);
+			assert.deepEqual(await edit('lou@example.com', token, { role: 'organiser', teamId: 'team-test' }), refused);
+			assert.deepEqual(await edit('ada@example.com', token, { role: 'team-admin', teamId: 'team-test', name: 'Ada' }), refused);
+			assert.deepEqual(await edit('boss@example.com', token, { role: 'super-admin', teamId: null }), refused);
+			assert.deepEqual(await remove('mel@example.com', token), refused);
+			assert.deepEqual(await remove('lou@example.com', token), refused);
+			assert.deepEqual(await remove('ada@example.com', token), refused);
+			assert.equal((await admin('tom@example.com'))?.role, 'team-member');
+			assert.equal((await admin('lou@example.com'))?.role, 'team-admin');
+		});
+
+		test('a super admin changes and removes admins', async () => {
+			const token = await tokenFor('boss@example.com');
+			assert.equal((await edit('lou@example.com', token, { role: 'organiser', teamId: 'team-test' })).status, 200);
+			assert.equal((await remove('ada@example.com', token)).status, 200);
+		});
+	});
+
 	test('refuses a bad role, a team that doesn’t exist, a team member with no team, a bad address or a long name, and says when they’re gone', async () => {
 		const token = await tokenFor('boss@example.com');
 		const bad = [
 			{ role: 'owner', teamId: null },
 			{ role: 'organiser', teamId: 'nope' },
 			{ role: 'team-member', teamId: null },
+			{ role: 'team-admin', teamId: null },
 			{ role: 'organiser', teamId: 'team-test', email: 'not-an-email' },
 			{ role: 'organiser', teamId: 'team-test', name: 'x'.repeat(201) },
 		];

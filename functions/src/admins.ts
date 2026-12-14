@@ -1,15 +1,35 @@
-// Changes to organisers that the rules can't check, for super admins in the dashboard. A super
-// admin may change anyone, themselves included, but never in a way that leaves nobody able to
-// manage organisers: demoting yourself, moving yourself to another address or removing yourself
-// needs another super admin who has signed in (an invite to a mistyped address doesn't count).
-// Moving someone to another address moves their record, because the address is its ID.
+// Changes to organisers that the rules can't check, for super admins and team admins in the
+// dashboard. A super admin may change anyone, themselves included, but never in a way that leaves
+// nobody able to manage organisers: demoting yourself, moving yourself to another address or
+// removing yourself needs another super admin who has signed in (an invite to a mistyped address
+// doesn't count). A team admin changes and removes their own team's organisers and team members,
+// within that team; other admins, and themselves, are for super admins. Moving someone to
+// another address moves their record, because the address is its ID.
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import type { Auth } from 'firebase-admin/auth';
 import { ApiFailure, parseEmail } from './checkin.js';
 import type { AdminDoc } from './model.js';
-import { superAdmin } from './teams.js';
+import { signedInEmail } from './teams.js';
 
-const ROLES: AdminDoc['role'][] = ['super-admin', 'organiser', 'team-member'];
+const ROLES: AdminDoc['role'][] = ['super-admin', 'team-admin', 'organiser', 'team-member'];
+
+/** Who's asking: a super admin (team null), or a team admin and their team. */
+interface Caller {
+	email: string;
+	team: string | null;
+}
+
+async function caller(db: Firestore, auth: Auth, authorization: string | undefined): Promise<Caller> {
+	const email = await signedInEmail(auth, authorization);
+	const admin = (await db.doc(`admins/${email}`).get()).data() as AdminDoc | undefined;
+	if (admin?.role === 'super-admin') return { email, team: null };
+	if (admin?.role === 'team-admin' && admin.teamId) return { email, team: admin.teamId };
+	throw new ApiFailure('forbidden', 403);
+}
+
+/** Whether a team admin may change or remove this person: their team's organisers and team members, not themselves. */
+const managesThem = (me: Caller, id: string, them: AdminDoc) =>
+	me.team === null || (id !== me.email && them.teamId === me.team && (them.role === 'organiser' || them.role === 'team-member'));
 
 /** Same limit as signing in records (firestore.rules). */
 const MAX_NAME_LENGTH = 200;
@@ -51,18 +71,21 @@ async function needAnotherSuperAdmin(db: Firestore, tx: Transaction, me: string)
  * address loses access.
  */
 export async function editOrganiser(db: Firestore, auth: Auth, authorization: string | undefined, id: string, body: Record<string, unknown>) {
-	const me = await superAdmin(db, auth, authorization);
+	const me = await caller(db, auth, authorization);
 	const changes = parseChanges(body);
+	// A team admin keeps people in their team, and makes them no more than an admin
+	if (me.team !== null && (changes.role === 'super-admin' || changes.teamId !== me.team)) throw new ApiFailure('forbidden', 403);
 	return db.runTransaction(async (tx) => {
 		const ref = db.doc(`admins/${id}`);
 		const snap = await tx.get(ref);
 		if (!snap.exists) throw new ApiFailure('not-found', 404);
 		const before = snap.data() as AdminDoc;
+		if (!managesThem(me, id, before)) throw new ApiFailure('forbidden', 403);
 		// An organiser without a team is one invited to start their own; nobody else goes teamless
-		if (changes.teamId === null && changes.role === 'team-member') throw new ApiFailure('invalid', 400);
+		if (changes.teamId === null && (changes.role === 'team-member' || changes.role === 'team-admin')) throw new ApiFailure('invalid', 400);
 		if (changes.teamId !== null && !(await tx.get(db.doc(`teams/${changes.teamId}`))).exists) throw new ApiFailure('invalid', 400);
 		const moving = changes.email !== undefined && changes.email !== id;
-		if (id === me && (changes.role !== 'super-admin' || moving)) await needAnotherSuperAdmin(db, tx, me);
+		if (id === me.email && (changes.role !== 'super-admin' || moving)) await needAnotherSuperAdmin(db, tx, me.email);
 		const name = changes.name === undefined ? (before.name ?? null) : changes.name;
 		if (moving) {
 			const target = db.doc(`admins/${changes.email}`);
@@ -72,7 +95,7 @@ export async function editOrganiser(db: Firestore, auth: Auth, authorization: st
 				teamId: changes.teamId,
 				name,
 				invitedAt: FieldValue.serverTimestamp(),
-				invitedBy: me,
+				invitedBy: me.email,
 				// Their own choices go with them
 				...(before.removeDeclinedOnImport !== undefined && { removeDeclinedOnImport: before.removeDeclinedOnImport }),
 				...(before.addWaitlistOnImport !== undefined && { addWaitlistOnImport: before.addWaitlistOnImport }),
@@ -85,13 +108,18 @@ export async function editOrganiser(db: Firestore, auth: Auth, authorization: st
 	});
 }
 
-/** DELETE /api/admin/organisers/:email: takes someone off the list, yourself included while another super admin can sign in. */
+/**
+ * DELETE /api/admin/organisers/:email: takes someone off the list, yourself included while another
+ * super admin can sign in. Team admins take off their team's organisers and team members.
+ */
 export async function removeOrganiser(db: Firestore, auth: Auth, authorization: string | undefined, id: string) {
-	const me = await superAdmin(db, auth, authorization);
+	const me = await caller(db, auth, authorization);
 	await db.runTransaction(async (tx) => {
 		const ref = db.doc(`admins/${id}`);
-		if (!(await tx.get(ref)).exists) throw new ApiFailure('not-found', 404);
-		if (id === me) await needAnotherSuperAdmin(db, tx, me);
+		const snap = await tx.get(ref);
+		if (!snap.exists) throw new ApiFailure('not-found', 404);
+		if (!managesThem(me, id, snap.data() as AdminDoc)) throw new ApiFailure('forbidden', 403);
+		if (id === me.email) await needAnotherSuperAdmin(db, tx, me.email);
 		tx.delete(ref);
 	});
 	return { status: 'removed' as const };
