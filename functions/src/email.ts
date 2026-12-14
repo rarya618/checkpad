@@ -24,7 +24,7 @@ interface TemplateVariables {
 	/** functions/emails/sign-in.html */
 	'sign-in': { ADDRESS: string; CODE: string; LINK: string; SENT_AT: string };
 	/** functions/emails/invite.html */
-	invite: { INVITER: string; ROLE: string; ACCESS: string; NEXT: string; ADDRESS: string; LINK: string };
+	invite: { INVITER: string; JOINED: string; ACCESS: string; NEXT: string; ADDRESS: string; LINK: string };
 }
 
 export type TemplateName = keyof TemplateVariables;

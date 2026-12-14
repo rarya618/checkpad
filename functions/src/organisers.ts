@@ -137,11 +137,16 @@ export async function signInWithCode(db: Firestore, auth: Auth, body: { email?: 
 
 const ROLES: Record<AdminDoc['role'], string> = { 'super-admin': 'a super admin', organiser: 'an organiser', 'team-member': 'a team member' };
 
-/** `team` is null for an organiser who sets up a new team when they first sign in. */
-function access(role: AdminDoc['role'], team: string | null) {
+/** Where they were added and as what: no team for super admins, organisers who set up a new team when they first sign in, or a team with no name. */
+function joined(role: AdminDoc['role'], team: string | undefined) {
+	return team ? `to ${team} as ${ROLES[role]}` : `as ${ROLES[role]}`;
+}
+
+/** The team itself is named in joined(). `newTeam` is an organiser who sets up a new team when they first sign in. */
+function access(role: AdminDoc['role'], newTeam: boolean) {
 	if (role === 'super-admin') return 'You can see and run every team’s events, and manage organisers.';
-	if (role === 'organiser') return team ? `You can create and edit ${team}’s events.` : 'You can set up your team and create and edit its events.';
-	return `You can check people in at ${team ?? 'your team'}’s events.`;
+	if (role === 'organiser') return newTeam ? 'You can set up your team and create and edit its events.' : 'You can create and edit the team’s events.';
+	return 'You can check people in at the team’s events.';
 }
 
 const FIRST_EVENT =
@@ -171,8 +176,8 @@ export async function sendInvite(db: Firestore, mail: Mailer, run: { id: string;
 		template: 'invite',
 		variables: {
 			INVITER: inviter.get('name') ?? admin.invitedBy,
-			ROLE: ROLES[admin.role],
-			ACCESS: access(admin.role, admin.teamId ? ((team?.data() as TeamDoc | undefined)?.name ?? 'your team') : null),
+			JOINED: joined(admin.role, (team?.data() as TeamDoc | undefined)?.name),
+			ACCESS: access(admin.role, !admin.teamId),
 			NEXT: firstSteps(admin.role, !admin.teamId),
 			ADDRESS: run.email,
 			// The sign-in page with their address filled in: one tap from here, but nothing in an

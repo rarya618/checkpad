@@ -2,7 +2,7 @@ Invitation for {{{ADDRESS}}} · from {{{INVITER}}}
 
 You’ve been added to Checkpad
 
-{{{INVITER}}} added you as {{{ROLE}}}. {{{ACCESS}}}
+{{{INVITER}}} added you {{{JOINED}}}. {{{ACCESS}}}
 
 Open the dashboard and sign in with Google or a code we email you, using {{{ADDRESS}}}:
 

@@ -139,8 +139,8 @@ describe('inviteOrganiser', () => {
 		assert.equal(invite.template, 'invite');
 		assert.deepEqual(invite.variables, {
 			INVITER: 'Russal Arya',
-			ROLE: 'a team member',
-			ACCESS: 'You can check people in at GDG Invite’s events.',
+			JOINED: 'to GDG Invite as a team member',
+			ACCESS: 'You can check people in at the team’s events.',
 			NEXT: 'Before the night, open the event, scan its QR code with your own phone and check in as someone on the list, so you know what attendees see. You can undo that check-in on the Attendees page.',
 			ADDRESS: 'new@example.com',
 			LINK: 'https://manage.checkpad.app/sign-in?email=new%40example.com',
