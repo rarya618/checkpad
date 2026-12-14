@@ -135,7 +135,7 @@ export async function signInWithCode(db: Firestore, auth: Auth, body: { email?: 
 	return { token: await auth.createCustomToken(user.uid) };
 }
 
-const ROLES: Record<AdminDoc['role'], string> = { 'super-admin': 'a super admin', organiser: 'an organiser', 'team-member': 'a team member' };
+const ROLES: Record<AdminDoc['role'], string> = { 'super-admin': 'a super admin', 'team-admin': 'an admin', organiser: 'an organiser', 'team-member': 'a team member' };
 
 /** Where they were added and as what: no team for super admins, organisers who set up a new team when they first sign in, or a team with no name. */
 function joined(role: AdminDoc['role'], team: string | undefined) {
@@ -145,7 +145,9 @@ function joined(role: AdminDoc['role'], team: string | undefined) {
 /** The team itself is named in joined(). `newTeam` is an organiser who sets up a new team when they first sign in. */
 function access(role: AdminDoc['role'], newTeam: boolean) {
 	if (role === 'super-admin') return 'You can see and run every team’s events, and manage organisers.';
-	if (role === 'organiser') return newTeam ? 'You can set up your team and create and edit its events.' : 'You can create and edit the team’s events.';
+	if (role === 'team-admin') return 'You can create and edit the team’s events, and add and manage its people.';
+	// Setting up the team makes them its admin (teams.ts)
+	if (role === 'organiser') return newTeam ? 'You can set up your team, create and edit its events, and add its people.' : 'You can create and edit the team’s events.';
 	return 'You can check people in at the team’s events.';
 }
 
@@ -155,6 +157,7 @@ const FIRST_EVENT =
 /** What to do first, so the first time they see check-in from an attendee's side isn't on the night. */
 function firstSteps(role: AdminDoc['role'], newTeam: boolean) {
 	if (role === 'super-admin') return 'Start on the Events page, or add organisers from Organisers.';
+	if (role === 'team-admin') return `${FIRST_EVENT} Add the rest of your team from Organisers.`;
 	if (role === 'organiser') return newTeam ? `When you first sign in, name your team and say where it meets. ${FIRST_EVENT}` : FIRST_EVENT;
 	return 'Before the night, open the event, scan its QR code with your own phone and check in as someone on the list, so you know what attendees see. You can undo that check-in on the Attendees page.';
 }

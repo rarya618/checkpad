@@ -148,6 +148,17 @@ describe('inviteOrganiser', () => {
 		});
 	});
 
+	test('tells an admin added by another admin that they manage the team’s people', async () => {
+		await db.doc('admins/ada@example.com').set({ role: 'team-admin', teamId: 'team-invite', name: 'Ada Lovelace' });
+		await db.doc('teams/team-invite').set({ name: 'GDG Invite', slug: 'gdg-invite', walkInTicketPrefix: 'GDGWALKIN' });
+		await db.doc('admins/lead@example.com').set({ role: 'team-admin', teamId: 'team-invite', invitedAt: Timestamp.now(), invitedBy: 'ada@example.com' });
+		const [invite] = await invitesTo('lead@example.com');
+		assert.equal(invite.variables.INVITER, 'Ada Lovelace');
+		assert.equal(invite.variables.JOINED, 'to GDG Invite as an admin');
+		assert.equal(invite.variables.ACCESS, 'You can create and edit the team’s events, and add and manage its people.');
+		assert.match(invite.variables.NEXT, /Add the rest of your team from Organisers\.$/);
+	});
+
 	test('sends nothing for organisers added outside the dashboard', async () => {
 		await db.doc('admins/seeded@example.com').set({ role: 'organiser', teamId: 'team-invite', invitedAt: Timestamp.now() });
 		await sleep(1500);
