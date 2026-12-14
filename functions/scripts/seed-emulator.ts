@@ -23,6 +23,7 @@ const attendees: [string, Omit<AttendeeDoc, 'checkedInAt' | 'source'>, number][]
 // emulator's Google page or an email link with any of these; anyone else gets "No access".
 const admins: [string, Pick<AdminDoc, 'role' | 'teamId'> & { name?: string }][] = [
 	['russal@example.com', { role: 'super-admin', teamId: null, name: 'Russal Arya' }],
+	['ada@example.com', { role: 'team-admin', teamId: 'gdg-sydney', name: 'Ada Chen' }],
 	['priya@example.com', { role: 'organiser', teamId: 'gdg-sydney', name: 'Priya Natarajan' }],
 	['tom@example.com', { role: 'team-member', teamId: 'gdg-sydney', name: 'Tom Becker' }],
 	['sam@example.com', { role: 'organiser', teamId: 'gdg-sydney' }],

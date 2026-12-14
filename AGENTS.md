@@ -56,7 +56,7 @@ npm run seed -w @checkpad/functions
 npm run dev:emulators -w @checkpad/dashboard
 ```
 
-Sign in as a seeded organiser (`russal@example.com` super admin, `priya@example.com` organiser, `tom@example.com` team member, `nina@example.com` organiser invited to start a new team, who sees onboarding) with an emailed code or link: the emulators send no email, so "Check your email" shows "fill in the code" and "open the link" buttons instead. Any other email gets "No access".
+Sign in as a seeded organiser (`russal@example.com` super admin, `ada@example.com` admin of GDG Sydney, `priya@example.com` organiser, `tom@example.com` team member, `nina@example.com` organiser invited to start a new team, who sees onboarding) with an emailed code or link: the emulators send no email, so "Check your email" shows "fill in the code" and "open the link" buttons instead. Any other email gets "No access".
 
 Unit tests for `src/lib` sit next to the code (`*.test.ts`) and run with Vitest: `npm run test:dashboard` from the root (CI runs them too). They mock Firestore-backed modules, so they need no emulators.
 
