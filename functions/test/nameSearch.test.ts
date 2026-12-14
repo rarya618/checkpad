@@ -76,10 +76,17 @@ describe('searchByName', () => {
 		assert.equal(searchByName(many, 'alex').length, 5);
 	});
 
-	test('look-alikes are one result that asks for the end of their email', () => {
-		const sams = searchByName(people, 'sam k');
+	test('look-alikes are one result with an opaque group id that asks for the end of their email', () => {
+		const list = [person('member-one', 'Sam', 'Kim', 'sam.kim@gmail.com'), person('member-two', 'Sam', 'Kelly', 'skelly@gmail.com')];
+		const sams = searchByName(list, 'sam k');
 		assert.equal(sams.length, 1);
-		assert.deepEqual(sams[0], { id: 'a.b', name: 'Sam K.', checkedIn: false, needsHint: true });
+		assert.equal(sams[0].name, 'Sam K.');
+		assert.equal(sams[0].checkedIn, false);
+		assert.equal(sams[0].needsHint, true);
+		// Must not expose individual member ids that could be split out to bypass the hint
+		assert.ok(!sams[0].id.includes('member-one'));
+		assert.ok(!sams[0].id.includes('member-two'));
+		assert.ok(!sams[0].id.includes('.'));
 	});
 
 	test('only matches that look alike are grouped', () => {
@@ -101,32 +108,48 @@ describe('searchByName', () => {
 });
 
 describe('pickByName', () => {
+	const samGroup = () => searchByName(people, 'sam k')[0].id;
+
 	test('finds the one person a result is', () => {
 		assert.deepEqual(pickByName(people, 'c'), { status: 'found', person: people[2] });
 	});
 
 	test('look-alikes need the last four characters before the @', () => {
-		assert.deepEqual(pickByName(people, 'a.b'), { status: 'needs-hint' });
-		assert.deepEqual(pickByName(people, 'a.b', ' '), { status: 'needs-hint' });
-		assert.deepEqual(pickByName(people, 'a.b', 'MKIM'), { status: 'found', person: people[0] });
-		assert.deepEqual(pickByName(people, 'a.b', 'elly'), { status: 'found', person: people[1] });
+		const id = samGroup();
+		assert.deepEqual(pickByName(people, id), { status: 'needs-hint' });
+		assert.deepEqual(pickByName(people, id, ' '), { status: 'needs-hint' });
+		assert.deepEqual(pickByName(people, id, 'MKIM'), { status: 'found', person: people[0] });
+		assert.deepEqual(pickByName(people, id, 'elly'), { status: 'found', person: people[1] });
 	});
 
 	test('takes the whole email, or all of what’s before the @', () => {
-		assert.deepEqual(pickByName(people, 'a.b', 'sam.kim'), { status: 'found', person: people[0] });
-		assert.deepEqual(pickByName(people, 'a.b', 'skelly@gmail.com'), { status: 'found', person: people[1] });
+		const id = samGroup();
+		assert.deepEqual(pickByName(people, id, 'sam.kim'), { status: 'found', person: people[0] });
+		assert.deepEqual(pickByName(people, id, 'skelly@gmail.com'), { status: 'found', person: people[1] });
 	});
 
 	test('a hint that fits neither, or both, is wrong', () => {
-		assert.deepEqual(pickByName(people, 'a.b', '.com'), { status: 'wrong-hint' });
-		assert.deepEqual(pickByName(people, 'a.b', 'kim'), { status: 'wrong-hint' });
+		const id = samGroup();
+		assert.deepEqual(pickByName(people, id, '.com'), { status: 'wrong-hint' });
+		assert.deepEqual(pickByName(people, id, 'kim'), { status: 'wrong-hint' });
 		const twins = [person('1', 'Ana', 'Ruiz', 'ana@one.com'), person('2', 'Ana', 'Ruiz', 'ana@two.com')];
-		assert.deepEqual(pickByName(twins, '1.2', 'ana'), { status: 'wrong-hint' });
+		const twinId = searchByName(twins, 'ana')[0].id;
+		assert.deepEqual(pickByName(twins, twinId, 'ana'), { status: 'wrong-hint' });
 	});
 
-	test('anyone not on the list is unknown', () => {
+	test('exact full-name twins still require a hint even if a single member id is passed', () => {
+		const twins = [person('1', 'Ana', 'Ruiz', 'ana.one@example.com'), person('2', 'Ana', 'Ruiz', 'ana.two@example.com')];
+		assert.deepEqual(pickByName(twins, '1'), { status: 'needs-hint' });
+		assert.deepEqual(pickByName(twins, '1', 'aone'), { status: 'found', person: twins[0] });
+		assert.deepEqual(pickByName(twins, '1', 'atwo'), { status: 'found', person: twins[1] });
+		assert.deepEqual(pickByName(twins, '1', 'nope'), { status: 'wrong-hint' });
+	});
+
+	test('anyone not on the list, or a forged/joined id, is unknown', () => {
 		assert.deepEqual(pickByName(people, 'zzz'), { status: 'unknown' });
+		assert.deepEqual(pickByName(people, 'a.b'), { status: 'unknown' });
 		assert.deepEqual(pickByName(people, 'a.zzz', 'mkim'), { status: 'unknown' });
+		assert.deepEqual(pickByName(people, 'g:nonexistent', 'mkim'), { status: 'unknown' });
 		assert.deepEqual(pickByName(people, ''), { status: 'unknown' });
 	});
 

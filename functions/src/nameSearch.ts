@@ -5,6 +5,7 @@
 // one result, and checking in from it asks for the end of their email to tell them apart. That
 // only tells look-alikes apart: anyone can check in anyone by name, which is the trade made
 // for speed at free meetups.
+import { createHash } from 'node:crypto';
 import type { NameMatch } from '@checkpad/shared/api';
 
 /** Someone on the list, with an opaque `id` that's safe to send to the browser. */
@@ -97,14 +98,22 @@ function score(person: Searchable, typed: string[]) {
 	return total;
 }
 
+/** Opaque id for a group of look-alikes who show as the same short name; never contains member ids. */
+const GROUP_PREFIX = 'g:';
+const groupId = (shortNameKey: string) =>
+	`${GROUP_PREFIX}${createHash('sha256').update(shortNameKey).digest('base64url').slice(0, 16)}`;
+
+const fullNameKey = (person: Pick<Searchable, 'firstName' | 'lastName'>) => normalize(`${person.firstName} ${person.lastName}`);
+
 /**
  * Up to `limit` results for what someone typed, best first: nothing until it's two characters.
- * Look-alikes that match are one result, whose id is theirs joined with dots.
+ * Look-alikes that match are one result with an opaque group id, so individual ids aren't
+ * exposed to bypass the email hint.
  */
 export function searchByName(people: Searchable[], query: string, limit = MAX_MATCHES): NameMatch[] {
 	const typed = words(query);
 	if (typed.join('').length < MIN_QUERY_LENGTH) return [];
-	const groups = new Map<string, { name: string; best: number; people: Searchable[] }>();
+	const groups = new Map<string, { key: string; name: string; best: number; people: Searchable[] }>();
 	for (const person of people) {
 		const s = score(person, typed);
 		if (s === null) continue;
@@ -114,15 +123,18 @@ export function searchByName(people: Searchable[], query: string, limit = MAX_MA
 		if (group) {
 			group.best = Math.min(group.best, s);
 			group.people.push(person);
-		} else groups.set(key, { name, best: s, people: [person] });
+		} else groups.set(key, { key, name, best: s, people: [person] });
 	}
 	return [...groups.values()]
 		.filter((g) => g.people.length <= MAX_GROUP)
 		.sort((a, b) => a.best - b.best || a.name.localeCompare(b.name))
 		.slice(0, limit)
 		.map((g) => {
-			const ids = g.people.map((p) => p.id).sort();
-			return { id: ids.join('.'), name: g.name, checkedIn: g.people.every((p) => p.checkedIn), needsHint: ids.length > 1 };
+			if (g.people.length === 1) {
+				const [person] = g.people;
+				return { id: person.id, name: g.name, checkedIn: person.checkedIn, needsHint: false };
+			}
+			return { id: groupId(g.key), name: g.name, checkedIn: g.people.every((p) => p.checkedIn), needsHint: true };
 		});
 }
 
@@ -133,17 +145,26 @@ export type NamePick =
 	// Not on the list (any more), or not an id a search gave
 	| { status: 'unknown' };
 
-/** Who a tapped result is: the one person, or the look-alike whose email ends that way before the @ (a whole email does too). */
-export function pickByName(people: Searchable[], id: string, hint?: string): NamePick {
-	const ids = [...new Set(id.split('.'))];
-	if (ids.length > MAX_GROUP) return { status: 'unknown' };
-	const byId = new Map(people.map((p) => [p.id, p]));
-	const group = ids.map((i) => byId.get(i));
-	if (group.some((p) => !p)) return { status: 'unknown' };
-	const members = group as Searchable[];
-	if (members.length === 1) return { status: 'found', person: members[0] };
+function pickFromGroup(members: Searchable[], hint?: string): NamePick {
 	const typed = emailHint(hint ?? '');
 	if (!typed) return { status: 'needs-hint' };
 	const found = members.filter((p) => emailHint(p.email) === typed);
 	return found.length === 1 ? { status: 'found', person: found[0] } : { status: 'wrong-hint' };
+}
+
+/** Who a tapped result is: the one person, or the look-alike whose email ends that way before the @ (a whole email does too). */
+export function pickByName(people: Searchable[], id: string, hint?: string): NamePick {
+	if (!id) return { status: 'unknown' };
+	if (id.startsWith(GROUP_PREFIX)) {
+		const members = people.filter((p) => groupId(normalize(shortName(p))) === id);
+		if (members.length === 0) return { status: 'unknown' };
+		return pickFromGroup(members, hint);
+	}
+	const person = people.find((p) => p.id === id);
+	if (!person) return { status: 'unknown' };
+	// Someone with the exact same full name joined since the search: ask for the hint
+	const key = fullNameKey(person);
+	const twins = people.filter((p) => fullNameKey(p) === key);
+	if (twins.length > 1) return pickFromGroup(twins, hint);
+	return { status: 'found', person };
 }
