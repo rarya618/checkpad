@@ -55,7 +55,7 @@
         "rule": "overused-font",
         "value": "plus jakarta sans",
         "createdAt": "2026-11-30T07:22:32.860Z",
-        "reason": "Brand font used across apps/web and apps/dashboard; issue #3 asks the emails to match it and the user asked for steps 2 and 3"
+        "reason": "DESIGN.md: Plus Jakarta Sans is Checkpad's documented brand face; the emails use the system stack at its weights"
       }
     ]
   }
