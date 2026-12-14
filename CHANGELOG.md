@@ -4,6 +4,14 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.14.0 (2026-12-15)
+
+- [organisers] A new Admin role: admins run their team's events like organisers, and add people to their team as admins, organisers or team members, and change and remove its organisers and team members
+- [organisers] Whoever sets up a new team becomes its admin; only super admins change or remove an admin
+- [organisers] Invite emails and Teams and roles in the help describe what admins can do
+- [organisers] A slow-loading dashboard no longer suggests closing other Checkpad tabs
+- [attendees] People who share a name still have to give the end of their email when checking in by name
+
 ## 1.13.2 (2026-12-15)
 
 - [organisers] Opening the dashboard in another tab no longer keeps it loading; only the first tab you open keeps working offline
