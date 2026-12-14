@@ -8,7 +8,7 @@
 <title>{{{SUBJECT}}}</title>
 <!-- Sent when a super admin adds an organiser (functions/src/email.ts): a letterhead saying who
      it's for and who sent it, then what they can do and how to start. Subject (set in Resend with
-     --subject): {{{SUBJECT}}}. Variables: SUBJECT, INVITER, JOINED, ACCESS, NEXT, ADDRESS, LINK. Matches sign-in.html, dark styles and all. -->
+     --subject) and heading: {{{SUBJECT}}}. Variables: SUBJECT, INVITER, JOINED, ACCESS, NEXT, ADDRESS, LINK. Matches sign-in.html, dark styles and all. -->
 <style>
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
 @media (prefers-color-scheme: dark) {
@@ -58,7 +58,7 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 </td></tr>
 
 <tr><td style="padding:28px 16px 32px;">
-<h1 class="ink" style="margin:0;font-size:24px;line-height:1.25;font-weight:800;color:#112d4e;">You’ve been added to Checkpad</h1>
+<h1 class="ink" style="margin:0;font-size:24px;line-height:1.25;font-weight:800;color:#112d4e;">{{{SUBJECT}}}</h1>
 <p class="ink" style="margin:8px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">{{{INVITER}}} added you {{{JOINED}}}. {{{ACCESS}}}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;"><tr>
 <td class="button" align="center" style="background:#112d4e;border-radius:8px;"><a href="{{{LINK}}}" style="display:block;padding:12px 24px;font-size:16px;font-weight:700;line-height:1.5;color:#f9f7f7;text-decoration:none;border-radius:8px;">Open the dashboard</a></td>
