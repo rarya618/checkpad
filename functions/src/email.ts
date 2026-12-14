@@ -1,8 +1,9 @@
 // Checkpad's emails, sent through Resend from checkpad.app. Each is a Resend template, kept in
 // functions/emails/ and published with the Resend CLI, and sent by ID with its variables (the
 // names must match the template's {{{PLACEHOLDERS}}} exactly). Change a template's HTML there,
-// then publish the new version to Resend:
-//   npx resend-cli@latest templates update <id> --html-file functions/emails/<name>.html --text-file …
+// then publish the new version to Resend, with the subject from the template's header comment and a
+// --var KEY:string for each of its variables (Resend keeps both apart from the HTML):
+//   npx resend-cli@latest templates update <id> --html-file functions/emails/<name>.html --text-file … --subject … --var …
 //   npx resend-cli@latest templates publish <id>
 //
 // The emulators never send: emails go to emulatorOutbox in Firestore, for the tests to read.
@@ -24,7 +25,7 @@ interface TemplateVariables {
 	/** functions/emails/sign-in.html */
 	'sign-in': { ADDRESS: string; CODE: string; LINK: string; SENT_AT: string };
 	/** functions/emails/invite.html */
-	invite: { INVITER: string; JOINED: string; ACCESS: string; NEXT: string; ADDRESS: string; LINK: string };
+	invite: { SUBJECT: string; INVITER: string; JOINED: string; ACCESS: string; NEXT: string; ADDRESS: string; LINK: string };
 }
 
 export type TemplateName = keyof TemplateVariables;

@@ -171,12 +171,14 @@ export async function sendInvite(db: Firestore, mail: Mailer, run: { id: string;
 		db.doc(`admins/${admin.invitedBy}`).get(),
 		admin.teamId ? db.doc(`teams/${admin.teamId}`).get() : null,
 	]);
+	const teamName = (team?.data() as TeamDoc | undefined)?.name;
 	await mail({
 		to: run.email,
 		template: 'invite',
 		variables: {
+			SUBJECT: teamName ? `You’ve been added to ${teamName} on Checkpad` : 'You’ve been added to Checkpad',
 			INVITER: inviter.get('name') ?? admin.invitedBy,
-			JOINED: joined(admin.role, (team?.data() as TeamDoc | undefined)?.name),
+			JOINED: joined(admin.role, teamName),
 			ACCESS: access(admin.role, !admin.teamId),
 			NEXT: firstSteps(admin.role, !admin.teamId),
 			ADDRESS: run.email,

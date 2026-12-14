@@ -138,6 +138,7 @@ describe('inviteOrganiser', () => {
 		const [invite] = await invitesTo('new@example.com');
 		assert.equal(invite.template, 'invite');
 		assert.deepEqual(invite.variables, {
+			SUBJECT: 'You’ve been added to GDG Invite on Checkpad',
 			INVITER: 'Russal Arya',
 			JOINED: 'to GDG Invite as a team member',
 			ACCESS: 'You can check people in at the team’s events.',
