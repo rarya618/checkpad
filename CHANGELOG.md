@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.16.2 (2026-12-23)
+
+- [organisers] The date picker marks the days your team already has events on and names them, and the date field says when the date you choose clashes
+- [organisers] Tabs in the date picker jump straight to any of the next few months, and its days are larger
+- [organisers] Start and end times are laid out an hour to a row, with the event's length shown as you choose its end
+- [organisers] On phones, the date and time pickers in Event settings no longer open behind the tab bar
+
 ## 1.16.1 (2026-12-23)
 
 - [organisers] The settings you switch on and off, such as Multi-day event, have larger titles and notes
