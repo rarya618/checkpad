@@ -4,6 +4,12 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.15.2 (2026-12-23)
+
+- [organisers] Dropdowns open in line with their field, without cutting off or wrapping their options, and stay inside the window; filters on Analytics keep one width
+- [organisers] Menus near the bottom of the window open upwards, and the highlighted option is easier to see in menus and venue suggestions
+- [organisers] Space chooses an option again after typing to jump to it in a dropdown
+
 ## 1.15.1 (2026-12-23)
 
 - [organisers] People on Approvals fold down to their name, record and filter answers, opening smoothly to show everything, with Expand all to open the whole list
