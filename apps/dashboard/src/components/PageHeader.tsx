@@ -61,8 +61,8 @@ export default function PageHeader({
 					{titleAddon}
 				</div>
 				{/* As tall as the sidebar logo (36px), which the title fills; taller buttons overhang it
-				    evenly, so the title stays level with the logo */}
-				<div className="contents md:flex md:h-9 md:max-w-full md:items-center">{actions}</div>
+				    evenly (up to 42px), so the title stays level with the logo. Actions that wrap make it taller */}
+				<div className="contents md:flex md:min-h-9 md:max-w-full md:items-center md:*:-my-0.75">{actions}</div>
 			</div>
 		</header>
 	);
