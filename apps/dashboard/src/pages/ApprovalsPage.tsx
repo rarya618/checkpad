@@ -1,6 +1,6 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { formatDay } from '@checkpad/shared/format';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import copy from '../assets/copy.svg';
 import download from '../assets/download.svg';
@@ -453,7 +453,7 @@ function CandidateRow({
 	const hidden = answers.length - keyAnswers.length;
 	const details = `details-${c.key}`;
 	return (
-		<li className={`grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-b border-light-blue last:border-b-0 md:grid-cols-[auto_minmax(0,13rem)_minmax(0,1fr)_auto_auto] md:gap-x-6 ${open ? 'gap-y-3 py-4' : 'gap-y-2 py-3'}`}>
+		<li className={`grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-b border-light-blue last:border-b-0 md:grid-cols-[auto_minmax(0,13rem)_minmax(0,1fr)_auto_auto] md:gap-x-6 gap-y-2 py-3`}>
 			<input type="checkbox" checked={chosen} onChange={(e) => onChoose(e.target.checked)} aria-label={`Choose ${label}`} className="col-start-1 row-start-1 mt-1 size-4 accent-dark-blue" />
 
 			<button
@@ -465,7 +465,7 @@ function CandidateRow({
 				title={open ? 'Hide details' : 'Show details'}
 				className="col-start-3 row-start-1 flex size-9 items-center justify-center self-start rounded-lg hover:bg-light-blue/60 md:col-start-5"
 			>
-				<img src={chevron} alt="" width={18} height={18} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+				<img src={chevron} alt="" width={18} height={18} className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
 			</button>
 
 			<div className="col-start-2 row-start-1 flex min-w-0 flex-col gap-0.5">
@@ -473,14 +473,14 @@ function CandidateRow({
 					{label}
 				</button>
 				{c.name && <p className="truncate text-sm text-med-blue">{c.email}</p>}
-				{open && (c.registeredAt || c.ticketType) && (
-					<p className="truncate text-sm text-dark-blue/70">
-						{[c.ticketType, c.registeredAt && `Registered ${day(c.registeredAt)}`].filter(Boolean).join(' · ')}
-					</p>
+				{(c.registeredAt || c.ticketType) && (
+					<Fold open={open}>
+						<p className="truncate text-sm text-dark-blue/70">{[c.ticketType, c.registeredAt && `Registered ${day(c.registeredAt)}`].filter(Boolean).join(' · ')}</p>
+					</Fold>
 				)}
 			</div>
 
-			<div id={details} className={`col-span-2 col-start-2 flex min-w-0 flex-col md:col-span-1 md:col-start-3 md:row-start-1 ${open ? 'gap-3' : 'gap-1.5'}`}>
+			<div id={details} className={`col-span-2 col-start-2 flex min-w-0 flex-col md:col-span-1 md:col-start-3 md:row-start-1`}>
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm leading-normal">
 					{c.history ? (
 						<p>
@@ -492,36 +492,43 @@ function CandidateRow({
 					)}
 					<PersonFlags flags={flags} />
 				</div>
-				{!open && keyAnswers.length > 0 && (
-					<dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm leading-normal">
-						{keyAnswers.map(([q, a]) => (
-							<div key={q} className="flex min-w-0 max-w-full gap-1.5">
-								<dt className="max-w-48 truncate text-dark-blue/70" title={q}>
-									{q}
-								</dt>
-								<dd className="truncate font-semibold" title={a}>
-									{a}
-								</dd>
-							</div>
-						))}
-					</dl>
+				{/* Folded and unfolded content swap in one motion: one closes as the other opens */}
+				{(keyAnswers.length > 0 || hidden > 0) && (
+					<Fold open={!open}>
+						{keyAnswers.length > 0 && (
+							<dl className="flex flex-wrap gap-x-4 gap-y-1 pt-1.5 text-sm leading-normal">
+								{keyAnswers.map(([q, a]) => (
+									<div key={q} className="flex min-w-0 max-w-full gap-1.5">
+										<dt className="max-w-48 truncate text-dark-blue/70" title={q}>
+											{q}
+										</dt>
+										<dd className="truncate font-semibold" title={a}>
+											{a}
+										</dd>
+									</div>
+								))}
+							</dl>
+						)}
+						{hidden > 0 && (
+							<button type="button" onClick={onToggle} className="mt-1.5 text-sm text-med-blue underline-offset-2 hover:underline">
+								{keyAnswers.length ? `${hidden} more answer${hidden === 1 ? '' : 's'}` : `${hidden} answer${hidden === 1 ? '' : 's'}`}
+							</button>
+						)}
+					</Fold>
 				)}
-				{!open && hidden > 0 && (
-					<button type="button" onClick={onToggle} className="self-start text-sm text-med-blue underline-offset-2 hover:underline">
-						{keyAnswers.length ? `${hidden} more answer${hidden === 1 ? '' : 's'}` : `${hidden} answer${hidden === 1 ? '' : 's'}`}
-					</button>
-				)}
-				{open && answers.length > 0 && (
-					<dl className="flex flex-col gap-2 text-sm leading-normal">
-						{answers.map(([q, a]) => (
-							<div key={q} className="min-w-0">
-								<dt className="text-dark-blue/70">{q}</dt>
-								<dd className="line-clamp-4 break-words whitespace-pre-line" title={a}>
-									{a}
-								</dd>
-							</div>
-						))}
-					</dl>
+				{answers.length > 0 && (
+					<Fold open={open}>
+						<dl className="flex flex-col gap-2 pt-3 text-sm leading-normal">
+							{answers.map(([q, a]) => (
+								<div key={q} className="min-w-0">
+									<dt className="text-dark-blue/70">{q}</dt>
+									<dd className="line-clamp-4 break-words whitespace-pre-line" title={a}>
+										{a}
+									</dd>
+								</div>
+							))}
+						</dl>
+					</Fold>
 				)}
 			</div>
 
@@ -564,6 +571,19 @@ function CandidateRow({
 }
 
 const EXPAND_KEY = 'checkpad:approvals-expanded';
+
+/**
+ * Part of an entry that shows only folded or only unfolded: its track grows from nothing to its
+ * height and back as it fades (data-expander, index.css, as Events' past events fold). Inert
+ * while closed, so what can't be seen can't be tabbed to.
+ */
+function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+	return (
+		<div data-expander="" data-open={open ? '' : undefined} inert={!open}>
+			<div className="overflow-hidden">{children}</div>
+		</div>
+	);
+}
 
 const rank = (event: DashboardEvent, question: string) => {
 	const i = event.filterQuestions.indexOf(question);
