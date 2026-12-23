@@ -109,6 +109,7 @@ describe('cleanUpDeletedEvent', () => {
 		await event.collection('declines').doc('GOOGA009').set({ ...person('d@example.com'), status: 'declined' });
 		await event.collection('draw').doc('GOOGA001').set({ result: 'won' });
 		await event.collection('requests').doc('gst-1').set(person('r@example.com'));
+		await event.collection('approvals').doc('gst-2').set({ outcome: 'approved' });
 		await event.collection('payments').doc('GOOGA001').set({ source: 'humanitix', amounts: { paid: 5175 } });
 		await event.delete();
 		await eventually(async () => {
@@ -117,6 +118,7 @@ describe('cleanUpDeletedEvent', () => {
 			assert.equal((await event.collection('draw').get()).size, 0);
 			assert.equal((await event.collection('payments').get()).size, 0);
 			assert.equal((await event.collection('requests').get()).size, 0);
+			assert.equal((await event.collection('approvals').get()).size, 0);
 			assert.deepEqual((await db.collection('slugs').get()).docs.map((d) => d.id), ['someone-else']);
 		});
 	});

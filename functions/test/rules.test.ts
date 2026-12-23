@@ -772,6 +772,33 @@ describe('approval requests', () => {
 	});
 });
 
+describe('approval outcomes', () => {
+	const settled = (by: string, fields: Record<string, unknown> = {}) => ({ outcome: 'approved', settledAt: serverTimestamp(), settledBy: by, ...fields });
+	const ref = (db: Firestore) => doc(db, 'events/syd/approvals/gst-Penny');
+
+	test('organisers and admins save, replace and read them', async () => {
+		await assertSucceeds(setDoc(ref(priya()), settled('priya@example.com')));
+		await assertSucceeds(setDoc(ref(ada()), settled('ada@example.com', { outcome: 'declined' })));
+		await assertSucceeds(getDocs(collection(priya(), 'events/syd/approvals')));
+	});
+
+	test('they hold a known outcome, saved now by whoever imports, and nothing about who it was', async () => {
+		await assertFails(setDoc(ref(priya()), settled('priya@example.com', { outcome: 'maybe' })));
+		await assertFails(setDoc(ref(priya()), settled('ada@example.com')));
+		await assertFails(setDoc(ref(priya()), settled('priya@example.com', { settledAt: Timestamp.now() })));
+		await assertFails(setDoc(ref(priya()), settled('priya@example.com', { email: 'penny@example.com' })));
+		await assertFails(setDoc(ref(priya()), { outcome: 'approved' }));
+	});
+
+	test('volunteers and other teams can’t see or save them', async () => {
+		await assertSucceeds(setDoc(ref(priya()), settled('priya@example.com')));
+		await assertFails(getDoc(ref(tom())));
+		await assertFails(getDoc(ref(mel())));
+		await assertFails(setDoc(ref(tom()), settled('tom@example.com')));
+		await assertFails(setDoc(ref(mel()), settled('mel@example.com')));
+	});
+});
+
 describe('notes about attendees', () => {
 	const note = (by: string, fields: Record<string, unknown> = {}) => ({ note: 'Asked to be seated near the front', flagged: false, updatedAt: serverTimestamp(), updatedBy: by, ...fields });
 	const ref = (db: Firestore, team = 'sydney', email = 'jane@example.com') => doc(db, `teams/${team}/people/${email}`);

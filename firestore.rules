@@ -468,7 +468,8 @@ service cloud.firestore {
       // events/{eventId}/requests/{ticket}: someone waiting for approval on the platform (Luma's
       // pending guests), saved by imports so organisers can review them with their history. A
       // decision here is a note for whoever approves them on the platform: the next import that
-      // finds them approved or declined there deletes the request. Organisers only.
+      // finds them approved or declined there deletes the request, leaving its outcome in approvals.
+      // Organisers only.
 
       function isRequest(ticket, data) {
         return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'requestSeenAt', 'importedAt', 'importedBy'])
@@ -509,6 +510,24 @@ service cloud.firestore {
           && isRequest(ticket, request.resource.data)
           && ((request.resource.data.get('decidedAt', null) == request.time && request.resource.data.get('decidedBy', null) == myEmail())
             || !request.resource.data.keys().hasAny(['decision', 'decidedAt', 'decidedBy']));
+      }
+
+      // events/{eventId}/approvals/{ticket}: what became of a request once an import found it
+      // settled on the platform, for Analytics. Only the outcome: who it was is on the attendee
+      // list or in declines, if anywhere. A request made and settled again replaces it. Organisers only.
+
+      function isApproval(ticket, data) {
+        return data.keys().hasOnly(['outcome', 'settledAt', 'settledBy'])
+          && ticket.size() <= 100
+          && data.outcome in ['approved', 'declined', 'waitlisted', 'withdrew']
+          && data.settledAt == request.time
+          && data.settledBy == myEmail();
+      }
+
+      match /approvals/{ticket} {
+        allow read: if runsTeam(eventTeams(eventId));
+        allow create, update: if runsTeam(eventTeams(eventId))
+          && isApproval(ticket, request.resource.data);
       }
 
       // events/{eventId}/payments/{ticket}: what was paid for each imported ticket, its fees
