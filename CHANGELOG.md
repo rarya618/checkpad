@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.15.1 (2026-12-23)
+
+- [organisers] People on Approvals fold down to their name, record and filter answers, opening smoothly to show everything, with Expand all to open the whole list
+- [organisers] Registration answers are easier to read: larger, with more room beside each person, as Approve and Decline become icon buttons on wider screens
+
 ## 1.15.0 (2026-12-23)
 
 - [organisers] A new Approvals page for each event: importing a Luma guest list saves the guests waiting for approval, so organisers can approve or decline them in Checkpad, then copy the emails or download a CSV to finish on Luma; the next import clears anyone Luma has settled
