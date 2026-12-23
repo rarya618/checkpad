@@ -1,7 +1,8 @@
 // Numbers for Figma "Event analytics" and "Analytics". They use only check-in times, walk-in
 // flags, imported ticket types and emails (docs/migration-plan.md, Analytics data).
 import { formatDay, formatTime, formatTimes } from '@checkpad/shared/format';
-import type { DeclineStatus } from './attendeeImport';
+import type { Approvals } from './approvals';
+import type { ApprovalOutcome, DeclineStatus } from './attendeeImport';
 import type { Decline } from './declines';
 import type { DashboardEvent } from './events';
 import type { RosterAttendee } from './roster';
@@ -272,6 +273,63 @@ export interface WaitlistResult {
 export function waitlistResult(roster: Pick<RosterAttendee, 'waitlisted' | 'checkedInAt' | 'noLongerComing'>[]): WaitlistResult {
 	const waitlist = roster.filter((a) => a.waitlisted && (!a.noLongerComing || a.checkedInAt));
 	return { total: waitlist.length, letIn: waitlist.filter((a) => a.checkedInAt).length };
+}
+
+export interface ApprovalResult {
+	/** Everyone an import found waiting for approval, settled since or not. */
+	total: number;
+	approved: number;
+	/** Approved, of those approved or declined, as a whole percentage; null before anyone is either. */
+	rate: number | null;
+	declined: number;
+	/** Of those approved, how many checked in. */
+	came: number;
+	/** Not settled on the platform, as of the last import. */
+	waiting: number;
+	/** Of those waiting, how many were approved or declined on Approvals, so only need doing on the platform. */
+	decidedHere: number;
+	/** What became of them, as a share of everyone; only the outcomes with anyone in them. */
+	byOutcome: { name: string; checkedIn: number; total: number }[];
+}
+
+/**
+ * What became of one event's approval requests. Anyone with a place on the list now was approved,
+ * whatever they were when their request was settled: the waitlist moves up, and hosts change their minds.
+ */
+export function approvalResult(
+	{ waiting, settled }: { waiting: Pick<Approvals['waiting'][number], 'ticket' | 'decision'>[]; settled: Approvals['settled'] },
+	roster: Pick<RosterAttendee, 'ticket' | 'mergedTickets' | 'checkedInAt' | 'waitlisted' | 'noLongerComing'>[],
+): ApprovalResult {
+	const onList = new Map(roster.flatMap((a) => [a.ticket, ...(a.mergedTickets ?? [])].flatMap((t) => (t ? [[t.toLowerCase(), a] as const] : []))));
+	const pending = new Set(waiting.map((r) => r.ticket.toLowerCase()));
+	const counts: Record<ApprovalOutcome, number> = { approved: 0, declined: 0, waitlisted: 0, withdrew: 0 };
+	let came = 0;
+	for (const { ticket, outcome } of settled) {
+		// Asked again since: they're waiting, not settled
+		if (pending.has(ticket.toLowerCase())) continue;
+		const attendee = onList.get(ticket.toLowerCase());
+		const now = attendee && (attendee.checkedInAt || (!attendee.waitlisted && !attendee.noLongerComing)) ? 'approved' : outcome;
+		counts[now]++;
+		if (attendee?.checkedInAt) came++;
+	}
+	const total = waiting.length + Object.values(counts).reduce((n, c) => n + c, 0);
+	const decided = counts.approved + counts.declined;
+	return {
+		total,
+		approved: counts.approved,
+		rate: decided ? percent(counts.approved, decided) : null,
+		declined: counts.declined,
+		came,
+		waiting: waiting.length,
+		decidedHere: waiting.filter((r) => r.decision).length,
+		byOutcome: [
+			{ name: 'Approved', checkedIn: counts.approved, total },
+			{ name: 'Declined', checkedIn: counts.declined, total },
+			{ name: 'Waitlisted', checkedIn: counts.waitlisted, total },
+			{ name: 'Withdrew', checkedIn: counts.withdrew, total },
+			{ name: 'Still waiting', checkedIn: waiting.length, total },
+		].filter((o) => o.checkedIn),
+	};
 }
 
 export const declineStatuses: { id: DeclineStatus; label: string }[] = [

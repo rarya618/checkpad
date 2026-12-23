@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalBins, busiestBin, byEmailDomain, clubDomains, counted, domainName, dropOuts, formatOffset, pooledTurnout, regulars, topDomains, waitlistResult } from './analytics';
+import { approvalResult, arrivalBins, busiestBin, byEmailDomain, clubDomains, counted, domainName, dropOuts, formatOffset, pooledTurnout, regulars, topDomains, waitlistResult } from './analytics';
 import type { DashboardEvent } from './events';
 import type { RosterAttendee } from './roster';
 
@@ -32,6 +32,48 @@ describe('dropOuts', () => {
 
 	it('is nothing out of nothing, not a share of it', () => {
 		expect(dropOuts([], [])).toEqual({ droppedOut: 0, registered: 0, rate: 0, byStatus: [], cameAnyway: 0 });
+	});
+});
+
+describe('approvalResult', () => {
+	it('counts what became of everyone who asked, and which of those approved came', () => {
+		const r = approvalResult(
+			{
+				waiting: [{ ticket: 'W1' }, { ticket: 'W2', decision: 'approve' }],
+				settled: [
+					{ ticket: 'a1', outcome: 'approved' },
+					{ ticket: 'A2', outcome: 'approved' },
+					{ ticket: 'A3', outcome: 'approved' },
+					{ ticket: 'D1', outcome: 'declined' },
+					{ ticket: 'N1', outcome: 'withdrew' },
+				],
+			},
+			// A3 cancelled after being approved, and has left the list
+			[person('A1', true), person('A2')],
+		);
+		expect(r).toMatchObject({ total: 7, approved: 3, declined: 1, rate: 75, came: 1, waiting: 2, decidedHere: 1 });
+		expect(r.byOutcome.map((o) => [o.name, o.checkedIn])).toEqual([
+			['Approved', 3],
+			['Declined', 1],
+			['Withdrew', 1],
+			['Still waiting', 2],
+		]);
+	});
+
+	it('goes by the list and any new request over how a request was first settled', () => {
+		const settled = [
+			{ ticket: 'T1', outcome: 'waitlisted' as const },
+			{ ticket: 'T2', outcome: 'waitlisted' as const },
+			{ ticket: 'T3', outcome: 'declined' as const },
+			{ ticket: 'T4', outcome: 'declined' as const },
+		];
+		// T1 got a place, T2 is still on the waitlist, T3 joined under a merged ticket, T4 asked again
+		const roster = [person('T1'), { ...person('T2'), waitlisted: true as const }, { ...person('X'), mergedTickets: ['T3'] }];
+		expect(approvalResult({ waiting: [{ ticket: 'T4' }], settled }, roster)).toMatchObject({ total: 4, approved: 2, declined: 0, waiting: 1, rate: 100 });
+	});
+
+	it('has no rate until someone is approved or declined', () => {
+		expect(approvalResult({ waiting: [{ ticket: 'T1' }], settled: [] }, [])).toMatchObject({ total: 1, rate: null, waiting: 1 });
 	});
 });
 

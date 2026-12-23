@@ -1,12 +1,13 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Section, SectionRail } from '../components/AnalyticsSections';
 import { AnswerRow, BarChart, ChartCard, CheckedInRow, LineChart, MANY_TICKET_TYPES, SplitBar, StatTile, TicketTypeRows, type Series } from '../components/Charts';
 import EventOverview from '../components/EventOverview';
 import { EventTicketSales } from '../components/TicketSales';
 import PageHeader from '../components/PageHeader';
 import {
+	approvalResult,
 	arrivalBins,
 	arrivalTiming,
 	busiestBin,
@@ -41,6 +42,7 @@ import {
 	type ArrivalBin,
 	type Comparison,
 } from '../lib/analytics';
+import { useApprovals } from '../lib/approvals';
 import type { ImportPlan } from '../lib/attendeeImport';
 import { useDeclines } from '../lib/declines';
 import { useEvent, useEvents } from '../lib/events';
@@ -111,6 +113,9 @@ export default function EventAnalyticsPage() {
 	const dropped = useMemo(() => (declines ? dropOuts(roster, declines) : null), [roster, declines]);
 	// Imports before 1.7.0 didn't save them, and Bevy's files don't say, so none isn't nobody
 	const dropsRecorded = Boolean(event.declinesRecordedAt) || Boolean(declines?.length);
+	// Who asked for approval and what became of them, for organisers too
+	const approvals = useApprovals(event, canEdit);
+	const asked = useMemo(() => (approvals ? approvalResult(approvals, wholeList) : null), [approvals, wholeList]);
 
 	// First-timers need the earlier events of any of its teams, and the team average the owner team's
 	const events = useEvents();
@@ -200,6 +205,31 @@ export default function EventAnalyticsPage() {
 							</ChartCard>
 						)}
 					</div>
+					{/* Only events that need approval have any */}
+					{asked && asked.total > 0 && (
+						<ChartCard level={4} title="Approvals" caption="Waiting for approval on the platform when a list was imported, and what became of them">
+							<div className="flex flex-col gap-4 md:flex-row md:items-start">
+								<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
+									<Figure label="Requests" value={String(asked.total)} />
+									<Figure label="Approval rate" value={asked.rate === null ? '–' : `${asked.rate}%`} />
+									<Figure label="Approved and came" value={arrived && asked.approved ? `${asked.came} of ${asked.approved}` : '–'} />
+								</dl>
+								<div className="flex min-w-0 flex-1 flex-col gap-3">
+									{asked.byOutcome.map((o) => (
+										<CheckedInRow key={o.name} {...o} />
+									))}
+									{asked.waiting > 0 && (
+										<p className="text-xs text-med-blue">
+											{asked.decidedHere > 0 && `${asked.decidedHere} of those waiting ${asked.decidedHere === 1 ? 'is' : 'are'} decided here, but not on the platform as of the last import. `}
+											<Link to={`/events/${event.slug}/approvals`} className="font-bold text-dark-blue underline underline-offset-2">
+												Open Approvals
+											</Link>
+										</p>
+									)}
+								</div>
+							</div>
+						</ChartCard>
+					)}
 					{canEdit && (registeredCount > 0 || dropsRecorded) && (
 						<ChartCard level={4} title="Dropped out" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
 							{!dropped ? (

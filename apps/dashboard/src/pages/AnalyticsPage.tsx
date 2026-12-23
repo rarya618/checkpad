@@ -7,6 +7,7 @@ import { AnswerRow, BarChart, ChartCard, CheckedInRow, StatTile, TicketTypeRows,
 import PageHeader from '../components/PageHeader';
 import Filter from '../components/FilterSelect';
 import {
+	approvalResult,
 	byTicketType,
 	checkInMethods,
 	countedAll,
@@ -41,6 +42,7 @@ import {
 	type EventResult,
 	type Person,
 } from '../lib/analytics';
+import { useApprovalsFor } from '../lib/approvals';
 import { useDeclinesFor } from '../lib/declines';
 import { useEvents } from '../lib/events';
 import { useCanEditEvents, useMe } from '../lib/organisers';
@@ -74,6 +76,10 @@ const answerSeries: Series[] = [
 	{ name: 'Not checked in', className: HOLLOW },
 ];
 const dropOutSeries: Series[] = [{ name: 'Dropped out', className: 'bg-dark-blue' }];
+const approvalSeries: Series[] = [
+	{ name: 'Approved', className: 'bg-dark-blue' },
+	{ name: 'Not approved', className: HOLLOW },
+];
 const LIST_LENGTH = 8;
 
 // Figma "Analytics" (across events) at 75% scale. Phones get the tiles two by two, and a
@@ -162,6 +168,21 @@ export default function AnalyticsPage() {
 	// Pooled, like turnout: everyone who dropped out of everyone who registered, so big nights count by size
 	const droppedOut = dropsRecorded.reduce((n, d) => n + d.droppedOut, 0);
 	const droppable = dropsRecorded.reduce((n, d) => n + d.registered, 0);
+	// Who asked for approval, for organisers, at the events that needed it; pooled the same way
+	const allApprovals = useApprovalsFor(included, canEdit);
+	const asked = useMemo(
+		() =>
+			included.map((e) => {
+				const approvals = allApprovals?.[e.id];
+				const result = approvals ? approvalResult(approvals, lists[e.id] ?? []) : null;
+				return result?.total ? result : null;
+			}),
+		[included, allApprovals, lists],
+	);
+	const askedEvents = asked.filter((a) => a !== null);
+	const approved = askedEvents.reduce((n, a) => n + a.approved, 0);
+	const approvedOrDeclined = askedEvents.reduce((n, a) => n + a.approved + a.declined, 0);
+	const approvedCame = askedEvents.reduce((n, a) => n + a.came, 0);
 	const currency = sold.find((s) => s.currency)?.currency ?? null;
 	const earnedOf = (s: (typeof sales)[number]) => (s ? (s.totals[s.earnedKey] ?? 0) : 0);
 	const totalEarned = sold.reduce((n, s) => n + earnedOf(s), 0);
@@ -358,6 +379,39 @@ export default function AnalyticsPage() {
 												Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import each event’s list again to add them.
 											</p>
 										)}
+									</ChartCard>
+								)}
+								{/* Only teams whose events need approval have any */}
+								{loaded && askedEvents.length > 0 && (
+									<ChartCard level={3} title="Approvals by event" caption="Waiting for approval on the platform when a list was imported, by whether they were approved" legend={approvalSeries}>
+										{approvedOrDeclined > 0 && (
+											<p className="text-sm leading-normal text-med-blue">
+												<strong className="text-dark-blue">{percent(approved, approvedOrDeclined)}%</strong> of the {approvedOrDeclined} approved or declined were approved
+												{approved > 0 && (
+													<>
+														, and <strong className="text-dark-blue">{percent(approvedCame, approved)}%</strong> of those approved came
+													</>
+												)}
+											</p>
+										)}
+										<BarChart
+											label="Approvals by event"
+											heading="Event"
+											series={approvalSeries}
+											ticks={niceTicks(maxOf(askedEvents.map((a) => a.total), 1))}
+											bars={results.map((r, i) => {
+												const a = asked[i];
+												return {
+													label: axisLabel(r, i),
+													values: a ? [a.approved, a.total - a.approved] : [0, 0],
+													cells: a ? undefined : ['–', '–'],
+													title: r.event.name,
+													lines: a
+														? [...a.byOutcome.map((o) => `${o.checkedIn} ${o.name.toLowerCase()}`), ...(a.approved ? [`${a.came} of ${a.approved} approved came`] : [])]
+														: ['Nobody was waiting for approval in an imported list'],
+												};
+											})}
+										/>
 									</ChartCard>
 								)}
 								</div>
