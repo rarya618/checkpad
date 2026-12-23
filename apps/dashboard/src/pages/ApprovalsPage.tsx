@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'react-router';
 import copy from '../assets/copy.svg';
 import download from '../assets/download.svg';
 import magnifyingGlass from '../assets/magnifying-glass.svg';
+import chevron from '../assets/chevron-small.svg';
 import searchEmpty from '../assets/search-empty.svg';
 import sliders from '../assets/sliders.svg';
 import undo from '../assets/undo.svg';
@@ -147,6 +148,16 @@ export default function ApprovalsPage() {
 	const sort = (params.get('sort') ?? 'reliable') as Sort;
 	const [query, setQuery] = useState('');
 	const [choosingQuestions, setChoosingQuestions] = useState(false);
+	// Entries fold to who, their record and the filter questions' answers; Expand all is remembered on this device
+	const [expandAll, setExpandAll] = useState(() => localStorage.getItem(EXPAND_KEY) === '1');
+	const [flipped, setFlipped] = useState<Set<string>>(new Set());
+	const isOpen = (key: string) => expandAll !== flipped.has(key);
+	const flip = (key: string) => setFlipped((f) => (f.has(key) ? new Set([...f].filter((k) => k !== key)) : new Set(f).add(key)));
+	const setAllOpen = (open: boolean) => {
+		setExpandAll(open);
+		setFlipped(new Set());
+		localStorage.setItem(EXPAND_KEY, open ? '1' : '0');
+	};
 
 	// The organisers' filter questions, each offering the answers given by the people in this view
 	const answerFilters = decodeAnswerFilters(params.getAll('answer'), event.filterQuestions);
@@ -316,6 +327,11 @@ export default function ApprovalsPage() {
 										<input type="checkbox" checked={allChosen} onChange={(e) => setSelected(e.target.checked ? new Set(shown.map((c) => c.key)) : new Set())} className="size-4 accent-dark-blue" />
 										{chosen.length ? `${chosen.length} chosen` : `Choose all ${shown.length}`}
 									</label>
+									{chosen.length === 0 && (
+										<button type="button" onClick={() => setAllOpen(!shown.every((c) => isOpen(c.key)))} className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold hover:bg-light-blue/50 max-md:min-h-11">
+											{shown.every((c) => isOpen(c.key)) ? 'Collapse all' : 'Expand all'}
+										</button>
+									)}
 									{chosen.length > 0 && (
 										<div className="flex flex-wrap gap-2 md:ml-auto">
 											{view === 'review' && (
@@ -386,6 +402,8 @@ export default function ApprovalsPage() {
 											chosen={selected.has(c.key)}
 											onChoose={(on) => toggle(c.key, on)}
 											onDecide={(d) => decideAll([c], d)}
+											open={isOpen(c.key)}
+											onToggle={() => flip(c.key)}
 											onOpen={() => setPerson({ name: c.name, emails: c.emails, ...(c.answers && { answers: c.answers }) })}
 										/>
 									))}
@@ -410,9 +428,13 @@ function CandidateRow({
 	onChoose,
 	onDecide,
 	onOpen,
+	open,
+	onToggle,
 }: {
 	event: DashboardEvent;
 	candidate: Candidate;
+	open: boolean;
+	onToggle: () => void;
 	chosen: boolean;
 	onChoose: (on: boolean) => void;
 	onDecide: (decision: Decision | null) => void;
@@ -426,23 +448,39 @@ function CandidateRow({
 	const [record, ...more] = c.history ? summaryOf(c.history, day).split(' · ') : [];
 	// The event's filter questions first, as the ones the organisers decide on
 	const answers = Object.entries(c.answers ?? {}).sort(([a], [b]) => rank(event, a) - rank(event, b));
+	// Folded, only the filter questions' answers show, one short line each
+	const keyAnswers = answers.filter(([q]) => event.filterQuestions.includes(q));
+	const hidden = answers.length - keyAnswers.length;
+	const details = `details-${c.key}`;
 	return (
-		<li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-light-blue py-4 last:border-b-0 md:grid-cols-[auto_minmax(0,13rem)_minmax(0,1fr)_auto] md:gap-x-6">
-			<input type="checkbox" checked={chosen} onChange={(e) => onChoose(e.target.checked)} aria-label={`Choose ${label}`} className="mt-1 size-4 accent-dark-blue" />
+		<li className={`grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-b border-light-blue last:border-b-0 md:grid-cols-[auto_minmax(0,13rem)_minmax(0,1fr)_auto_auto] md:gap-x-6 ${open ? 'gap-y-3 py-4' : 'gap-y-2 py-3'}`}>
+			<input type="checkbox" checked={chosen} onChange={(e) => onChoose(e.target.checked)} aria-label={`Choose ${label}`} className="col-start-1 row-start-1 mt-1 size-4 accent-dark-blue" />
 
-			<div className="flex min-w-0 flex-col gap-0.5">
+			<button
+				type="button"
+				onClick={onToggle}
+				aria-expanded={open}
+				aria-controls={details}
+				aria-label={`${open ? 'Hide' : 'Show'} details for ${label}`}
+				title={open ? 'Hide details' : 'Show details'}
+				className="col-start-3 row-start-1 flex size-9 items-center justify-center self-start rounded-lg hover:bg-light-blue/60 md:col-start-5"
+			>
+				<img src={chevron} alt="" width={18} height={18} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+			</button>
+
+			<div className="col-start-2 row-start-1 flex min-w-0 flex-col gap-0.5">
 				<button type="button" onClick={onOpen} className="min-w-0 truncate text-left font-display text-base underline-offset-2 hover:underline">
 					{label}
 				</button>
 				{c.name && <p className="truncate text-sm text-med-blue">{c.email}</p>}
-				{(c.registeredAt || c.ticketType) && (
+				{open && (c.registeredAt || c.ticketType) && (
 					<p className="truncate text-sm text-dark-blue/70">
 						{[c.ticketType, c.registeredAt && `Registered ${day(c.registeredAt)}`].filter(Boolean).join(' · ')}
 					</p>
 				)}
 			</div>
 
-			<div className="col-start-2 flex min-w-0 flex-col gap-3 md:col-start-auto">
+			<div id={details} className={`col-span-2 col-start-2 flex min-w-0 flex-col md:col-span-1 md:col-start-3 md:row-start-1 ${open ? 'gap-3' : 'gap-1.5'}`}>
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm leading-normal">
 					{c.history ? (
 						<p>
@@ -454,7 +492,26 @@ function CandidateRow({
 					)}
 					<PersonFlags flags={flags} />
 				</div>
-				{answers.length > 0 && (
+				{!open && keyAnswers.length > 0 && (
+					<dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm leading-normal">
+						{keyAnswers.map(([q, a]) => (
+							<div key={q} className="flex min-w-0 max-w-full gap-1.5">
+								<dt className="max-w-48 truncate text-dark-blue/70" title={q}>
+									{q}
+								</dt>
+								<dd className="truncate font-semibold" title={a}>
+									{a}
+								</dd>
+							</div>
+						))}
+					</dl>
+				)}
+				{!open && hidden > 0 && (
+					<button type="button" onClick={onToggle} className="self-start text-sm text-med-blue underline-offset-2 hover:underline">
+						{keyAnswers.length ? `${hidden} more answer${hidden === 1 ? '' : 's'}` : `${hidden} answer${hidden === 1 ? '' : 's'}`}
+					</button>
+				)}
+				{open && answers.length > 0 && (
 					<dl className="flex flex-col gap-2 text-sm leading-normal">
 						{answers.map(([q, a]) => (
 							<div key={q} className="min-w-0">
@@ -468,7 +525,7 @@ function CandidateRow({
 				)}
 			</div>
 
-			<div className={`col-start-2 items-start gap-2 md:col-start-auto md:flex md:justify-end ${c.kind === 'request' && !c.decision ? 'grid grid-cols-2' : 'flex'}`}>
+			<div className={`col-span-2 col-start-2 items-start gap-2 md:col-span-1 md:col-start-4 md:row-start-1 md:flex md:justify-end ${c.kind === 'request' && !c.decision ? 'grid grid-cols-2' : 'flex'}`}>
 				{c.kind === 'waitlist' ? (
 					<button type="button" onClick={onOpen} className={buttonClass('secondary', 'sm')}>
 						View record
@@ -505,6 +562,8 @@ function CandidateRow({
 		</li>
 	);
 }
+
+const EXPAND_KEY = 'checkpad:approvals-expanded';
 
 const rank = (event: DashboardEvent, question: string) => {
 	const i = event.filterQuestions.indexOf(question);
