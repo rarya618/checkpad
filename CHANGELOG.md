@@ -4,6 +4,15 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.16.0 (2026-12-23)
+
+- [organisers] Organisers lists everyone grouped by team, in teams that fold away, with search by name, email or team and filters by role or for people still to sign in
+- [organisers] Invites show when they were sent, and can be sent again with Resend
+- [organisers] Adding or editing an organiser shows what each role can do, and Edit team covers just the team's name, link and place
+- [organisers] Event analytics opens with its main results as tabs, each showing its own charts, with approvals in a tab of their own
+- [organisers] Analytics across events has the same layout as a single event's
+- [organisers] Organisers, its dialogs and Analytics are easier to use on phones
+
 ## 1.15.4 (2026-12-23)
 
 - [organisers] Each event's Analytics shows its approvals: how many people asked, how many were approved, declined or are still waiting, and how many of those approved came
