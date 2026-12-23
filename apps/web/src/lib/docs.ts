@@ -137,7 +137,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'The ticket number. This is how people are matched when you import again.',
 					'Ticket type, shown in the attendee list and in Analytics.',
 					'When they registered, for Analytics’ Registrations section: when people signed up, day by day, and which of them came.',
-					'Status. Only people who are going are added to the list, and people on the waitlist if you ask for them (below). People who declined, aren’t going, cancelled or were refunded are saved apart, for Analytics (below).',
+					'Status. Only people who are going are added to the list, and people on the waitlist if you ask for them (below). People waiting for your approval are saved for Approvals (see Approvals and attendee records). People who declined, aren’t going, cancelled or were refunded are saved apart, for Analytics (below).',
 					'What each ticket cost, and the discount and access codes used. These are saved apart from the attendee list, where only organisers can see them, and each import replaces them, so refunds show up. Free tickets with no code aren’t saved.',
 					'Check-ins, only if you turn on Import check-ins. People checked in on the platform but not in Checkpad are checked in at the time the platform recorded. Use it when the platform ran check-in, not alongside Checkpad.',
 				],
@@ -147,7 +147,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 			{
 				list: [
 					'are on the waitlist, unless you turn on Add people on the waitlist',
-					'are waiting for approval, or invited but not registered',
+					'are invited but not registered',
 					'have no email address, or one that isn’t valid',
 					'have no first name or no ticket number',
 					'repeat a ticket number from an earlier row',
@@ -163,6 +163,31 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 			{ tip: 'Walk-ins added by mistake can be removed from the attendee list: choose Remove walk-in from their row’s menu.' },
 			'If someone may be on the list twice, organisers see it above the attendee list: people whose emails reach the same inbox (a dot in a Gmail address, or gmai.com for gmail.com), or with the same first and last name. Choose Review, then Merge to keep one ticket, checked in if either was, or Different people so they aren’t offered again. Either email still checks a merged person in.',
 			{ tip: 'At the door, searching an email that reaches someone’s inbox (jane.doe@gmail.com for janedoe@gmail.com) finds them, and Add walk-in says when an email looks like someone already on the list, or has a misspelt domain like gmai.com.' },
+		],
+	},
+	{
+		id: 'approvals',
+		title: 'Approvals and attendee records',
+		body: [
+			'When an event needs your approval on Luma, import its guest list while guests are waiting. They aren’t added to the attendee list: they go to the event’s Approvals page, with their record at your team’s events, so you can see who has come before. Only organisers and admins see Approvals; team members don’t.',
+			'Each person shows how many of the events they had a place at they came to, when they last came, and what stands out:',
+			{
+				list: [
+					'Flagged: an organiser on your team flagged them',
+					'Repeat no-show: had a place at three or more events and never came',
+					'Often absent: came to fewer than half of three or more events they had a place at',
+					'Leaves early: marked as having left early twice or more',
+					'Often cancels: declined, cancelled or was refunded twice or more',
+					'First-timer: not on the list of any of your team’s earlier events',
+					'Regular: came to three or more events',
+					'Has a note: an organiser on your team wrote a note about them',
+				],
+			},
+			'Filter by any of these, search by name or email, and sort by Most reliable first (flagged people last, first-timers between good and poor records), by when they registered, or by name. Approve or Decline each person, or choose several and decide them together.',
+			'Checkpad can’t approve anyone on Luma for you, so deciding here is a note for whoever does it there. Once you’ve decided, Finish on Luma copies the emails of everyone approved or declined, or downloads them as a CSV, to find them in Luma’s guest list. The next import that finds them approved or declined on Luma takes them off Approvals; approved people join the attendee list as usual.',
+			'People on the waitlist (when an import adds them) are on Approvals too, ranked the same way. Choose who should get the next places and copy their emails to move them off the waitlist on your platform.',
+			'Open anyone’s record from their name on Approvals, or from View record in their row’s menu on Attendees: every event of your team’s they registered for and what happened, their turnout, and their answers to this event’s questions. Organisers can flag them and write a short note there. Notes are seen only by your team’s organisers and admins. Keep them to what happened at events: attendees can ask to see what’s kept about them.',
+			{ tip: 'On Attendees, Filter by record shows only people with a flag, such as everyone who has never come before, so you can greet them on the night.' },
 		],
 	},
 	{
@@ -283,6 +308,7 @@ const meta: Record<string, { group: (typeof GROUPS)[number]; title?: string; slu
 	'create-an-event': { group: 'Set up', description: 'Name, link, date, teams and walk-in settings.' },
 	'import-attendees': { group: 'Set up', description: 'Bring in your attendee list from Bevy, Luma or Humanitix, and import again as people register.' },
 	'import-reference': { group: 'Set up', description: 'Which columns are read, which rows are skipped, and what importing again changes.' },
+	approvals: { group: 'Set up', description: 'Review people waiting for approval or on the waitlist with their record at your team’s events.' },
 	'open-check-in': { group: 'On the night', description: 'Open self check-in and put the QR code at the door.' },
 	'on-the-night': { group: 'On the night', title: 'Checking people in', slug: 'checking-people-in', description: 'What attendees see, walk-ins, and checking people in from the dashboard.' },
 	'when-something-goes-wrong': { group: 'On the night', description: 'People not on the list, the Wi-Fi dropping, and the messages attendees might see.' },
