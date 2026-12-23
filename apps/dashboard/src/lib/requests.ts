@@ -2,8 +2,8 @@
 // Luma's pending guests, saved by each import so organisers can review them on Approvals with
 // their history at the team's events. Approving or declining here records the decision for
 // whoever acts on it on the platform, which is still where people get their place; the next
-// import that finds them approved or declined there deletes the request. Organisers only
-// (firestore.rules).
+// import that finds them approved or declined there deletes the request, keeping only the outcome
+// for Analytics (approvals.ts). Organisers only (firestore.rules).
 import { collection, deleteField, doc, onSnapshot, serverTimestamp, updateDoc, type QueryDocumentSnapshot } from 'firebase/firestore';
 import type { ImportSource } from './attendeeImport';
 import { myEmail } from './auth';
@@ -31,7 +31,7 @@ export interface ApprovalRequest {
 	decidedBy?: string;
 }
 
-function toRequest(d: QueryDocumentSnapshot): ApprovalRequest {
+export function toRequest(d: QueryDocumentSnapshot): ApprovalRequest {
 	const data = d.data({ serverTimestamps: 'estimate' });
 	return {
 		ticket: d.id,

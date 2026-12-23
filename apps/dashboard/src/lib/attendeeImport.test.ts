@@ -112,15 +112,20 @@ describe('planFromText', () => {
 	});
 
 	it('updates requests already saved, and clears those approved or declined on the platform since', () => {
-		const text = 'First name,Email,Ticket,Status\nA,a@example.com,t1,pending\nB,b@example.com,T2,approved\nC,c@example.com,T3,declined\nD,d@example.com,T4,pending\n';
-		const p = plan(text, [], { savedRequests: ['T1', 'T2', 'T3', 'T9'] });
+		const text = 'First name,Email,Ticket,Status\nA,a@example.com,t1,pending\nB,b@example.com,T2,approved\nC,c@example.com,T3,declined\nD,d@example.com,T4,pending\nE,e@example.com,T5,not going\nF,f@example.com,T6,waitlist\n';
+		const p = plan(text, [], { savedRequests: ['T1', 'T2', 'T3', 'T5', 'T6', 'T9'], addWaitlist: true });
 		expect(p.requests.map((r) => [r.ticket, r.saved])).toEqual([
 			['T1', true],
 			['T4', false],
 		]);
-		expect(p.resolvedRequests).toEqual(['T2', 'T3']);
-		expect(p.added.map((r) => r.ticket)).toEqual(['T2']);
-		expect(p.declines.map((d) => d.ticket)).toEqual(['T3']);
+		expect(p.resolvedRequests).toEqual([
+			{ ticket: 'T2', outcome: 'approved' },
+			{ ticket: 'T3', outcome: 'declined' },
+			{ ticket: 'T5', outcome: 'withdrew' },
+			{ ticket: 'T6', outcome: 'waitlisted' },
+		]);
+		expect(p.added.map((r) => r.ticket)).toEqual(['T2', 'T6']);
+		expect(p.declines.map((d) => d.ticket)).toEqual(['T3', 'T5']);
 	});
 
 	it('takes the mark off someone given a place, and puts it back on someone waitlisted again', () => {

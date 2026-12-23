@@ -95,6 +95,9 @@ export interface ImportDecline extends Omit<ImportRow, 'payment'> {
 	// `ticket` is the saved decline's or the list's spelling of it, when either has one
 }
 
+/** What became of an approval request on the platform; `withdrew` is them no longer coming before anyone approved them. */
+export type ApprovalOutcome = 'approved' | 'declined' | 'waitlisted' | 'withdrew';
+
 /** Someone the file says is waiting for approval on the platform: saved for organisers to review. */
 export interface ImportRequest extends Omit<ImportRow, 'payment' | 'waitlisted'> {
 	/** Saved by an earlier import already, so it's updated, keeping when it was first seen and any decision. */
@@ -130,8 +133,8 @@ export interface ImportPlan {
 	undeclined: string[];
 	/** Everyone waiting for approval on the platform, saved apart from the list for organisers to review (requests.ts). */
 	requests: ImportRequest[];
-	/** Saved requests the file no longer has as waiting: approved or declined on the platform, so their request is removed. */
-	resolvedRequests: string[];
+	/** Saved requests the file no longer has as waiting: settled on the platform, so their request is removed and the outcome kept for Analytics. */
+	resolvedRequests: { ticket: string; outcome: ApprovalOutcome }[];
 	/** Rows on the platform's waitlist: skipped, or added as waitlisted when `addWaitlist`. */
 	waitlist: number[];
 	/** The file has a status column, so it says who's no longer coming (Bevy's exports don't). */
@@ -471,7 +474,10 @@ export function planFromText(
 
 		// Approved or declined on the platform since the last import: no longer a request
 		const requestedAs = savedRequests.get(row.ticket.toLowerCase());
-		if (requestedAs && !pending) plan.resolvedRequests.push(requestedAs);
+		if (requestedAs && !pending) {
+			const outcome = declined === 'declined' ? 'declined' : declined ? 'withdrew' : waitlisted ? 'waitlisted' : 'approved';
+			plan.resolvedRequests.push({ ticket: requestedAs, outcome });
+		}
 		if (pending) {
 			const { payment: _, waitlisted: __, ...person } = row;
 			plan.requests.push({ ...person, ticket: requestedAs ?? row.ticket, saved: requestedAs !== undefined });
