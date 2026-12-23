@@ -13,6 +13,39 @@ export interface FigureTab {
 	note: string;
 }
 
+// Approvals and Ticket sales make five or six, which need more room to sit in one row.
+// `lap` covers a pixel of the panel, so no seam shows under the fill at fractional zoom;
+// `lastSpan` gives an odd last tab the grid's whole last row.
+const SIZES = {
+	4: {
+		row: '@2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none @2xl:rounded-b-none @2xl:px-3 @2xl:pt-3 @2xl:pb-0',
+		tab: '@2xl:px-4 @2xl:pt-4 @2xl:pb-5 @5xl:px-5',
+		value: 'text-3xl @3xl:text-4xl @5xl:text-5xl',
+		lastSpan: 'col-span-2 @2xl:col-span-1',
+		joined: '@2xl:rounded-b-none',
+		lap: '@2xl:after:block',
+		panel: '@2xl:mt-0 @2xl:rounded-t-none @2xl:border-t-0',
+	},
+	5: {
+		row: '@4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-cols-none @4xl:rounded-b-none @4xl:px-3 @4xl:pt-3 @4xl:pb-0',
+		tab: '@4xl:px-4 @4xl:pt-4 @4xl:pb-5',
+		value: 'text-3xl @6xl:text-4xl',
+		lastSpan: 'col-span-2 @4xl:col-span-1',
+		joined: '@4xl:rounded-b-none',
+		lap: '@4xl:after:block',
+		panel: '@4xl:mt-0 @4xl:rounded-t-none @4xl:border-t-0',
+	},
+	6: {
+		row: '@2xl:grid-cols-3 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-cols-none @4xl:rounded-b-none @4xl:px-3 @4xl:pt-3 @4xl:pb-0',
+		tab: '@4xl:pt-4 @4xl:pb-5 @6xl:px-4',
+		value: 'text-3xl @4xl:text-2xl @5xl:text-3xl',
+		lastSpan: '',
+		joined: '@4xl:rounded-b-none',
+		lap: '@4xl:after:block',
+		panel: '@4xl:mt-0 @4xl:rounded-t-none @4xl:border-t-0',
+	},
+};
+
 /**
  * The figures and the chosen one's panel. Wide enough, they sit in a row and the chosen one turns
  * white and joins the panel under it; otherwise they're a two-column grid above the panel, all of
@@ -53,27 +86,15 @@ export function FigureTabs({ label, tabs, chosen, onChoose, children }: { label:
 		buttons[next]?.focus();
 	}
 
-	// Ticket sales makes five, which need more room to sit in one row
-	const five = tabs.length > 4;
-	const row = five
-		? '@4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-cols-none @4xl:rounded-b-none @4xl:px-3 @4xl:pt-3 @4xl:pb-0'
-		: '@2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none @2xl:rounded-b-none @2xl:px-3 @2xl:pt-3 @2xl:pb-0';
-	const joined = five ? '@4xl:rounded-b-none' : '@2xl:rounded-b-none';
-	// Laps a pixel over the panel, so no seam shows between them at fractional zoom
-	const lap = five ? '@4xl:after:block' : '@2xl:after:block';
-	const tabSize = five ? '@4xl:px-4 @4xl:pt-4 @4xl:pb-5' : '@2xl:px-4 @2xl:pt-4 @2xl:pb-5 @5xl:px-5';
-	// An odd one out takes the grid's whole last row
-	const lastSpan = five ? 'col-span-2 @4xl:col-span-1' : 'col-span-2 @2xl:col-span-1';
-	const valueSize = five ? '@6xl:text-4xl' : '@3xl:text-4xl @5xl:text-5xl';
-	const panel = five ? '@4xl:mt-0 @4xl:rounded-t-none @4xl:border-t-0' : '@2xl:mt-0 @2xl:rounded-t-none @2xl:border-t-0';
+	const size = SIZES[tabs.length > 5 ? 6 : tabs.length > 4 ? 5 : 4];
 
 	return (
 		<div className="@container">
-			<div ref={band} role="tablist" aria-label={label} data-surface="dark" onKeyDown={onKeyDown} className={`relative grid grid-cols-2 gap-1 rounded-2xl bg-dark-blue p-2 ${row}`}>
+			<div ref={band} role="tablist" aria-label={label} data-surface="dark" onKeyDown={onKeyDown} className={`relative grid grid-cols-2 gap-1 rounded-2xl bg-dark-blue p-2 ${size.row}`}>
 				{fill && (
 					<span
 						aria-hidden="true"
-						className={`pointer-events-none absolute top-0 left-0 rounded-xl bg-white after:absolute after:inset-x-0 after:-bottom-px after:hidden after:h-px after:bg-white ${joined} ${lap} ${fill.slides ? 'motion-safe:transition-[translate,width,height] motion-safe:duration-220 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
+						className={`pointer-events-none absolute top-0 left-0 rounded-xl bg-white after:absolute after:inset-x-0 after:-bottom-px after:hidden after:h-px after:bg-white ${size.joined} ${size.lap} ${fill.slides ? 'motion-safe:transition-[translate,width,height] motion-safe:duration-220 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
 						style={{ translate: `${fill.x}px ${fill.y}px`, width: fill.w, height: fill.h }}
 					/>
 				)}
@@ -87,10 +108,10 @@ export function FigureTabs({ label, tabs, chosen, onChoose, children }: { label:
 						aria-controls={`${id}-panel`}
 						tabIndex={t.id === chosen ? 0 : -1}
 						onClick={() => onChoose(t.id)}
-						className={`group relative flex min-w-0 flex-col rounded-xl px-3 py-3 text-left leading-normal text-off-white transition-colors duration-150 hover:bg-white/10 focus-visible:-outline-offset-4 aria-selected:text-dark-blue aria-selected:outline-med-blue aria-selected:hover:bg-transparent ${joined} ${tabSize} ${tabs.length % 2 && i === tabs.length - 1 ? lastSpan : ''}`}
+						className={`group relative flex min-w-0 flex-col rounded-xl px-3 py-3 text-left leading-normal text-off-white transition-colors duration-150 hover:bg-white/10 focus-visible:-outline-offset-4 aria-selected:text-dark-blue aria-selected:outline-med-blue aria-selected:hover:bg-transparent ${size.joined} ${size.tab} ${tabs.length % 2 && i === tabs.length - 1 ? size.lastSpan : ''}`}
 					>
 						<span className="text-sm font-bold">{t.label}</span>
-						<span className={`font-display text-3xl leading-tight whitespace-nowrap tabular-nums ${valueSize}`}>{t.value}</span>
+						<span className={`font-display leading-tight whitespace-nowrap tabular-nums ${size.value}`}>{t.value}</span>
 						<span className="text-sm text-pretty text-light-blue group-aria-selected:text-med-blue">{t.note}</span>
 					</button>
 				))}
@@ -100,7 +121,7 @@ export function FigureTabs({ label, tabs, chosen, onChoose, children }: { label:
 				id={`${id}-panel`}
 				role="tabpanel"
 				aria-labelledby={`${id}-${chosen}`}
-				className={`mt-3 rounded-2xl border border-line bg-white px-5 py-6 @2xl:px-8 @2xl:py-8 ${panel}`}
+				className={`mt-3 rounded-2xl border border-line bg-white px-5 py-6 @2xl:px-8 @2xl:py-8 ${size.panel}`}
 			>
 				<div className={`flex flex-col gap-8 ${fill?.slides ? 'animate-panel-in' : ''}`}>{children}</div>
 			</div>
