@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import check from '../assets/check-blue.svg';
 import { tabBarHeight } from '../lib/viewport';
 
-// Figma "Menu" (event ⋮ menus) at 75% scale: a bordered popover under its button.
+// Figma "Menu" (event ⋮ menus) at 75% scale: a popover under its button.
 export interface MenuItem {
 	label: string;
 	/** Optional: the event switcher's items are text only. */
@@ -112,7 +112,7 @@ export default function Menu({ label, items, buttonClassName, header, placement 
 					role="menu"
 					aria-label={label}
 					data-placement={side}
-					className={`absolute z-20 flex max-h-[min(480px,70dvh)] ${menuWidth} flex-col gap-1 overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-[0_9px_30px_rgb(17_45_78/0.14)] ${
+					className={`absolute z-20 flex max-h-[min(480px,70dvh)] ${menuWidth} flex-col gap-1 overflow-y-auto rounded-xl bg-white p-1.5 lifted ${
 						side.startsWith('above') ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'
 					} ${side.endsWith('left') ? 'left-0' : 'right-0'
 					}`}

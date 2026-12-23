@@ -231,7 +231,7 @@ function TimeList({ label, prompt, value, from, onPick, onClose }: ListProps) {
 	};
 
 	return (
-		<div data-popover className="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_9px_30px_rgb(17_45_78/0.14)]">
+		<div data-popover className="flex flex-col overflow-hidden rounded-xl bg-white lifted">
 			<div
 				ref={box}
 				role="listbox"

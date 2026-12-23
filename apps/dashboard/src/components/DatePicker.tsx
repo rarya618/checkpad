@@ -184,7 +184,7 @@ export function RangeCalendar({ mode, start, end, onPick, onClose }: CalendarPro
 				onClose();
 			}}
 			data-popover
-			className="flex w-full flex-col gap-3 rounded-xl border border-line bg-white p-3 shadow-[0_9px_30px_rgb(17_45_78/0.14)] md:p-4"
+			className="flex w-full flex-col gap-3 rounded-xl bg-white p-3 lifted md:p-4"
 		>
 			<div className="flex items-center justify-between">
 				<button type="button" aria-label="Previous month" onClick={() => go(addMonths(focused, -1))} className="flex size-9 items-center justify-center rounded-md hover:bg-light-blue/60">

@@ -403,7 +403,7 @@ export function VenueField({ label, value, onChange, venues, placeholder }: { la
 							role="listbox"
 							aria-label={`Your team’s ${label.toLowerCase()}s`}
 							data-popover
-							className="absolute top-[calc(100%+6px)] right-0 left-0 z-20 flex max-h-[min(320px,50dvh)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-[0_9px_30px_rgb(17_45_78/0.14)]"
+							className="absolute top-[calc(100%+6px)] right-0 left-0 z-20 flex max-h-[min(320px,50dvh)] flex-col gap-0.5 overflow-y-auto rounded-xl bg-white p-1.5 lifted"
 						>
 							{shown.map((v, i) => (
 								<li

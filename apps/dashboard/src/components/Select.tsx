@@ -51,7 +51,7 @@ interface Props {
 	required?: boolean;
 	/** What the list holds, for the search box: "time zones", "countries". */
 	noun?: string;
-	/** The button's look: a field's filled box, or a filter's bordered one. */
+	/** The button's look: a field's filled box, or a filter's light-blue one. */
 	buttonClassName: string;
 	/** The chevron's size and place, from the field size. */
 	chevron: { size: number; right: string };
@@ -75,7 +75,7 @@ export default function Select({ value, onChange, children, id, disabled, requir
 	const [above, setAbove] = useState(false);
 	// The field as it's drawn, so the open list can take its place exactly: its height, corners,
 	// padding, type and fill, read when it opens (fields and the Analytics filters differ)
-	const [field, setField] = useState<{ width: number; height: number; radius: string; row: CSSProperties; border: number; option: CSSProperties; listHeight: number; fromRight: boolean; maxWidth: number } | null>(null);
+	const [field, setField] = useState<{ width: number; height: number; radius: string; row: CSSProperties; option: CSSProperties; listHeight: number; fromRight: boolean; maxWidth: number } | null>(null);
 	const typed = useRef({ text: '', at: 0 });
 	const shownLabel = options.find((o) => o.value === value)?.label ?? '';
 
@@ -95,9 +95,7 @@ export default function Select({ value, onChange, children, id, disabled, requir
 		const up = below < 300 && box.top > below;
 		setAbove(up);
 		const cs = getComputedStyle(el);
-		// The panel's own hairline sits outside the field, so a bordered field's border counts as padding
-		const border = parseFloat(cs.borderLeftWidth);
-		const padding = parseFloat(cs.paddingLeft) + border;
+		const padding = parseFloat(cs.paddingLeft);
 		// A list wider than its field grows to the right, so the field's text stays put; to the left when there's no room
 		const toRight = window.innerWidth - EDGE - box.left;
 		const toLeft = box.right - EDGE;
@@ -110,18 +108,17 @@ export default function Select({ value, onChange, children, id, disabled, requir
 				// Plus the hairline it draws between itself and the options, so the text sits where the field's did
 				height: el.offsetHeight + 1,
 				paddingLeft: padding,
-				paddingRight: parseFloat(cs.paddingRight) + border,
+				paddingRight: cs.paddingRight,
 				fontSize: cs.fontSize,
 				fontWeight: cs.fontWeight as CSSProperties['fontWeight'],
 				lineHeight: cs.lineHeight,
 				letterSpacing: cs.letterSpacing,
 				backgroundColor: cs.backgroundColor,
 			},
-			border,
 			option: { paddingLeft: padding - LIST_PAD, paddingRight: padding - LIST_PAD },
 			listHeight: Math.max(160, Math.min(400, (up ? box.top : below) - EDGE)),
 			fromRight,
-			maxWidth: Math.max(el.offsetWidth + 2, Math.min(LIST_WIDTH, fromRight ? toLeft : toRight)),
+			maxWidth: Math.max(el.offsetWidth, Math.min(LIST_WIDTH, fromRight ? toLeft : toRight)),
 		});
 		setQuery(startQuery);
 		const at = (startQuery ? options.filter((o) => matches(o, startQuery.toLowerCase())) : options).findIndex((o) => o.value === value);
@@ -293,12 +290,11 @@ export default function Select({ value, onChange, children, id, disabled, requir
 					onTransitionEnd={(e) => {
 						if (closing && e.target === e.currentTarget && e.propertyName === 'clip-path') finishClosing();
 					}}
-					style={{ '--field-h': `${field.height}px`, '--field-r': field.radius, [field.fromRight ? '--fold-l' : '--fold-r']: `max(0px, 100% - ${field.width + 2}px)`, borderRadius: field.radius, maxWidth: field.maxWidth } as CSSProperties}
-					// Its edge sits a pixel outside the field, so the row inside lines up with the field exactly, and
-					// is med-blue like a focused field's: the list is still the control, not a menu beside it
-					className={`absolute z-30 flex overflow-hidden border border-med-blue bg-white shadow-[0_12px_32px_rgb(17_45_78/0.16)] ${above ? '-bottom-px flex-col-reverse' : '-top-px flex-col'} ${
+					style={{ '--field-h': `${field.height}px`, '--field-r': field.radius, [field.fromRight ? '--fold-l' : '--fold-r']: `max(0px, 100% - ${field.width}px)`, borderRadius: field.radius, maxWidth: field.maxWidth } as CSSProperties}
+					// No border: its shadow alone lifts it off the page (DESIGN.md's Quiet Edge Rule)
+					className={`absolute z-30 flex overflow-hidden bg-white lifted ${above ? 'bottom-0 flex-col-reverse' : 'top-0 flex-col'} ${
 						// A searched list keeps its field's width, or it would resize with every letter
-						searchable ? '-right-px -left-px' : `w-max min-w-[calc(100%+2px)] ${field.fromRight ? '-right-px' : '-left-px'}`
+						searchable ? 'inset-x-0' : `w-max min-w-full ${field.fromRight ? 'right-0' : 'left-0'}`
 					}`}
 				>
 					{/* The field's own row: the choice (or, for a long list, the search) where it was, the chevron turned */}
@@ -341,7 +337,6 @@ export default function Select({ value, onChange, children, id, disabled, requir
 							viewBox="0 0 18 18"
 							width={chevron.size}
 							height={chevron.size}
-							style={{ marginRight: field.border }}
 							className={`pointer-events-none absolute top-1/2 ${chevron.right} -translate-y-1/2 rotate-180`}
 						>
 							<path d="M4.5 6.75L9 11.25L13.5 6.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

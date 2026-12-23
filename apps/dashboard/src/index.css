@@ -502,6 +502,13 @@ tr[data-arrived] > td:last-child {
   }
 }
 
+/* Open dropdowns, menus and pickers have no border: a close shadow draws their edge and a long one
+   lifts them. The transparent outline shows only in high-contrast mode, which drops shadows. */
+@utility lifted {
+  box-shadow: 0 1px 4px rgb(17 45 78 / 0.14), 0 12px 32px rgb(17 45 78 / 0.18);
+  outline: 1px solid transparent;
+}
+
 /* The dropdown's highlight (Select) slides to what's pointed at, like the Organisers rail's fill.
    It jumps into place when the list opens; with reduced motion it always jumps. */
 @media (prefers-reduced-motion: no-preference) {
@@ -522,22 +529,22 @@ tr[data-arrived] > td:last-child {
   }
 
   [data-select-panel][data-closing] {
-    clip-path: inset(0 var(--fold-r, 0px) calc(100% - var(--field-h) - 2px) var(--fold-l, 0px) round var(--field-r));
+    clip-path: inset(0 var(--fold-r, 0px) calc(100% - var(--field-h)) var(--fold-l, 0px) round var(--field-r));
     transition-duration: 200ms;
     transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
   }
 
   [data-select-panel][data-above][data-closing] {
-    clip-path: inset(calc(100% - var(--field-h) - 2px) var(--fold-r, 0px) 0 var(--fold-l, 0px) round var(--field-r));
+    clip-path: inset(calc(100% - var(--field-h)) var(--fold-r, 0px) 0 var(--fold-l, 0px) round var(--field-r));
   }
 
   @starting-style {
     [data-select-panel] {
-      clip-path: inset(0 var(--fold-r, 0px) calc(100% - var(--field-h) - 2px) var(--fold-l, 0px) round var(--field-r));
+      clip-path: inset(0 var(--fold-r, 0px) calc(100% - var(--field-h)) var(--fold-l, 0px) round var(--field-r));
     }
 
     [data-select-panel][data-above] {
-      clip-path: inset(calc(100% - var(--field-h) - 2px) var(--fold-r, 0px) 0 var(--fold-l, 0px) round var(--field-r));
+      clip-path: inset(calc(100% - var(--field-h)) var(--fold-r, 0px) 0 var(--fold-l, 0px) round var(--field-r));
     }
   }
 }
