@@ -6,15 +6,18 @@ import copy from '../assets/copy.svg';
 import download from '../assets/download.svg';
 import magnifyingGlass from '../assets/magnifying-glass.svg';
 import searchEmpty from '../assets/search-empty.svg';
+import sliders from '../assets/sliders.svg';
 import undo from '../assets/undo.svg';
 import users from '../assets/users.svg';
 import { useCheckerNames } from '../components/AttendeeTable';
 import EmptyState from '../components/EmptyState';
 import EventOverview from '../components/EventOverview';
+import FilterQuestionsDialog from '../components/FilterQuestionsDialog';
 import FilterSelect from '../components/FilterSelect';
 import PageHeader from '../components/PageHeader';
 import PersonDialog, { type PersonRef } from '../components/PersonDialog';
 import PersonFlags from '../components/PersonFlags';
+import { answerOptions, decodeAnswerFilters, encodeAnswerFilter, matchesAnswers, NO_ANSWER, questionStats } from '../lib/answerFilters';
 import { sourceName } from '../lib/attendeeImport';
 import { downloadCsv } from '../lib/csv';
 import { useEvent, type DashboardEvent } from '../lib/events';
@@ -143,12 +146,32 @@ export default function ApprovalsPage() {
 	const flag = (params.get('flag') ?? 'all') as FlagFilter;
 	const sort = (params.get('sort') ?? 'reliable') as Sort;
 	const [query, setQuery] = useState('');
+	const [choosingQuestions, setChoosingQuestions] = useState(false);
+
+	// The organisers' filter questions, each offering the answers given by the people in this view
+	const answerFilters = decodeAnswerFilters(params.getAll('answer'), event.filterQuestions);
+	const answerFilterKey = params.getAll('answer').join('\n');
+	const inThisView = candidates.filter(inView[view]).map((c) => c.answers);
+	const setAnswer = (question: string, answer: string | null) =>
+		setParams(
+			(p) => {
+				const next = new URLSearchParams(p);
+				const others = decodeAnswerFilters(next.getAll('answer'), event.filterQuestions);
+				others.delete(question);
+				if (answer !== null) others.set(question, answer);
+				next.delete('answer');
+				for (const [q, a] of others) next.append('answer', encodeAnswerFilter(q, a));
+				return next;
+			},
+			{ replace: true },
+		);
 
 	const shown = useMemo(() => {
 		const q = query.trim().toLowerCase();
 		const rows = candidates.filter(
 			(c) =>
 				inView[view](c) &&
+				matchesAnswers(c.answers, answerFilters) &&
 				(flag === 'all' || (flag === 'none' ? c.flags.length === 0 : c.flags.some((f) => f.id === flag))) &&
 				(!q || [c.name, ...c.emails, ...Object.values(c.answers ?? {})].some((f) => f.toLowerCase().includes(q))),
 		);
@@ -157,7 +180,7 @@ export default function ApprovalsPage() {
 		const score = (c: Candidate) => (c.history ? reliability(c.history, c.note) : c.note?.flagged ? -1000 : 50);
 		return rows.sort((a, b) => (sort === 'name' ? byName(a, b) : sort === 'registered' ? when(a) - when(b) || byName(a, b) : score(b) - score(a) || when(a) - when(b)));
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [candidates, view, flag, sort, query]);
+	}, [candidates, view, flag, sort, query, answerFilterKey, event.filterQuestions]);
 
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const chosen = shown.filter((c) => selected.has(c.key));
@@ -174,7 +197,7 @@ export default function ApprovalsPage() {
 	}
 
 	const hasAny = candidates.length > 0;
-	const filtering = flag !== 'all' || query.trim() !== '';
+	const filtering = flag !== 'all' || query.trim() !== '' || answerFilters.size > 0;
 
 	return (
 		<>
@@ -248,7 +271,40 @@ export default function ApprovalsPage() {
 										<span className="text-xs text-med-blue tabular-nums group-aria-pressed:text-dark-blue">{counts[v]}</span>
 									</button>
 								))}
+								<button
+									type="button"
+									onClick={() => setChoosingQuestions(true)}
+									className="ml-auto flex items-center gap-2 rounded-lg px-3 py-2 text-sm leading-normal font-semibold hover:bg-light-blue/50 max-md:min-h-11"
+								>
+									<img src={sliders} alt="" width={16} height={16} />
+									{event.filterQuestions.length ? 'Edit answer filters' : 'Filter by answers'}
+								</button>
 							</div>
+							{event.filterQuestions.length > 0 && (
+								<div className="flex flex-wrap items-end gap-3 pb-4">
+									{event.filterQuestions.map((question) => {
+										const options = answerOptions(inThisView, question);
+										const wanted = answerFilters.get(question);
+										// A chosen answer nobody in this view gave still shows, with none
+										if (wanted !== undefined && !options.some((o) => o.value.toLowerCase() === wanted.toLowerCase())) options.push({ value: wanted, count: 0 });
+										return (
+											<div key={question} className="flex w-full min-w-0 flex-col gap-1 sm:w-56">
+												<span className="truncate text-xs font-semibold text-med-blue" title={question}>
+													{question}
+												</span>
+												<FilterSelect small label={question} value={wanted === undefined ? '*' : `=${wanted}`} onChange={(v) => setAnswer(question, v === '*' ? null : v.slice(1))}>
+													<option value="*">Any answer</option>
+													{options.map((o) => (
+														<option key={o.value} value={`=${o.value}`}>
+															{`${o.value === NO_ANSWER ? 'No answer' : o.value} (${o.count})`}
+														</option>
+													))}
+												</FilterSelect>
+											</div>
+										);
+									})}
+								</div>
+							)}
 							{view === 'waitlist' && (
 								<p className="pb-3 text-sm leading-normal text-med-blue">
 									Ranked by how reliably they’ve come to your team’s events, flagged people last. Choose who gets the next places, copy their emails, and move them off the waitlist on your registration platform.
@@ -300,7 +356,15 @@ export default function ApprovalsPage() {
 													type="button"
 													onClick={() => {
 														setQuery('');
-														set('flag', 'all', 'all');
+														setParams(
+															(p) => {
+																const next = new URLSearchParams(p);
+																next.delete('flag');
+																next.delete('answer');
+																return next;
+															},
+															{ replace: true },
+														);
 													}}
 													className={buttonClass('secondary')}
 												>
@@ -331,6 +395,7 @@ export default function ApprovalsPage() {
 					</>
 				)}
 			</div>
+			{choosingQuestions && <FilterQuestionsDialog event={event} stats={questionStats(candidates.map((c) => c.answers))} onClose={() => setChoosingQuestions(false)} />}
 			{person && <PersonDialog person={person} team={team} onClose={() => setPerson(null)} />}
 		</>
 	);
@@ -359,7 +424,8 @@ function CandidateRow({
 	// "First time with the team" already says it
 	const flags = c.flags.filter((f) => f.id !== 'first-timer');
 	const [record, ...more] = c.history ? summaryOf(c.history, day).split(' · ') : [];
-	const answers = Object.entries(c.answers ?? {});
+	// The event's filter questions first, as the ones the organisers decide on
+	const answers = Object.entries(c.answers ?? {}).sort(([a], [b]) => rank(event, a) - rank(event, b));
 	return (
 		<li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-light-blue py-4 last:border-b-0 md:grid-cols-[auto_minmax(0,13rem)_minmax(0,1fr)_auto] md:gap-x-6">
 			<input type="checkbox" checked={chosen} onChange={(e) => onChoose(e.target.checked)} aria-label={`Choose ${label}`} className="mt-1 size-4 accent-dark-blue" />
@@ -439,6 +505,11 @@ function CandidateRow({
 		</li>
 	);
 }
+
+const rank = (event: DashboardEvent, question: string) => {
+	const i = event.filterQuestions.indexOf(question);
+	return i < 0 ? Infinity : i;
+};
 
 // Drawn in the text's colour, so they follow the button's hover
 function CheckIcon() {
