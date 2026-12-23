@@ -558,14 +558,22 @@ function CandidateRow({
 							type="button"
 							onClick={() => onDecide('decline')}
 							aria-label={`Decline ${label}`}
-							className="flex h-9 items-center justify-center gap-1.5 rounded-md border border-dark-blue/20 px-4 font-display text-sm transition-colors hover:border-error/40 hover:bg-error/5 hover:text-error"
+							title="Decline"
+							className="flex h-9 items-center justify-center gap-1.5 rounded-md border border-dark-blue/20 px-4 font-display text-sm transition-colors hover:border-error/40 hover:bg-error/5 hover:text-error md:w-9 md:px-0"
 						>
 							<CrossIcon />
-							Decline
+							{/* Icons alone from md, where the answers need the width; phones have room for the words */}
+							<span className="md:hidden">Decline</span>
 						</button>
-						<button type="button" onClick={() => onDecide('approve')} aria-label={`Approve ${label}`} className={`${buttonClass('secondary', 'sm')} h-9 gap-1.5 px-4 py-0`}>
+						<button
+							type="button"
+							onClick={() => onDecide('approve')}
+							aria-label={`Approve ${label}`}
+							title="Approve"
+							className={`${buttonClass('secondary', 'sm')} h-9 gap-1.5 px-4 py-0 md:w-9 md:px-0`}
+						>
 							<CheckIcon />
-							Approve
+							<span className="md:hidden">Approve</span>
 						</button>
 					</>
 				)}
@@ -597,7 +605,7 @@ const rank = (event: DashboardEvent, question: string) => {
 // Drawn in the text's colour, so they follow the button's hover
 function CheckIcon() {
 	return (
-		<svg aria-hidden="true" width="14" height="14" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+		<svg aria-hidden="true" viewBox="0 0 22 22" className="size-3.5 md:size-4" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
 			<path d="M18.33 5.5 8.25 15.58 3.67 11" />
 		</svg>
 	);
@@ -605,7 +613,7 @@ function CheckIcon() {
 
 function CrossIcon() {
 	return (
-		<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round">
+		<svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 md:size-4" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round">
 			<path d="M18 6 6 18M6 6l12 12" />
 		</svg>
 	);
