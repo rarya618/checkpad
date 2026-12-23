@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from 'react';
 import calendar from '../assets/calendar.svg';
 import chevron from '../assets/chevron-small.svg';
+import { eventsBetween, type DayEvent } from '../lib/eventDays';
 import { Field, fieldRing } from './Field';
 
 // The event form's dates: fields that read as words ("Sat 11 May 2030") and one calendar that
-// picks a single day, or a range, start day then end day, for an event over several days.
+// picks a single day, or a range, start day then end day, for an event over several days. The
+// calendar marks the days the team already has events on, and names them.
 // Nothing is typed, so there's no half-typed date.
 // Dates are wall-clock "YYYY-MM-DD" strings, done in UTC so no time zone shifts a day.
 
@@ -100,49 +102,87 @@ export function DateTrigger({
 }
 
 const prompts = { single: 'date', start: 'start date', end: 'end date' };
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** How many months the tabs offer at once: this one and the next five, or the six around another. */
+const TABS = 6;
+const monthNumber = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+const monthStart = (number: number) => `${String(Math.floor(number / 12)).padStart(4, '0')}-${String((number % 12) + 1).padStart(2, '0')}-01`;
+const lastOfMonth = (first: string) => addDays(addMonths(first, 1), -1);
+
+/** The list under the weeks takes what they leave, so the calendar is one height in every month. */
+const lists: Record<number, { height: string; rows: number }> = {
+	4: { height: 'h-28', rows: 4 },
+	5: { height: 'h-18', rows: 2 },
+	6: { height: 'h-8', rows: 1 },
+};
 
 interface CalendarProps {
 	/** What's being picked: the event's one day, or a range's start and then its end. */
 	mode: 'single' | 'start' | 'end';
 	start: string;
 	end: string;
+	/** The team's events by day (eventDays), marked and named. */
+	events: Map<string, DayEvent[]>;
 	onPick: (date: string) => void;
 	onClose: () => void;
 }
 
 /**
- * One month, Monday first. The start and end are navy circles, the days between share a
- * light-blue band, and while the end is being picked the band follows the pointer. Days before
- * the start can't be the end (picking the start again makes it one day). Arrow keys move by day and week, Page Up and Down by month (with
- * Shift, a year), Home and End to the week's ends, Enter picks, Escape closes.
+ * One month, Monday first, as wide as the field it opens from. Tabs jump to any of the next few
+ * months; the arrows go further. The start and end are navy tiles, the days between share a
+ * light-blue band, and while the end is being picked the band follows the pointer or the keyboard.
+ * Today is outlined, and a day with a team event has a bar under its number; the month's events
+ * are named under the weeks, with the ones after it if there's room, or the pointed day's when it
+ * has some. Days before the start can't be the end (picking the start again makes it one day).
+ * Arrow keys move by day and week, Page Up and Down by month (with Shift, a year), Home and End to
+ * the week's ends, Enter picks, Escape closes.
  */
-export function RangeCalendar({ mode, start, end, onPick, onClose }: CalendarProps) {
+export function RangeCalendar({ mode, start, end, events, onPick, onClose }: CalendarProps) {
 	const [focused, setFocused] = useState(() => (mode === 'end' ? end || start : start) || today());
 	const [hovered, setHovered] = useState<string | null>(null);
+	// Whether the arrow keys chose the focused day, which then counts as pointed at
+	const [keyed, setKeyed] = useState(false);
 	const [direction, setDirection] = useState<'next' | 'prev' | null>(null);
 	const grid = useRef<HTMLTableElement>(null);
 	const month = focused.slice(0, 7);
 	const first = `${month}-01`;
-	const daysInMonth = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+	const last = lastOfMonth(first);
 	const now = today();
+	const pointed = hovered ?? (keyed ? focused : null);
 
 	// Moving on from the start to the end keeps the calendar open and puts focus on the end
 	const lastMode = useRef(mode);
 	useEffect(() => {
-		if (mode !== lastMode.current) setFocused((end && end >= start ? end : start) || today());
+		if (mode !== lastMode.current) {
+			setFocused((end && end >= start ? end : start) || today());
+			setKeyed(false);
+		}
 		lastMode.current = mode;
 	}, [mode, start, end]);
 
-	// Keep keyboard focus on the focused day as it moves, across months too
+	// Keep keyboard focus on the focused day as it moves, across months too; but a tab or arrow
+	// pressed from the keyboard keeps it, to be pressed again
 	const moved = useRef(false);
+	const stay = useRef(false);
 	useEffect(() => {
-		grid.current?.querySelector<HTMLButtonElement>(`[data-date="${focused}"]`)?.focus({ preventScroll: !moved.current });
+		if (!stay.current) grid.current?.querySelector<HTMLButtonElement>(`[data-date="${focused}"]`)?.focus({ preventScroll: !moved.current });
+		stay.current = false;
 		moved.current = true;
 	}, [focused]);
 
 	const go = (date: string) => {
+		if (date === focused) return;
 		if (date.slice(0, 7) !== month) setDirection(date > focused ? 'next' : 'prev');
+		setHovered(null);
 		setFocused(date);
+	};
+	/** From a button: a click made with the keyboard has no click count. */
+	const jump = (date: string) => (e: MouseEvent) => {
+		if (date === focused) return;
+		stay.current = e.detail === 0;
+		setKeyed(false);
+		go(date);
 	};
 	const disabled = (date: string) => mode === 'end' && Boolean(start) && date < start;
 
@@ -159,19 +199,34 @@ export function RangeCalendar({ mode, start, end, onPick, onClose }: CalendarPro
 		};
 		if (moves[e.key]) {
 			e.preventDefault();
+			setKeyed(true);
 			go(moves[e.key]());
 		}
 	};
 
-	// The range to draw: the chosen one, or start to the pointer while the end is being picked
-	const rangeEnd = mode === 'end' && hovered && start && hovered >= start ? hovered : end;
+	// The range to draw: the chosen one, or start to the pointed day while the end is being picked
+	const rangeEnd = mode === 'end' && pointed && start && pointed >= start ? pointed : end;
 	const lo = start && rangeEnd ? (start < rangeEnd ? start : rangeEnd) : start;
 	const hi = start && rangeEnd ? (start < rangeEnd ? rangeEnd : start) : start;
+	const length = lo && hi ? (parse(hi) - parse(lo)) / DAY + 1 : 0;
 
-	const cells: (string | null)[] = [...Array(weekday(first)).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => addDays(first, i))];
-	// Always six weeks, so the calendar keeps its height from month to month
-	while (cells.length < 42) cells.push(null);
+	// Only the weeks the month has
+	const cells: (string | null)[] = [...Array(weekday(first)).fill(null), ...Array.from({ length: Number(last.slice(8)) }, (_, i) => addDays(first, i))];
+	while (cells.length % 7) cells.push(null);
 	const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+
+	const shown = monthNumber(first);
+	const thisMonth = monthNumber(now);
+	const firstTab = thisMonth + Math.floor((shown - thisMonth) / TABS) * TABS;
+	const tabs = Array.from({ length: TABS }, (_, i) => monthStart(firstTab + i));
+
+	const list = lists[weeks.length];
+	const pointedEvents = pointed && events.get(pointed);
+	// The month's events, or the pointed day's; the month's leave room for the ones coming after it
+	const named = pointedEvents || eventsBetween(events, first, last);
+	const later = pointedEvents ? [] : eventsBetween(events, addDays(last, 1), '9999-12-31').filter((e) => e.date > last);
+	const rows = [...named, ...later].slice(0, list.rows);
+	const dayOf = (event: DayEvent) => (pointedEvents ? pointed! : event.date < first ? first : event.date);
 
 	return (
 		<div
@@ -184,27 +239,59 @@ export function RangeCalendar({ mode, start, end, onPick, onClose }: CalendarPro
 				onClose();
 			}}
 			data-popover
-			className="flex w-full flex-col gap-3 rounded-xl bg-white p-3 lifted md:p-4"
+			className="@container flex w-full flex-col gap-3 rounded-xl bg-white p-3 lifted md:p-4"
 		>
-			<div className="flex items-center justify-between">
-				<button type="button" aria-label="Previous month" onClick={() => go(addMonths(focused, -1))} className="flex size-9 items-center justify-center rounded-md hover:bg-light-blue/60">
-					<img src={chevron} alt="" width={18} height={18} className="rotate-90" />
-				</button>
-				<p aria-live="polite" className="font-display text-base">
-					{format(first, { month: 'long', year: 'numeric' })}
-				</p>
-				<button type="button" aria-label="Next month" onClick={() => go(addMonths(focused, 1))} className="flex size-9 items-center justify-center rounded-md hover:bg-light-blue/60">
-					<img src={chevron} alt="" width={18} height={18} className="-rotate-90" />
-				</button>
+			<div>
+				{/* The smallest phones have no room for Today: it opens on that month's tab anyway */}
+				<div className="flex items-center gap-1">
+					<p aria-live="polite" className="mr-auto pl-1 font-display text-lg leading-normal whitespace-nowrap">
+						<span className="hidden @[20rem]:inline">{format(first, { month: 'long', year: 'numeric' })}</span>
+						<span className="@[20rem]:hidden">{format(first, { month: 'short', year: 'numeric' })}</span>
+					</p>
+					<button type="button" onClick={jump(now)} className="hidden h-9 shrink-0 rounded-lg px-2 text-sm leading-normal font-bold hover:bg-light-blue/60 @[14rem]:block">
+						Today
+					</button>
+					<button type="button" aria-label="Previous month" onClick={jump(addMonths(focused, -1))} className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-light-blue/60">
+						<img src={chevron} alt="" width={18} height={18} className="rotate-90" />
+					</button>
+					<button type="button" aria-label="Next month" onClick={jump(addMonths(focused, 1))} className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-light-blue/60">
+						<img src={chevron} alt="" width={18} height={18} className="-rotate-90" />
+					</button>
+				</div>
+				{/* Over several days it asks for one end and then the other, and says how long that makes it */}
+				{mode !== 'single' && (
+					<p className="pl-1 text-sm leading-normal text-med-blue">
+						Pick the {prompts[mode]}
+						{mode === 'end' && length > 0 && ` · ${length} ${length === 1 ? 'day' : 'days'}`}
+					</p>
+				)}
 			</div>
 
-			<table ref={grid} role="grid" aria-label={format(first, { month: 'long', year: 'numeric' })} onKeyDown={onKeyDown} className="w-full table-fixed border-collapse">
+			<div role="group" aria-label="Go to a month" className="grid grid-cols-6 rounded-lg bg-off-white">
+				{tabs.map((tab) => {
+					const current = tab === first;
+					return (
+						<button
+							key={tab}
+							type="button"
+							aria-label={format(tab, { month: 'long', year: 'numeric' })}
+							aria-pressed={current}
+							onClick={jump(current ? focused : addMonths(focused, monthNumber(tab) - shown))}
+							className={`h-9 rounded-lg text-sm leading-normal transition-colors duration-150 ${current ? 'bg-light-blue font-bold' : 'hover:bg-light-blue/50'}`}
+						>
+							{format(tab, { month: 'short' }).slice(0, 3)}
+						</button>
+					);
+				})}
+			</div>
+
+			<table ref={grid} role="grid" aria-label={format(first, { month: 'long', year: 'numeric' })} onKeyDown={onKeyDown} className="w-full table-fixed border-separate border-spacing-0">
 				<thead>
 					<tr>
-						{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d, i) => (
-							<th key={d} scope="col" className="pb-1 text-xs leading-normal font-bold tracking-normal text-med-blue">
-								<abbr title={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i]} className="no-underline">
-									{d}
+						{weekdays.map((d, i) => (
+							<th key={d} scope="col" className={`h-7 text-xs leading-normal font-bold tracking-normal text-med-blue ${weekend(i)} ${i === 5 ? 'rounded-tl-lg' : i === 6 ? 'rounded-tr-lg' : ''}`}>
+								<abbr title={d} className="no-underline">
+									{d.slice(0, 3)}
 								</abbr>
 							</th>
 						))}
@@ -215,19 +302,20 @@ export function RangeCalendar({ mode, start, end, onPick, onClose }: CalendarPro
 					{weeks.map((week, w) => (
 						<tr key={w}>
 							{week.map((date, i) => {
-								if (!date) return <td key={i} className="h-10 md:h-11" />;
+								const corner = w < weeks.length - 1 ? '' : i === 5 ? 'rounded-bl-lg' : i === 6 ? 'rounded-br-lg' : '';
+								if (!date) return <td key={i} className={`h-10 ${weekend(i)} ${corner}`} />;
 								const ends = date === lo || date === hi;
-								const between = Boolean(lo && hi) && date > lo && date < hi;
-								const span = lo !== hi;
+								const inRange = lo !== hi && date >= lo && date <= hi;
+								const taken = events.get(date);
 								return (
-									<td key={date} className="relative p-0 py-0.5">
-										{/* The band joining start to end: half a cell at each end, rounded at the week's edges */}
-										{span && (between || ends) && (
+									<td key={date} className={`relative h-10 p-0 ${weekend(i)} ${corner}`}>
+										{/* The band joining start to end, rounded where it, the week or the month stops */}
+										{inRange && (
 											<span
 												aria-hidden="true"
-												className={`absolute inset-y-0.5 bg-light-blue ${date === lo ? 'right-0 left-1/2' : date === hi ? 'right-1/2 left-0' : 'inset-x-0'} ${
-													between && i === 0 ? 'rounded-l-full' : ''
-												} ${between && i === 6 ? 'rounded-r-full' : ''}`}
+												className={`absolute inset-x-0 inset-y-0.5 bg-light-blue ${date === lo || i === 0 || date === first ? 'rounded-l-lg' : ''} ${
+													date === hi || i === 6 || date === last ? 'rounded-r-lg' : ''
+												}`}
 											/>
 										)}
 										<button
@@ -236,26 +324,23 @@ export function RangeCalendar({ mode, start, end, onPick, onClose }: CalendarPro
 											tabIndex={date === focused ? 0 : -1}
 											// Unavailable days stay focusable, so arrow keys never stall on them
 											aria-disabled={disabled(date) || undefined}
-											aria-label={format(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '')}
+											aria-label={[format(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', ''), ...(taken ?? []).map((e) => e.name)].join(', ')}
 											aria-pressed={date === start || date === end}
 											aria-current={date === now ? 'date' : undefined}
 											onClick={() => !disabled(date) && onPick(date)}
 											onFocus={() => setFocused(date)}
 											onMouseEnter={() => setHovered(date)}
 											onMouseLeave={() => setHovered(null)}
-											className={`relative mx-auto flex size-9 items-center justify-center rounded-full text-sm leading-none tabular-nums md:size-10 ${
+											className={`relative flex h-9 w-full items-center justify-center rounded-lg text-base leading-none tabular-nums ${
 												ends
 													? 'bg-dark-blue font-bold text-off-white'
 													: disabled(date)
-														? 'cursor-not-allowed text-dark-blue/25'
-														: 'text-dark-blue hover:bg-light-blue/70'
-											}`}
+														? 'cursor-not-allowed text-dark-blue/30'
+														: `hover:bg-light-blue/70 ${date === now ? 'font-bold' : date < now ? 'text-dark-blue/70' : ''}`
+											} ${date === now && !ends ? 'ring-1 ring-med-blue ring-inset' : ''}`}
 										>
 											{Number(date.slice(8))}
-											{/* Today: a small dot under the number */}
-											{date === now && (
-												<span aria-hidden="true" className={`absolute bottom-1 size-1 rounded-full ${ends ? 'bg-off-white' : 'bg-med-blue'}`} />
-											)}
+											{taken && <span aria-hidden="true" className={`absolute bottom-1 h-1 w-3 rounded-full ${ends ? 'bg-off-white' : disabled(date) ? 'bg-med-blue/40' : 'bg-med-blue'}`} />}
 										</button>
 									</td>
 								);
@@ -265,12 +350,26 @@ export function RangeCalendar({ mode, start, end, onPick, onClose }: CalendarPro
 				</tbody>
 			</table>
 
-			<div className="flex items-center justify-between gap-3 border-t border-light-blue pt-3">
-				<p className="text-sm leading-normal text-med-blue">Pick the {prompts[mode]}</p>
-				<button type="button" onClick={() => go(now)} className="shrink-0 rounded-md px-2 py-1 text-sm leading-normal font-bold text-dark-blue hover:bg-light-blue/60">
-					Today
-				</button>
+			{/* The days' own labels name their events to a screen reader */}
+			<div aria-hidden="true" className="border-t border-light-blue pt-2">
+				<div className={`flex flex-col overflow-hidden px-1 text-sm leading-normal ${list.height}`}>
+					{rows.map((event, i) => (
+						<p key={event.id} className="flex h-8 shrink-0 items-center gap-2">
+							<span className="h-1 w-3 shrink-0 rounded-full bg-med-blue" />
+							<span className="shrink-0 text-med-blue tabular-nums">
+								{format(dayOf(event), { day: 'numeric' })} {format(dayOf(event), { month: 'short' }).slice(0, 3)}
+								{dayOf(event).slice(0, 4) !== month.slice(0, 4) && ` ${dayOf(event).slice(0, 4)}`}
+							</span>
+							<span className="min-w-0 truncate">{event.name}</span>
+							{i === rows.length - 1 && named.length > rows.length && <span className="ml-auto shrink-0 text-med-blue">+{named.length - rows.length} more</span>}
+						</p>
+					))}
+					{!rows.length && <p className="my-auto text-center text-med-blue">No team events from here on</p>}
+				</div>
 			</div>
 		</div>
 	);
 }
+
+/** Saturday and Sunday sit on a faint column of their own. */
+const weekend = (column: number) => (column > 4 ? 'bg-off-white' : '');

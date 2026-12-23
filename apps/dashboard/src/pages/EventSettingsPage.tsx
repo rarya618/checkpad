@@ -234,7 +234,7 @@ function EventSettingsPage({ slug }: { slug: string }) {
 						{/* 500 characters, as firestore.rules allows */}
 						<TextAreaField label="Description" maxLength={500} value={form.description} onChange={(e) => update('description', e.target.value)} />
 						<TicketUrlField form={form} update={update} />
-						<DateTimeFields form={form} update={update} />
+						<DateTimeFields form={form} update={update} except={event.id} />
 					</FormCard>
 				</div>
 			</form>

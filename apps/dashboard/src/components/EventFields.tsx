@@ -1,10 +1,12 @@
 import { countries } from '@checkpad/shared/countries';
 import { AUTO_CLOSE_MINUTES, AUTO_OPEN_MINUTES } from '@checkpad/shared/events';
 import { formatTime } from '@checkpad/shared/format';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { endsNextDay, formTimes, formTimesError, isFullDate, isMultiDay, nextDay, shiftedEndDate, ticketUrlError, timeZoneLabel, withOwner, type EventForm } from '../lib/eventForm';
-import { ownsEvent, type DashboardEvent, type PastVenue } from '../lib/events';
+import { clashNote, eventDays } from '../lib/eventDays';
+import { ownsEvent, useEvents, type DashboardEvent, type PastVenue } from '../lib/events';
 import type { Organiser } from '../lib/organisers';
+import { pageRoomBelow } from '../lib/popover';
 import { teamName, type Team } from '../lib/teams';
 import { DateTrigger, RangeCalendar } from './DatePicker';
 import { box, Field, SelectField, TextField } from './Field';
@@ -16,20 +18,15 @@ type Update = <K extends keyof EventForm>(key: K, value: EventForm[K]) => void;
 /** Where the calendar sits in the date fields' box: under its field, or above it once measured. */
 type Place = { top?: number; bottom?: number; settled: boolean };
 
-/** The nearest ancestor that scrolls, or the page itself. */
-function scrollParent(el: HTMLElement) {
-	for (let node = el.parentElement; node; node = node.parentElement) {
-		if (/auto|scroll/.test(getComputedStyle(node).overflowY) && node !== document.body && node !== document.documentElement) return node;
-	}
-	return document.scrollingElement ?? document.documentElement;
-}
-
 // When it starts and ends, then the time zone: shared by New event ("When") and Event settings
 // ("Details"). An event is a single day, one date and two times, unless "Multi-day event" is
 // on, which gives the start and the end a date each; those open one calendar that picks the
 // start day, then the end day (DatePicker). One that ends at or before its start time on the
-// same date runs past midnight, and the end says so.
-export function DateTimeFields({ form, update }: { form: EventForm; update: Update }) {
+// same date runs past midnight, and the end says so. The calendar marks the owner team's other
+// events, and a date that lands on one says so under the field; `except` is the event being edited.
+export function DateTimeFields({ form, update, except }: { form: EventForm; update: Update; except?: string }) {
+	const events = useEvents();
+	const taken = useMemo(() => eventDays(events, form.ownerTeam, except), [events, form.ownerTeam, except]);
 	const [multiDay, setMultiDay] = useState(() => isMultiDay(form));
 	// A single day keeps no end date of its own: the times alone say whether it runs past midnight
 	const pastMidnight = multiDay ? endsNextDay(form) : Boolean(form.start && form.end) && form.end <= form.start;
@@ -38,7 +35,7 @@ export function DateTimeFields({ form, update }: { form: EventForm; update: Upda
 	// to the end, so it doesn't jump a row mid-pick
 	const [anchor, setAnchor] = useState<'start' | 'end'>('start');
 	const [place, setPlace] = useState<Place | null>(null);
-	const room = useRef({ below: 0, above: 0, bottom: 0 });
+	const room = useRef({ below: 0, bottom: 0 });
 	const area = useRef<HTMLDivElement>(null);
 	const popover = useRef<HTMLDivElement>(null);
 	const grid = useRef<HTMLDivElement>(null);
@@ -60,23 +57,22 @@ export function DateTimeFields({ form, update }: { form: EventForm; update: Upda
 
 	// Right under the field that opened it, 8px clear, measured before paint so it never shows
 	// in the wrong place. Where that would hang off the end of the page, making it longer while
-	// the calendar is open and jumping back when it closes, it opens above the field instead,
-	// if the page has the room there. Then the page scrolls just enough to show it all. It's
+	// the calendar is open and jumping back when it closes, or end up behind the phone tab bar,
+	// it opens above the field instead: the rest of the form always leaves it room there. Then the page scrolls just enough to show it all. It's
 	// placed once each time it opens, not again as it moves on from the start to the end.
 	const isOpen = picking !== null;
 	useLayoutEffect(() => {
 		if (!isOpen || !area.current) return;
-		const field = (anchor === 'end' ? endButton : startButton).current!.getBoundingClientRect();
+		const button = (anchor === 'end' ? endButton : startButton).current!;
+		const field = button.getBoundingClientRect();
 		const box = area.current.getBoundingClientRect();
-		const page = scrollParent(area.current);
-		const pageTop = page.getBoundingClientRect().top - (page === document.scrollingElement ? 0 : page.scrollTop);
-		room.current = { below: pageTop + page.scrollHeight - field.bottom, above: field.top - pageTop, bottom: box.bottom - field.top + 8 };
+		room.current = { below: pageRoomBelow(button), bottom: box.bottom - field.top + 8 };
 		setPlace({ top: field.bottom - box.top + 8, settled: false });
 	}, [isOpen, anchor]);
 	useLayoutEffect(() => {
 		if (!place || place.settled || !popover.current) return;
 		const needed = popover.current.offsetHeight + 8;
-		const above = needed > room.current.below && needed <= room.current.above;
+		const above = needed > room.current.below;
 		setPlace(above ? { bottom: room.current.bottom, settled: true } : { ...place, settled: true });
 	}, [place]);
 	useEffect(() => {
@@ -178,6 +174,7 @@ export function DateTimeFields({ form, update }: { form: EventForm; update: Upda
 						value={form.date}
 						open={picking !== null && anchor === 'start'}
 						onOpen={() => open(multiDay ? 'start' : 'single', 'start')}
+						hint={clashNote(taken, form.date, multiDay ? endDate : form.date)}
 						className={multiDay ? '' : 'col-span-2'}
 					/>
 					{/* Above the other fields, which it crosses on its way */}
@@ -217,8 +214,8 @@ export function DateTimeFields({ form, update }: { form: EventForm; update: Upda
 				</div>
 				{/* Mounted once its place is known, already visible, so focus can move into it */}
 				{picking && place && (
-					// Only as wide as the calendar, so the fields beside it stay clickable. The scroll
-					// that shows it clears the page's sticky header and, on phones, the bottom nav;
+					// As wide as the fields, up to a comfortable width for seven days. The scroll that
+					// shows it clears the page's sticky header and, on phones, the bottom nav;
 					// above its field, it keeps the field in view underneath too.
 					<div
 						ref={popover}
@@ -228,11 +225,11 @@ export function DateTimeFields({ form, update }: { form: EventForm; update: Upda
 							const to = e.relatedTarget;
 							if (to && !e.currentTarget.contains(to) && to !== startButton.current && to !== endButton.current) setPicking(null);
 						}}
-						className={`absolute left-0 z-30 w-[min(100%,20.5rem)] scroll-mt-20 md:scroll-mt-32 ${
+						className={`absolute left-0 z-30 w-full max-w-md scroll-mt-20 md:scroll-mt-32 ${
 							place.bottom === undefined ? 'scroll-mb-28 md:scroll-mb-6' : 'scroll-mb-44 md:scroll-mb-20'
 						}`}
 					>
-						<RangeCalendar mode={picking} start={form.date} end={multiDay ? endDate : form.date} onPick={pick} onClose={close} />
+						<RangeCalendar mode={picking} start={form.date} end={multiDay ? endDate : form.date} events={taken} onPick={pick} onClose={close} />
 					</div>
 				)}
 			</div>
