@@ -1,10 +1,9 @@
 import { buttonClass } from '@checkpad/shared/button';
-import { useState, type ReactNode } from 'react';
-import mail from '../assets/mail.svg';
+import { useId, useState, type ReactNode } from 'react';
 import x from '../assets/x.svg';
 import { looksLikeEmail } from '../lib/checkIn';
 import { signOut, useSession } from '../lib/auth';
-import { inviteOrganiser, isOrganiser, needsTeam, removeOrganiser, roles, rolesFor, updateOrganiser, useMe, useOrganisers, type Organiser, type OrganiserChangeError, type Role } from '../lib/organisers';
+import { inviteOrganiser, isOrganiser, needsTeam, removeOrganiser, rolesFor, updateOrganiser, useMe, useOrganisers, type Organiser, type OrganiserChangeError, type Role } from '../lib/organisers';
 import { teamName, useTeams } from '../lib/teams';
 import { useShowProblems } from '../lib/showProblems';
 import { showProblem, showToast } from '../lib/toast';
@@ -21,15 +20,15 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 	);
 }
 
-/** Cancel and the submit. The submit is never disabled for what's missing (pressed, the dialog
+/** Cancel and the submit, for the form with this ID when they sit outside it in the dialog's footer. The submit is never disabled for what's missing (pressed, the dialog
  *  says what is); `disabled` is only for while a change saves. */
-function Actions({ onCancel, submit, disabled }: { onCancel: () => void; submit: ReactNode; disabled?: boolean }) {
+function Actions({ form, onCancel, submit, disabled }: { form?: string; onCancel: () => void; submit: ReactNode; disabled?: boolean }) {
 	return (
 		<div className="flex justify-end gap-3">
 			<button type="button" onClick={onCancel} className={buttonClass('secondary')}>
 				Cancel
 			</button>
-			<button type="submit" disabled={disabled} className={`${buttonClass('primary')} disabled:opacity-50`}>
+			<button type="submit" form={form} disabled={disabled} className={`${buttonClass('primary')} disabled:opacity-50`}>
 				{submit}
 			</button>
 		</div>
@@ -50,8 +49,8 @@ function emailProblem(email: string) {
 }
 
 /**
- * Role and team selects (team IDs, or NEW_TEAM); super admins see every team, so their team is
- * fixed to "All teams". Only organisers can start a new team: team members and admins join an
+ * The role, as a list to choose from, and the team select (team IDs, or NEW_TEAM); super admins
+ * see every team, so their team is fixed to "All teams". Only organisers can start a new team: team members and admins join an
  * existing one. A team's admin adds people only to their own team, up to admin.
  */
 function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; team: string; setRole: (r: Role) => void; setTeam: (t: string) => void; teamError?: string | null }) {
@@ -60,22 +59,32 @@ function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; 
 	const teams = (useTeams() ?? []).filter((t) => superAdmin || t.id === me.teamId);
 	return (
 		<>
-			<SelectField
-				label="Role"
-				value={role}
-				onChange={(e) => {
-					const next = e.target.value as Role;
-					setRole(next);
-					if (next !== 'organiser' && team === NEW_TEAM) setTeam(teams[0]?.id ?? '');
-				}}
-				hint={`${roles.find((r) => r.id === role)!.description}.`}
-			>
+			<fieldset className="flex flex-col gap-1.5">
+				<legend className="pb-1.5 text-sm leading-normal">Role</legend>
+				{/* Every role with what it can do, so choosing one doesn't mean opening each to compare */}
 				{rolesFor(me).map((r) => (
-					<option key={r.id} value={r.id}>
-						{r.label}
-					</option>
+					<label
+						key={r.id}
+						className="flex cursor-pointer items-start gap-3 rounded-lg bg-off-white px-4 py-2.5 leading-normal outline-2 -outline-offset-2 outline-transparent transition-colors hover:bg-light-blue/30 has-checked:bg-light-blue/40 has-checked:outline-med-blue has-focus-visible:outline-med-blue"
+					>
+						<input
+							type="radio"
+							name="role"
+							value={r.id}
+							checked={role === r.id}
+							onChange={() => {
+								setRole(r.id);
+								if (r.id !== 'organiser' && team === NEW_TEAM) setTeam(teams[0]?.id ?? '');
+							}}
+							className="mt-1 size-4 shrink-0 accent-dark-blue focus-visible:outline-none"
+						/>
+						<span className="flex min-w-0 flex-col">
+							<span className="text-base font-bold">{r.label}</span>
+							<span className="text-sm text-pretty text-med-blue">{r.description}</span>
+						</span>
+					</label>
 				))}
-			</SelectField>
+			</fieldset>
 			<SelectField
 				label="Team"
 				noun="teams"
@@ -100,9 +109,10 @@ function RoleAndTeam({ role, team, setRole, setTeam, teamError }: { role: Role; 
 
 /**
  * `email` fills in the address, for someone invited from the waitlist, who starts a new team.
- * `teamId` picks the team, for adding someone from that team's panel on the Organisers page.
+ * `teamId` picks the team, for adding someone from that team's heading on the Organisers page.
  */
 export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }: { email?: string; teamId?: string; onClose: () => void }) {
+	const form = useId();
 	const teams = useTeams() ?? [];
 	const me = useMe();
 	const superAdmin = me.role === 'super-admin';
@@ -117,8 +127,9 @@ export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }
 	const teamError = attempted && role !== 'super-admin' && team === '' ? 'Choose their team.' : null;
 
 	return (
-		<Dialog title="Add organiser" description="They can sign in once you add them." onClose={onClose} className="w-[450px]" closeButton={<CloseButton onClose={onClose} />}>
+		<Dialog title="Add organiser" description="We’ll email them an invite. They can sign in with Google or a code we email them." onClose={onClose} className="w-[450px]" closeButton={<CloseButton onClose={onClose} />} footer={<Actions form={form} onCancel={onClose} submit="Send invite" />}>
 			<form
+				id={form}
 				ref={ref}
 				noValidate
 				className="flex flex-col gap-5"
@@ -144,13 +155,6 @@ export function AddOrganiserDialog({ email: initialEmail = '', teamId, onClose }
 					data-autofocus
 				/>
 				<RoleAndTeam role={role} team={team} setRole={setRole} setTeam={setTeam} teamError={teamError} />
-				<div className="flex items-center gap-4 rounded-lg bg-light-blue px-5 py-4">
-					<img src={mail} alt="" width={18} height={18} />
-					<p className="min-w-0 flex-1 text-sm leading-normal tracking-tight">
-						We’ll email {looksLikeEmail(email) ? <strong className="font-bold">{email.trim()}</strong> : 'them'} an invite. They can sign in with Google or a code we email them.
-					</p>
-				</div>
-				<Actions onCancel={onClose} submit="Send invite" />
 			</form>
 		</Dialog>
 	);
@@ -160,6 +164,7 @@ const LAST_SUPER_ADMIN = 'Someone else needs to be a super admin, and to have si
 
 /** A super admin edits someone's name, address, role and team, their own included; a team's admin, their team's organisers and team members. */
 export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organiser; onClose: () => void }) {
+	const form = useId();
 	const teams = useTeams() ?? [];
 	const session = useSession();
 	const self = session?.email === organiser.email;
@@ -183,8 +188,10 @@ export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organis
 			onClose={onClose}
 			className="w-[450px]"
 			closeButton={<CloseButton onClose={onClose} />}
+			footer={<Actions form={form} onCancel={onClose} submit={saving ? 'Saving…' : 'Save changes'} disabled={saving} />}
 		>
 			<form
+				id={form}
 				ref={ref}
 				noValidate
 				className="flex flex-col gap-5"
@@ -228,7 +235,6 @@ export function EditOrganiserDialog({ organiser, onClose }: { organiser: Organis
 						{error === 'last-super-admin' ? LAST_SUPER_ADMIN : `Couldn’t save ${self ? 'your' : `${shown}’s`} changes. Try again.`}
 					</p>
 				)}
-				<Actions onCancel={onClose} submit={saving ? 'Saving…' : 'Save changes'} disabled={saving} />
 			</form>
 		</Dialog>
 	);
