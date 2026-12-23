@@ -71,6 +71,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 				],
 			},
 			'Super admins add people from Organisers: Add organiser, or Add member on a team. A team’s admins add people to their own team the same way, as admins, organisers or team members; only a super admin changes or removes an admin. Everyone added is emailed an invite and can sign in straight away. Organisers and team members can see who’s on their team there.',
+			'Until someone signs in, Organisers shows when their invite was sent, with Resend beside it. Super admins can choose Invited from the filter to see everyone still to sign in.',
 			'Each team has a permanent team link, like checkpad.app/team/tech-meetup. It opens the team’s event that is open for check-in, or else its next upcoming event, so you can print it on signs once and reuse them every month.',
 			{ tip: 'Changing a team’s link name breaks signs that use the old link.' },
 		],
@@ -290,7 +291,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 // "Website screenshots" section of the Checkpad Figma file (Screens page), named docs-*.png there.
 const images: Record<string, { src: ImageMetadata; alt: string }> = {
 	'getting-started': { src: signIn, alt: 'The dashboard’s sign-in page, asking “What’s your email?”, with Email me a code and continue with Google' },
-	'teams-and-roles': { src: organisers, alt: 'The Organisers page listing people with their roles and teams' },
+	'teams-and-roles': { src: organisers, alt: 'The Organisers page listing people under their team, with their roles and when invites were sent' },
 	'create-an-event': { src: newEvent, alt: 'The New event page with Details, When, Teams and Walk-ins' },
 	'import-attendees': { src: importAttendees, alt: 'The Import attendees dialog showing new, updated and skipped rows before importing' },
 	'open-check-in': { src: share, alt: 'The Share check-in dialog with the QR code, the check-in link and Open venue display' },

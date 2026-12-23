@@ -1,7 +1,7 @@
 // Routes for the check-in API, the dashboard's sign-in emails and codes (organisers.ts), deleting
-// and setting up teams (teams.ts), and super admins' changes to organisers (admins.ts). Both sites reach it at /api/... through a Hosting rewrite (firebase.json),
-// so requests arrive with the /api prefix; called directly (or in the emulator) they don't.
-// Both work.
+// and setting up teams (teams.ts), and changing, removing and re-inviting organisers (admins.ts).
+// Both sites reach it at /api/... through a Hosting rewrite (firebase.json), so requests arrive
+// with the /api prefix; called directly (or in the emulator) they don't. Both work.
 import type { ApiError } from '@checkpad/shared/api';
 import { editOrganiser, removeOrganiser, resendInvite } from './admins.js';
 import type { Auth } from 'firebase-admin/auth';
