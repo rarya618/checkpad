@@ -220,8 +220,8 @@ export default function ApprovalsPage() {
 				className="top-0 pt-6 pb-4"
 				actions={
 					hasAny && (
-						<div className="flex w-full flex-wrap items-center gap-3 md:w-auto md:flex-nowrap">
-							<label className="flex h-[42px] min-w-0 flex-1 items-center gap-4 rounded-lg border border-dark-blue/32 px-4 focus-within:outline-2 focus-within:outline-med-blue md:w-[200px] md:flex-initial">
+						<div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
+							<label className="flex h-[42px] min-w-0 flex-1 items-center gap-4 max-md:basis-full rounded-lg border border-dark-blue/32 px-4 focus-within:outline-2 focus-within:outline-med-blue md:w-[200px] md:flex-initial">
 								<img src={magnifyingGlass} alt="" width={15} height={15} />
 								<span className="sr-only">Search people waiting</span>
 								<input
@@ -232,7 +232,7 @@ export default function ApprovalsPage() {
 									className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/70"
 								/>
 							</label>
-							<div className="w-[170px]">
+							<div className="shrink-0">
 								<FilterSelect label="Show people" value={flag} onChange={(v) => set('flag', v, 'all')}>
 									<option value="all">Everyone</option>
 									<option value="none">Nothing stands out</option>
@@ -243,7 +243,7 @@ export default function ApprovalsPage() {
 									))}
 								</FilterSelect>
 							</div>
-							<div className="w-[170px]">
+							<div className="shrink-0">
 								<FilterSelect label="Sort" value={sort} onChange={(v) => set('sort', v, 'reliable')}>
 									<option value="reliable">Most reliable first</option>
 									<option value="registered">Registered first</option>

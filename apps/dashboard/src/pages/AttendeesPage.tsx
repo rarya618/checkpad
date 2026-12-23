@@ -95,7 +95,7 @@ export default function AttendeesPage() {
 				// 24px below the event details' hairline; sticks with 24px left, like the page headers
 				className="top-0 pt-6 pb-4"
 				actions={
-					<div className="flex w-full items-center gap-4 md:w-auto">
+					<div className="flex w-full items-center gap-4 md:w-auto md:flex-wrap">
 						<label className="flex h-9 min-w-0 flex-1 items-center md:w-[230px] md:flex-initial gap-4 rounded-lg border border-dark-blue/32 px-4 focus-within:outline-2 focus-within:outline-med-blue">
 							<img src={magnifyingGlass} alt="" width={15} height={15} />
 							<span className="sr-only">Search attendees</span>
@@ -111,7 +111,7 @@ export default function AttendeesPage() {
 						    beside Add attendee on wide screens; afterwards, and on phones, it's in the event's ⋮ menu.
 						    The empty state has its own button */}
 						{canEdit && roster.length > 0 && (
-							<div className="w-[150px] shrink-0 max-md:hidden">
+							<div className="shrink-0 max-md:hidden">
 								<FilterSelect small label="Filter by record" value={flag} onChange={chooseFlag}>
 									<option value="all">Everyone</option>
 									<option value="none">Nothing stands out</option>
