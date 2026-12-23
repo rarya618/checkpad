@@ -229,7 +229,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['slug', 'name', 'description', 'status', 'startsAt', 'endsAt', 'timeZone', 'teamIds',
           'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns', 'walkInTicketTitle', 'walkInVenue',
           'ticketUrl', 'statusChangedBy', 'statusChangedAt', 'legacyId', 'importedQuestions', 'declinesRecordedAt',
-          'autoOpen', 'autoClose', 'autoOpenAt', 'autoCloseAt'])
+          'autoOpen', 'autoClose', 'autoOpenAt', 'autoCloseAt', 'filterQuestions'])
         && isSlug(data.slug)
         && isName(data.name)
         && isText(data.description, 500)
@@ -255,6 +255,8 @@ service cloud.firestore {
         && (!('importedQuestions' in data) || (data.importedQuestions is map && data.importedQuestions.size() <= 200))
         // When an import first saved who's no longer coming (declines, below)
         && (!('declinesRecordedAt' in data) || data.declinesRecordedAt is timestamp)
+        // Registration questions Approvals filters by (requests, below)
+        && (!('filterQuestions' in data) || (data.filterQuestions is list && data.filterQuestions.size() <= 20))
         // Self check-in on a schedule: minutes before the start and after the end, and the
         // moments still to come, which a function acts on (functions/src/schedule.ts)
         && isAutoMinutes(data.get('autoOpen', null))

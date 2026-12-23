@@ -58,6 +58,8 @@ export interface DashboardEvent extends CheckpadEvent {
 	importedQuestions: Record<string, boolean>;
 	/** When an import first saved who's no longer coming (ISO); null until one with a status column has, so Analytics doesn't read none as nobody. */
 	declinesRecordedAt: string | null;
+	/** Registration questions Approvals offers as filters, chosen by the organisers. */
+	filterQuestions: string[];
 }
 
 /** What New event and Event settings edit. */
@@ -98,6 +100,7 @@ function toEvent(snap: DocumentSnapshot): DashboardEvent {
 		autoCloseAt: iso(data.autoCloseAt),
 		migrated: Boolean(data.legacyId),
 		importedQuestions: data.importedQuestions ?? {},
+		filterQuestions: data.filterQuestions ?? [],
 		declinesRecordedAt: iso(data.declinesRecordedAt),
 	};
 }
@@ -273,6 +276,13 @@ export function ownsEvent(me: Pick<Organiser, 'role' | 'teamId'>, event: Pick<Da
 export function setImportedQuestions(event: DashboardEvent, questions: Record<string, boolean>) {
 	return updateDoc(doc(db, 'events', event.id), { importedQuestions: questions });
 }
+
+/** Chooses the registration questions Approvals filters by (at most MAX_FILTER_QUESTIONS, as firestore.rules allows). */
+export function setFilterQuestions(event: DashboardEvent, questions: string[]) {
+	return updateDoc(doc(db, 'events', event.id), { filterQuestions: questions.slice(0, MAX_FILTER_QUESTIONS) });
+}
+
+export const MAX_FILTER_QUESTIONS = 20;
 
 /** Marks the event as having its drop-outs recorded, by the first import whose file says who's coming. */
 export function markDeclinesRecorded(event: DashboardEvent) {

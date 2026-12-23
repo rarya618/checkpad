@@ -267,6 +267,15 @@ describe('changing events', () => {
 		await assertFails(updateDoc(doc(tom(), 'events/syd'), { importedQuestions: { 'University Email': false } }));
 	});
 
+	test('organisers choose the questions Approvals filters by', async () => {
+		const set = (filterQuestions: unknown) => updateDoc(doc(priya(), 'events/syd'), { filterQuestions });
+		await assertSucceeds(set(['Are you a student?']));
+		await assertSucceeds(set([]));
+		await assertFails(set({ 'Are you a student?': true }));
+		await assertFails(set(Array.from({ length: 21 }, (_, i) => `Q${i}`)));
+		await assertFails(updateDoc(doc(tom(), 'events/syd'), { filterQuestions: ['Are you a student?'] }));
+	});
+
 	test('organisers mark when an import first recorded who dropped out', async () => {
 		await assertSucceeds(updateDoc(doc(priya(), 'events/syd'), { declinesRecordedAt: serverTimestamp() }));
 		await assertFails(updateDoc(doc(priya(), 'events/syd'), { declinesRecordedAt: 'yesterday' }));
