@@ -453,7 +453,7 @@ function CandidateRow({
 	const hidden = answers.length - keyAnswers.length;
 	const details = `details-${c.key}`;
 	return (
-		<li className={`grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-b border-light-blue last:border-b-0 md:grid-cols-[auto_minmax(0,13rem)_minmax(0,1fr)_auto_auto] md:gap-x-6 gap-y-2 py-3`}>
+		<li className={`grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-b border-light-blue last:border-b-0 md:grid-cols-[auto_minmax(0,11rem)_minmax(0,1fr)_auto_auto] md:gap-x-6 gap-y-2 py-3`}>
 			<input type="checkbox" checked={chosen} onChange={(e) => onChoose(e.target.checked)} aria-label={`Choose ${label}`} className="col-start-1 row-start-1 mt-1 size-4 accent-dark-blue" />
 
 			<button
@@ -472,10 +472,14 @@ function CandidateRow({
 				<button type="button" onClick={onOpen} className="min-w-0 truncate text-left font-display text-base underline-offset-2 hover:underline">
 					{label}
 				</button>
-				{c.name && <p className="truncate text-sm text-med-blue">{c.email}</p>}
+				{c.name && (
+					<p className="truncate text-sm text-med-blue" title={c.email}>
+						{c.email}
+					</p>
+				)}
 				{(c.registeredAt || c.ticketType) && (
 					<Fold open={open}>
-						<p className="truncate text-sm text-dark-blue/70">{[c.ticketType, c.registeredAt && `Registered ${day(c.registeredAt)}`].filter(Boolean).join(' · ')}</p>
+						<p className="text-sm leading-normal text-dark-blue/70">{[c.ticketType, c.registeredAt && `Registered ${day(c.registeredAt).replace(/^\S+ /, '')}`].filter(Boolean).join(' · ')}</p>
 					</Fold>
 				)}
 			</div>
