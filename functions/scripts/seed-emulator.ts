@@ -31,6 +31,21 @@ const admins: [string, Pick<AdminDoc, 'role' | 'teamId'> & { name?: string }][] 
 	['nina@example.com', { role: 'organiser', teamId: null }],
 ];
 
+// A record for Approvals to show (the dashboard's history.ts): at September Meetup, Sample came
+// and Jane didn't. Future Meetup has guests waiting for approval on Luma, from first-timers to
+// Jane, whom the team has a note about, and someone on its waitlist.
+const cameToSeptember = new Set(['GOOGA263293408']);
+const requests: [string, { email: string; firstName: string; lastName: string; answers?: Record<string, string> }, number][] = [
+	['gst-sample', { email: 'attendee@sample.com', firstName: 'Sample', lastName: 'Attendee', answers: { 'Why do you want to come?': 'Back for more Gemini' } }, 9],
+	['gst-jane', { email: 'jane@example.com', firstName: 'Jane', lastName: 'Doe' }, 6],
+	['gst-pat', { email: 'pat@example.com', firstName: 'Pat', lastName: 'Kim', answers: { 'Why do you want to come?': 'First GDG event, keen to meet people' } }, 3],
+	['gst-riley', { email: 'riley@example.com', firstName: 'Riley', lastName: 'Shaw' }, 2],
+];
+const notes: [string, { note: string; flagged: boolean }][] = [
+	['jane@example.com', { note: 'Said she’d try to make it to the next one', flagged: false }],
+	['riley@example.com', { note: 'Messaged the speakers to recruit them, ahead of their first event', flagged: true }],
+];
+
 // The marketing site's waitlist, which super admins see on the Organisers page. Alex signed up twice.
 const waitlist = ['alex@example.com', 'casey@example.com', 'alex@example.com', 'devi@example.com'];
 
@@ -70,8 +85,8 @@ for (const event of demoEvents) {
 		timeZone: event.timeZone,
 		teamIds: event.teamSlug ? [event.teamSlug] : [],
 		ownerTeamId: event.teamSlug ?? null,
-		// What countAttendees would count for the attendees written below, none checked in yet
-		counts: { registered: attendees.length, checkedIn: 0, walkIns: 0 },
+		// What countAttendees would count for the attendees written below
+		counts: { registered: attendees.length, checkedIn: event.slug === 'gdg-september-meetup' ? cameToSeptember.size : 0, walkIns: 0 },
 		walkInCounter: 0,
 		walkInTicketPrefix: 'CPWALKIN',
 		selfWalkIns: event.selfWalkIns,
@@ -84,9 +99,27 @@ for (const event of demoEvents) {
 	batch.set(db.doc(`slugs/${event.slug}`), { eventId: ref.id } satisfies SlugDoc);
 	for (const [ticket, person, daysBefore] of attendees) {
 		const registeredAt = Timestamp.fromMillis(new Date(event.startsAt).getTime() - daysBefore * 86_400_000);
-		batch.set(ref.collection('attendees').doc(ticket), { ...person, source: 'bevy', checkedInAt: null, registeredAt } satisfies AttendeeDoc);
+		const came = event.slug === 'gdg-september-meetup' && cameToSeptember.has(ticket);
+		const checkedInAt = came ? Timestamp.fromMillis(new Date(event.startsAt).getTime() + 20 * 60_000) : null;
+		batch.set(ref.collection('attendees').doc(ticket), { ...person, source: 'bevy', checkedInAt, ...(came && { checkInImported: true }), registeredAt } satisfies AttendeeDoc);
+	}
+	if (event.slug === 'gdg-future-meetup') {
+		for (const [ticket, person, daysAgo] of requests) {
+			const seen = Timestamp.fromMillis(now.toMillis() - daysAgo * 86_400_000);
+			batch.set(ref.collection('requests').doc(ticket), { ...person, source: 'luma', registeredAt: seen, requestSeenAt: seen, importedAt: seen, importedBy: 'priya@example.com' });
+		}
+		batch.set(ref.collection('attendees').doc('gst-wes'), {
+			email: 'wes@example.com',
+			firstName: 'Wes',
+			lastName: 'Morgan',
+			source: 'luma',
+			checkedInAt: null,
+			waitlisted: true,
+			registeredAt: now,
+		} satisfies AttendeeDoc);
 	}
 }
+for (const [email, note] of notes) batch.set(db.doc(`teams/gdg-sydney/people/${email}`), { ...note, updatedAt: now, updatedBy: 'priya@example.com' });
 
 await batch.commit();
 await fetch(`http://${HUB}/functions/enableBackgroundTriggers`, { method: 'PUT' });
