@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Section, SectionRail } from '../components/AnalyticsSections';
 import { AnswerRow, BarChart, ChartCard, CheckedInRow, StatTile, TicketTypeRows, type Series } from '../components/Charts';
 import PageHeader from '../components/PageHeader';
-import Select from '../components/Select';
+import Filter from '../components/FilterSelect';
 import {
 	byTicketType,
 	checkInMethods,
@@ -713,21 +713,5 @@ function NoShows({ list, events }: { list: Person[]; events: number }) {
 			</div>
 			{open && <PeopleList list={list} count={(p) => `Registered ${p.registered} times`} empty="No one." />}
 		</div>
-	);
-}
-
-/** Figma "Filter": a bordered dropdown in the page header, opening the dashboard's own list (Select). */
-function Filter({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
-	return (
-		<Select
-			aria-label={label}
-			value={value}
-			onChange={onChange}
-			buttonClassName="w-full rounded-lg border border-med-blue bg-white py-2.5 pr-9 pl-3.5 text-sm leading-normal font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-med-blue"
-			chevron={{ size: 13.5, right: 'right-[10.5px]' }}
-			align="end"
-		>
-			{children}
-		</Select>
 	);
 }
