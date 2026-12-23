@@ -197,6 +197,17 @@ export default function EventAnalyticsPage() {
 		value: !teams || !rostersLoaded || !audienceTotal ? '–' : `${percent(audience.firstTime, audienceTotal)}%`,
 		note: !teams ? 'No team to compare with' : !rostersLoaded ? 'Loading…' : `${audience.firstTime} of the ${audienceTotal} ${arrived ? 'who came' : 'registered'}`,
 	});
+	// Only events that need approval have any requests
+	const approvalAsks = asked && asked.total > 0 ? asked : null;
+	if (approvalAsks) {
+		const { total, approved, waiting } = approvalAsks;
+		tabs.push({
+			id: 'approvals',
+			label: 'Approvals',
+			value: String(approved),
+			note: waiting ? `${waiting} of ${total} still waiting` : `Of ${total} request${total === 1 ? '' : 's'}`,
+		});
+	}
 	if (sales) {
 		tabs.push({
 			id: 'sales',
@@ -285,47 +296,16 @@ export default function EventAnalyticsPage() {
 	);
 
 	const waitlistBlock = waitlist.total > 0 && (
-		<Block title="From the waitlist" caption="Added by an import: counted as registered only if they checked in">
-			<Figures
-				items={[
-					['On the waitlist', String(waitlist.total)],
-					['Checked in', arrived ? String(waitlist.letIn) : '–'],
-					['Of the waitlist', arrived ? `${percent(waitlist.letIn, waitlist.total)}%` : '–'],
-				]}
-			/>
-		</Block>
-	);
-
-	// Only events that need approval have any
-	const approvalsBlock = asked && asked.total > 0 && (
-		<Block wide={!waitlistBlock} title="Approvals" caption="Waiting for approval on the platform when a list was imported, and what became of them">
-			<FiguresAndBars
-				wide={!waitlistBlock}
-				items={[
-					['Requests', String(asked.total)],
-					['Approval rate', asked.rate === null ? '–' : `${asked.rate}%`],
-					['Approved and came', arrived && asked.approved ? `${asked.came} of ${asked.approved}` : '–'],
-				]}
-			>
-				{asked.byOutcome.map((o) => (
-					<CheckedInRow key={o.name} {...o} />
-				))}
-				{asked.waiting > 0 && (
-					<Note>
-						{asked.decidedHere > 0 && `${asked.decidedHere} of those waiting ${asked.decidedHere === 1 ? 'is' : 'are'} decided here, but not on the platform as of the last import. `}
-						<Link to={`/events/${event.slug}/approvals`} className="font-bold text-dark-blue underline underline-offset-2">
-							Open Approvals
-						</Link>
-					</Note>
-				)}
-			</FiguresAndBars>
-		</Block>
-	);
-
-	const asks = (approvalsBlock || waitlistBlock) && (
-		<BlockRow even ruled>
-			{approvalsBlock}
-			{waitlistBlock}
+		<BlockRow ruled>
+			<Block title="From the waitlist" caption="Added by an import: counted as registered only if they checked in">
+				<Figures
+					items={[
+						['On the waitlist', String(waitlist.total)],
+						['Checked in', arrived ? String(waitlist.letIn) : '–'],
+						['Of the waitlist', arrived ? `${percent(waitlist.letIn, waitlist.total)}%` : '–'],
+					]}
+				/>
+			</Block>
 		</BlockRow>
 	);
 
@@ -342,7 +322,7 @@ export default function EventAnalyticsPage() {
 							<strong>{people(stats.checkedIn)}</strong> {ended ? 'came' : stats.checkedIn === 1 ? 'has checked in' : 'have checked in'}
 							{cameWalkIns}: <strong>{turnout}%</strong> of the {stats.total} on the list.
 							{ended && versus?.turnout && ` ${turnoutVersus(versus.turnout, teamName ? `${teamName}’s recent average` : 'the team’s recent average', 'That’s')}.`}
-						{live && average && ` ${teamName ? `${teamName}’s` : 'The team’s'} recent events finished on ${average.turnout === null ? '' : `${Math.round(average.turnout)}% and `}${Math.round(average.walkIns)} walk-ins on average.`}
+							{live && average && ` ${teamName ? `${teamName}’s` : 'The team’s'} recent events finished on ${average.turnout === null ? '' : `${Math.round(average.turnout)}% and `}${Math.round(average.walkIns)} walk-ins on average.`}
 						</Lead>
 						{ended && versus && (
 							<p>
@@ -369,7 +349,7 @@ export default function EventAnalyticsPage() {
 						/>
 						{typesBlock}
 					</BlockRow>
-					{asks}
+					{waitlistBlock}
 				</>
 			) : (
 				<>
@@ -380,7 +360,7 @@ export default function EventAnalyticsPage() {
 						{signUpsBlock}
 						{typesBlock}
 					</BlockRow>
-					{asks}
+					{waitlistBlock}
 				</>
 			),
 
@@ -622,6 +602,55 @@ export default function EventAnalyticsPage() {
 				)}
 			</>
 		),
+
+		approvals: () => {
+			if (!approvalAsks) return null;
+			const { total, approved, came, waiting, rate, byOutcome, decidedHere } = approvalAsks;
+			return (
+				<>
+					<Lead>
+						{approved ? (
+							<>
+								<strong>
+									{approved} of the {total}
+								</strong>{' '}
+								who asked to come {approved === 1 ? 'was' : 'were'} approved
+								{arrived && `, and ${came === approved ? (came === 1 ? 'they' : 'all of them') : came ? `${came} of them` : 'none of them'} ${ended ? 'came' : came === 1 ? 'has checked in' : 'have checked in'}`}.
+							</>
+						) : (
+							<>
+								<strong>{people(total)}</strong> asked to come, and nobody has been approved{ended ? '' : ' yet'}.
+							</>
+						)}
+						{waiting > 0 && ` ${waiting} ${waiting === 1 ? 'is' : 'are'} still waiting.`}
+					</Lead>
+					<BlockRow>
+						<Block wide title="What became of requests" caption="Everyone waiting for approval on the platform when a list was imported">
+							<FiguresAndBars
+								wide
+								items={[
+									['Requests', String(total)],
+									['Approval rate', rate === null ? '–' : `${rate}%`],
+									['Approved and came', arrived && approved ? `${came} of ${approved}` : '–'],
+								]}
+							>
+								{byOutcome.map((o) => (
+									<CheckedInRow key={o.name} {...o} />
+								))}
+								{waiting > 0 && (
+									<Note>
+										{decidedHere > 0 && `${decidedHere} of those waiting ${decidedHere === 1 ? 'is' : 'are'} decided here, but not on the platform as of the last import. `}
+										<Link to={`/events/${event.slug}/approvals`} className="font-bold text-dark-blue underline underline-offset-2">
+											Open Approvals
+										</Link>
+									</Note>
+								)}
+							</FiguresAndBars>
+						</Block>
+					</BlockRow>
+				</>
+			);
+		},
 
 		sales: () => sales && <EventTicketSales sales={sales} />,
 	};
