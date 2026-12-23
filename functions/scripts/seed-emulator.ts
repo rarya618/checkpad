@@ -41,6 +41,14 @@ const requests: [string, { email: string; firstName: string; lastName: string; a
 	['gst-pat', { email: 'pat@example.com', firstName: 'Pat', lastName: 'Kim', answers: { 'Are you a student?': 'Yes', 'Why do you want to come?': 'First GDG event, keen to meet people' } }, 3],
 	['gst-riley', { email: 'riley@example.com', firstName: 'Riley', lastName: 'Shaw' }, 2],
 ];
+// September Meetup needed approval too, all settled since, for Analytics: two of the people on its
+// list were approved, someone was declined and someone pulled out before anyone decided
+const approvals: [string, string][] = [
+	['GOOGA263293408', 'approved'],
+	['GOOGA263290115', 'approved'],
+	['gst-declined', 'declined'],
+	['gst-withdrew', 'withdrew'],
+];
 const notes: [string, { note: string; flagged: boolean }][] = [
 	['jane@example.com', { note: 'Said she’d try to make it to the next one', flagged: false }],
 	['riley@example.com', { note: 'Messaged the speakers to recruit them, ahead of their first event', flagged: true }],
@@ -93,6 +101,8 @@ for (const event of demoEvents) {
 		walkInTicketTitle: 'General admission',
 		walkInVenue: 'Google Sydney, 1 Pirrama Rd, Pyrmont',
 		...(event.ticketUrl && { ticketUrl: event.ticketUrl }),
+		// Imported from files that say who's waiting for approval or no longer coming
+		...(['gdg-september-meetup', 'gdg-future-meetup'].includes(event.slug) && { declinesRecordedAt: now }),
 	};
 	batch.set(ref, doc);
 	// Claims the link, as the dashboard does when it creates an event (firestore.rules)
@@ -102,6 +112,9 @@ for (const event of demoEvents) {
 		const came = event.slug === 'gdg-september-meetup' && cameToSeptember.has(ticket);
 		const checkedInAt = came ? Timestamp.fromMillis(new Date(event.startsAt).getTime() + 20 * 60_000) : null;
 		batch.set(ref.collection('attendees').doc(ticket), { ...person, source: 'bevy', checkedInAt, ...(came && { checkInImported: true }), registeredAt } satisfies AttendeeDoc);
+	}
+	if (event.slug === 'gdg-september-meetup') {
+		for (const [ticket, outcome] of approvals) batch.set(ref.collection('approvals').doc(ticket), { outcome, settledAt: now, settledBy: 'priya@example.com' });
 	}
 	if (event.slug === 'gdg-future-meetup') {
 		for (const [ticket, person, daysAgo] of requests) {
