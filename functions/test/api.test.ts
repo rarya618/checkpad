@@ -864,3 +864,50 @@ describe('PATCH and DELETE /admin/organisers/:email', () => {
 		assert.deepEqual(await remove('nobody@example.com', token), { status: 404, body: { error: 'not-found' } });
 	});
 });
+
+describe('POST /admin/organisers/:email/invite', () => {
+	async function resend(email: string, token?: string) {
+		const res = await fetch(`${API}/admin/organisers/${encodeURIComponent(email)}/invite`, { method: 'POST', headers: { ...(token && { authorization: `Bearer ${token}` }) } });
+		return { status: res.status, body: await res.json() };
+	}
+	const sentBy = async (email: string, inviter: string) =>
+		(await db.collection('emulatorOutbox').where('to', '==', email).get()).docs.map((d) => d.data()).filter((d) => d.template === 'invite' && d.variables.INVITER === inviter);
+	const admin = async (email: string) => (await db.doc(`admins/${email}`).get()).data();
+
+	beforeEach(async () => {
+		assert.ok(AUTH, 'Run with the Auth emulator so FIREBASE_AUTH_EMULATOR_HOST is set');
+		await fetch(`http://${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+		await db.doc('admins/boss@example.com').set({ role: 'super-admin', teamId: null, invitedAt: at(0), name: 'Boss', lastSignInAt: at(0) });
+		await db.doc('admins/ada@example.com').set({ role: 'team-admin', teamId: 'team-test', invitedAt: at(0), name: 'Ada', lastSignInAt: at(0) });
+		await db.doc('admins/priya@example.com').set({ role: 'organiser', teamId: 'team-test', invitedAt: at(0), name: 'Priya', lastSignInAt: at(0) });
+		await db.doc('admins/new@example.com').set({ role: 'organiser', teamId: 'team-test', invitedAt: at(-24 * hour), invitedBy: 'boss@example.com' });
+		await db.doc('admins/mel@example.com').set({ role: 'organiser', teamId: 'team-empty', invitedAt: at(0), invitedBy: 'boss@example.com' });
+	});
+
+	test('emails the invite again and records when and who from', async () => {
+		assert.deepEqual(await resend('new@example.com', await tokenFor('ada@example.com')), { status: 200, body: { status: 'sent' } });
+		assert.equal((await sentBy('new@example.com', 'Ada')).length, 1);
+		const saved = await admin('new@example.com');
+		assert.ok(saved?.invitedAt.toMillis() > at(-hour).toMillis());
+		assert.equal(saved?.invitedBy, 'ada@example.com');
+		assert.equal(saved?.role, 'organiser');
+	});
+
+	test('not once they’ve signed in, or when they’re gone', async () => {
+		const token = await tokenFor('boss@example.com');
+		assert.deepEqual(await resend('priya@example.com', token), { status: 409, body: { error: 'already-joined' } });
+		assert.deepEqual(await resend('nobody@example.com', token), { status: 404, body: { error: 'not-found' } });
+	});
+
+	test('stops after three in ten minutes', async () => {
+		const token = await tokenFor('boss@example.com');
+		for (let i = 0; i < 3; i++) assert.equal((await resend('mel@example.com', token)).status, 200);
+		assert.deepEqual(await resend('mel@example.com', token), { status: 429, body: { error: 'rate-limited' } });
+	});
+
+	test('only for super admins and the team’s admins', async () => {
+		assert.equal((await resend('new@example.com')).status, 401);
+		assert.equal((await resend('new@example.com', await tokenFor('priya@example.com'))).status, 403);
+		assert.equal((await resend('mel@example.com', await tokenFor('ada@example.com'))).status, 403);
+	});
+});

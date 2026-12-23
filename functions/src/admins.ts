@@ -5,10 +5,14 @@
 // doesn't count). A team admin changes and removes their own team's organisers and team members,
 // within that team; other admins, and themselves, are for super admins. Moving someone to
 // another address moves their record, because the address is its ID.
+import { randomUUID } from 'node:crypto';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import type { Auth } from 'firebase-admin/auth';
 import { ApiFailure, parseEmail } from './checkin.js';
+import type { Mailer } from './email.js';
 import type { AdminDoc } from './model.js';
+import { sendInvite } from './organisers.js';
+import { allowAttempt } from './rateLimit.js';
 import { signedInEmail } from './teams.js';
 
 const ROLES: AdminDoc['role'][] = ['super-admin', 'team-admin', 'organiser', 'team-member'];
@@ -123,4 +127,26 @@ export async function removeOrganiser(db: Firestore, auth: Auth, authorization: 
 		tx.delete(ref);
 	});
 	return { status: 'removed' as const };
+}
+
+/** Resent invites per address in ten minutes, so nobody's inbox can be flooded from the dashboard. */
+const RESEND_LIMIT = 3;
+
+/**
+ * POST /api/admin/organisers/:email/invite: emails someone who hasn't signed in yet their invite
+ * again, from whoever resent it. invitedAt is when the latest one went out, so it moves only once
+ * the email has. The same people can resend an invite as can change it.
+ */
+export async function resendInvite(db: Firestore, auth: Auth, mail: () => Mailer, authorization: string | undefined, id: string) {
+	const me = await caller(db, auth, authorization);
+	const ref = db.doc(`admins/${id}`);
+	const snap = await ref.get();
+	if (!snap.exists) throw new ApiFailure('not-found', 404);
+	const them = snap.data() as AdminDoc;
+	if (!managesThem(me, id, them)) throw new ApiFailure('forbidden', 403);
+	if (them.lastSignInAt) throw new ApiFailure('already-joined', 409);
+	if (!(await allowAttempt(db, id, 'resend-invite', Date.now(), RESEND_LIMIT))) throw new ApiFailure('rate-limited', 429);
+	await sendInvite(db, mail(), { id: randomUUID(), email: id, admin: { ...them, invitedBy: me.email } });
+	await ref.update({ invitedAt: FieldValue.serverTimestamp(), invitedBy: me.email });
+	return { status: 'sent' as const };
 }

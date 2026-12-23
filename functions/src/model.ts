@@ -161,7 +161,9 @@ export interface AdminDoc {
 	 * team, until they set it up when they first sign in (teams.ts).
 	 */
 	teamId: string | null;
+	/** When their latest invite went out: resending one moves it (admins.ts). */
 	invitedAt: Timestamp;
+	/** Who sent it. */
 	invitedBy: string;
 	/** Set when they sign in; "Invited" until then. */
 	name?: string | null;

@@ -3,7 +3,7 @@
 // so requests arrive with the /api prefix; called directly (or in the emulator) they don't.
 // Both work.
 import type { ApiError } from '@checkpad/shared/api';
-import { editOrganiser, removeOrganiser } from './admins.js';
+import { editOrganiser, removeOrganiser, resendInvite } from './admins.js';
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
@@ -24,6 +24,7 @@ const SIGN_IN_ROUTE = /^\/auth\/sign-in-link\/?$/;
 const SIGN_IN_CODE_ROUTE = /^\/auth\/sign-in-code\/?$/;
 const ADMIN_TEAM_ROUTE = /^\/admin\/teams\/([A-Za-z0-9_-]+)\/?$/;
 const ONBOARDING_TEAM_ROUTE = /^\/onboarding\/team\/?$/;
+const ADMIN_INVITE_ROUTE = /^\/admin\/organisers\/([^/]+)\/invite\/?$/;
 const ADMIN_ORGANISER_ROUTE = /^\/admin\/organisers\/([^/]+)\/?$/;
 
 // Sign-in emails per network and per address in ten minutes: plenty for organisers who mistype
@@ -107,6 +108,11 @@ export function createHandler(db: Firestore, auth: Auth, mail: () => Mailer) {
 				if (req.method !== 'DELETE') return fail(res, 405, 'invalid');
 				res.set('Cache-Control', 'no-store');
 				return void res.json(await deleteTeam(db, auth, req.headers.authorization, match[1]));
+			}
+			if ((match = path.match(ADMIN_INVITE_ROUTE))) {
+				if (req.method !== 'POST') return fail(res, 405, 'invalid');
+				res.set('Cache-Control', 'no-store');
+				return void res.json(await resendInvite(db, auth, mail, req.headers.authorization, decodeURIComponent(match[1]).toLowerCase()));
 			}
 			if ((match = path.match(ADMIN_ORGANISER_ROUTE))) {
 				res.set('Cache-Control', 'no-store');
