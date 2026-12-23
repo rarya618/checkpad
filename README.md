@@ -51,11 +51,11 @@ Run from the repo root:
 | `npm run build`            | Type-checks and builds every workspace                   |
 | `npm run test:dashboard`   | Runs the dashboard's unit tests (Vitest)                 |
 
-The functions, security rules and check-in page tests run against the Firebase emulators, which need Java 21:
+The functions, security rules and check-in page tests run against the Firebase emulators, which need Java 25:
 
 ```sh
 npm run build -w @checkpad/functions
-PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only auth,firestore,functions "npm test -w @checkpad/functions && npm run test:e2e -w @checkpad/web"
+PATH=/opt/homebrew/opt/openjdk@25/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only auth,firestore,functions "npm test -w @checkpad/functions && npm run test:e2e -w @checkpad/web"
 ```
 
 ## Licence

@@ -24,11 +24,11 @@ cd apps/web && npx astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
-Event links (`/<slug>`) and team links (`/team/<slug>`) load from the check-in API, which the dev server proxies at `/api` to the Functions emulator in `demo-checkpad`. Start the emulators and fill them with the demo events first (Java 21 as below):
+Event links (`/<slug>`) and team links (`/team/<slug>`) load from the check-in API, which the dev server proxies at `/api` to the Functions emulator in `demo-checkpad`. Start the emulators and fill them with the demo events first (Java 25 as below):
 
 ```
 npm run build -w @checkpad/functions
-PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npx -y firebase-tools@latest emulators:start --project demo-checkpad --only auth,firestore,functions
+PATH=/opt/homebrew/opt/openjdk@25/bin:$PATH npx -y firebase-tools@latest emulators:start --project demo-checkpad --only auth,firestore,functions
 npm run seed -w @checkpad/functions
 ```
 
@@ -37,7 +37,7 @@ The seed script prints the links to try; `attendee@sample.com`, `attendee-2@samp
 The Playwright tests (`apps/web/e2e`) cover the check-in and team pages against the same emulators. They start their own dev server on port 4322 and reseed before every test. Build the functions first, then from the repo root:
 
 ```
-PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only auth,firestore,functions "npm run test:e2e -w @checkpad/web"
+PATH=/opt/homebrew/opt/openjdk@25/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only auth,firestore,functions "npm run test:e2e -w @checkpad/web"
 ```
 
 The first run on a machine needs Chromium: `npx playwright install chromium` from `apps/web`.
@@ -51,7 +51,7 @@ npm run dev:dashboard
 That talks to production `checkpad-app`. To work against the emulators instead, start them with Auth too, seed them, then run the dashboard in emulator mode:
 
 ```
-PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npx -y firebase-tools@latest emulators:start --project demo-checkpad --only auth,firestore,functions
+PATH=/opt/homebrew/opt/openjdk@25/bin:$PATH npx -y firebase-tools@latest emulators:start --project demo-checkpad --only auth,firestore,functions
 npm run seed -w @checkpad/functions
 npm run dev:emulators -w @checkpad/dashboard
 ```
@@ -62,10 +62,10 @@ Unit tests for `src/lib` sit next to the code (`*.test.ts`) and run with Vitest:
 
 ### functions (Cloud Functions)
 
-The attendee check-in API and the dashboard's emails, served at `/api` on both sites through Hosting rewrites. Event links (`/<slug>`) also go through a function, `eventPage`, which adds the event's name, date and description to the check-in page so shared links preview properly (the pages stay noindex). The dev server skips it. Build with `npm run build -w @checkpad/functions`. The tests run against the Auth, Firestore and Functions emulators, which need Java 21 (`brew install openjdk@21`; it isn't the default `java`, so put it first on `PATH`):
+The attendee check-in API and the dashboard's emails, served at `/api` on both sites through Hosting rewrites. Event links (`/<slug>`) also go through a function, `eventPage`, which adds the event's name, date and description to the check-in page so shared links preview properly (the pages stay noindex). The dev server skips it. Build with `npm run build -w @checkpad/functions`. The tests run against the Auth, Firestore and Functions emulators, which need Java 25 (`brew install openjdk@25`; it isn't the default `java`, so put it first on `PATH`):
 
 ```
-PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only auth,firestore,functions "npm test -w @checkpad/functions"
+PATH=/opt/homebrew/opt/openjdk@25/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only auth,firestore,functions "npm test -w @checkpad/functions"
 ```
 
 `demo-checkpad` is an emulator-only project, so tests never touch production.

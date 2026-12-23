@@ -1,7 +1,7 @@
 // End-to-end tests for the attendee check-in pages, against the real check-in API in the
 // Functions and Firestore emulators. Run from the repo root (see CLAUDE.md):
 //   npm run build -w @checkpad/functions
-//   PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only firestore,functions "npm run test:e2e -w @checkpad/web"
+//   PATH=/opt/homebrew/opt/openjdk@25/bin:$PATH npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only firestore,functions "npm run test:e2e -w @checkpad/web"
 import { defineConfig, devices } from '@playwright/test';
 
 // Not 4321, so the tests don't collide with a dev server you already have running

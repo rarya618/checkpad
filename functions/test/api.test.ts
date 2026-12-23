@@ -1,5 +1,5 @@
 // End-to-end tests for the check-in API against the Firestore and Functions emulators.
-// Run from the repo root (needs Java 21 on PATH for the Firestore emulator):
+// Run from the repo root (needs Java 25 on PATH for the Firestore emulator):
 //   npx -y firebase-tools@latest emulators:exec --project demo-checkpad --only auth,firestore,functions "npm test -w @checkpad/functions"
 // demo-checkpad is a demo project: the emulators never connect it to production.
 import assert from 'node:assert/strict';
