@@ -182,7 +182,8 @@ events/{eventId}                     slug, name, description, status, startsAt?,
                                      the end that self check-in switches by itself),
                                      autoOpenAt?, autoCloseAt? (those moments still to come),
                                      importedQuestions?, declinesRecordedAt? (when an import with a
-                                     status column first saved declines)
+                                     status column first saved declines), filterQuestions? (the
+                                     registration questions Approvals filters by, at most 20)
 events/{eventId}/attendees/{ticket}  firstName, lastName, email (lowercase), source ('bevy' | 'luma' |
                                      'humanitix' | 'csv' | 'walk-in'), checkedInAt, jobTitle?, company?, ticketType?,
                                      ticketTitle?, ticketVenue?, bevyOrderNumber?, answers? (question → answer),
