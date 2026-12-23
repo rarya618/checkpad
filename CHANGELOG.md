@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.15.4 (2026-12-23)
+
+- [organisers] Each event's Analytics shows its approvals: how many people asked, how many were approved, declined or are still waiting, and how many of those approved came
+- [organisers] Analytics compares approvals across events, with the overall approval rate and the share of approved people who came
+- [organisers] Imports keep the outcome of each approval Luma has settled, without the person's name or email, so Analytics can count it
+- [organisers, attendees] The privacy policy covers what's kept once an approval is settled
+
 ## 1.15.3 (2026-12-23)
 
 - [organisers] Filter buttons on Attendees, Approvals and Analytics have larger text and a light blue fill instead of an outline
