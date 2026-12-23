@@ -3,6 +3,7 @@ import calendar from './assets/calendar.svg';
 import chart from './assets/chart.svg';
 import checkCircle from './assets/check-circle.svg';
 import list from './assets/list.svg';
+import shield from './assets/shield.svg';
 import sliders from './assets/sliders.svg';
 import users from './assets/users.svg';
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
@@ -55,6 +56,7 @@ function lazyPage(load: () => Promise<{ default: ComponentType }>) {
 }
 
 const AnalyticsPage = lazyPage(() => import('./pages/AnalyticsPage'));
+const ApprovalsPage = lazyPage(() => import('./pages/ApprovalsPage'));
 const EventAnalyticsPage = lazyPage(() => import('./pages/EventAnalyticsPage'));
 const EventSettingsRoute = lazyPage(() => import('./pages/EventSettingsPage'));
 const NewEventPage = lazyPage(() => import('./pages/NewEventPage'));
@@ -137,7 +139,11 @@ function EventLayout() {
 	const checkIn = { to: `${base}/check-in`, label: 'Check in', icon: checkCircle, transition: true };
 	const analytics = { to: `${base}/analytics`, label: 'Analytics', icon: chart, transition: true, preload: EventAnalyticsPage.preload };
 	const settings = { to: `${base}/settings`, label: 'Settings', icon: sliders, transition: true, preload: EventSettingsRoute.preload };
-	const items = [attendees, checkIn, analytics, ...(canEdit ? [settings] : [])];
+	// Who's waiting to get in, with their records: organisers only, like the data behind it (firestore.rules)
+	const approvals = { to: `${base}/approvals`, label: 'Approvals', icon: shield, transition: true, preload: ApprovalsPage.preload };
+	const items = [attendees, checkIn, ...(canEdit ? [approvals] : []), analytics, ...(canEdit ? [settings] : [])];
+	// The phones' tab bar has room for four: Approvals goes in its menu there
+	const tabs = items.filter((i) => i !== approvals);
 	// The projector screens, which open in a new tab
 	const screens = [
 		{ href: `${base}/display`, label: 'Venue display' },
@@ -153,8 +159,8 @@ function EventLayout() {
 			mobile={{
 				event,
 				title: event.name,
-				items,
-				extras: screens.map((x) => ({ ...x, label: `Open ${x.label.toLowerCase()}` })),
+				items: tabs,
+				extras: [...(canEdit ? [{ to: approvals.to, label: 'Approvals' }] : []), ...screens.map((x) => ({ ...x, label: `Open ${x.label.toLowerCase()}` }))],
 			}}
 		/>
 	);
@@ -244,6 +250,14 @@ export default function App() {
 					<Route index element={<AttendeesPage />} />
 					<Route path="check-in" element={<CheckInPage />} />
 					<Route path="analytics" element={<EventAnalyticsPage />} />
+					<Route
+						path="approvals"
+						element={
+							<ForEditors back="..">
+								<ApprovalsPage />
+							</ForEditors>
+						}
+					/>
 					<Route
 						path="settings"
 						element={

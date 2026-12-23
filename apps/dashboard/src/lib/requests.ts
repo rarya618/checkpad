@@ -5,6 +5,7 @@
 // import that finds them approved or declined there deletes the request. Organisers only
 // (firestore.rules).
 import { collection, deleteField, doc, onSnapshot, serverTimestamp, updateDoc, type QueryDocumentSnapshot } from 'firebase/firestore';
+import type { ImportSource } from './attendeeImport';
 import { myEmail } from './auth';
 import type { DashboardEvent } from './events';
 import { db } from './firebase';
@@ -18,6 +19,8 @@ export interface ApprovalRequest {
 	firstName: string;
 	lastName: string;
 	email: string;
+	/** The platform they're waiting on. */
+	source: ImportSource;
 	ticketType?: string;
 	answers?: Record<string, string>;
 	registeredAt?: Date;
@@ -35,6 +38,7 @@ function toRequest(d: QueryDocumentSnapshot): ApprovalRequest {
 		firstName: data.firstName,
 		lastName: data.lastName ?? '',
 		email: data.email,
+		source: data.source,
 		...(data.ticketType && { ticketType: data.ticketType }),
 		...(data.answers && { answers: data.answers }),
 		...(data.registeredAt && { registeredAt: data.registeredAt.toDate() }),
