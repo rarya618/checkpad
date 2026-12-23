@@ -415,7 +415,7 @@ export function VenueField({ label, value, onChange, venues, placeholder }: { la
 									onMouseDown={(e) => e.preventDefault()}
 									onClick={() => pick(v.venue)}
 									onMouseEnter={() => setActive(i)}
-									className={`flex cursor-pointer flex-col rounded-md px-3 py-2 leading-normal ${i === active ? 'bg-off-white' : ''}`}
+									className={`flex cursor-pointer flex-col rounded-md px-3 py-2 leading-normal ${i === active ? 'bg-light-blue/50' : ''}`}
 								>
 									<span className="text-sm text-dark-blue">
 										<Highlight text={v.venue} query={query} />
