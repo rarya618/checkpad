@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.15.3 (2026-12-23)
+
+- [organisers] Filter buttons on Attendees, Approvals and Analytics have larger text and a light blue fill instead of an outline
+- [organisers] Open dropdowns, menus and date and time pickers have a soft shadow instead of a border
+- [organisers] Date and time fields have the same outline as other form fields, and turn red when something's wrong
+- [organisers] Search and filters on Attendees and Approvals no longer run off the edge of narrow windows, and search on Approvals has its own row on phones
+
 ## 1.15.2 (2026-12-23)
 
 - [organisers] Dropdowns open in line with their field, without cutting off or wrapping their options, and stay inside the window; filters on Analytics keep one width
