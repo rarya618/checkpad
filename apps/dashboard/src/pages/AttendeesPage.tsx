@@ -8,6 +8,8 @@ import users from '../assets/users.svg';
 import AttendeeTable from '../components/AttendeeTable';
 import EmptyState from '../components/EmptyState';
 import EventOverview from '../components/EventOverview';
+import FilterSelect from '../components/FilterSelect';
+import PersonDialog, { type PersonRef } from '../components/PersonDialog';
 import PageHeader from '../components/PageHeader';
 import RegistrationsCard from '../components/RegistrationsCard';
 import StatsCard from '../components/StatsCard';
@@ -16,9 +18,11 @@ import { WalkInDialog } from '../components/WalkIn';
 import { possibleDuplicates } from '../lib/duplicates';
 import type { ImportPlan } from '../lib/attendeeImport';
 import { useEvent, type DashboardEvent } from '../lib/events';
-import { useCanEditEvents } from '../lib/organisers';
+import { flagInfo, flagsOf, historyOf, type FlagId } from '../lib/history';
+import { useCanEditEvents, useMe } from '../lib/organisers';
 import { usePageArrival } from '../lib/pageTransition';
-import { rosterStats, useRoster } from '../lib/roster';
+import { rosterStats, useRoster, type RosterAttendee } from '../lib/roster';
+import { historyTeam, useTeamHistory } from '../lib/teamHistory';
 
 // Loaded on first use, with the CSV library it brings
 const ImportDialog = lazy(() => import('../components/ImportDialog'));
@@ -41,13 +45,45 @@ export default function AttendeesPage() {
 	const [reviewing, setReviewing] = useState(false);
 	const upcoming = new Date(event.startsAt) > new Date();
 
+	// Each person's record at the team's events, for organisers: loaded once they filter by it or
+	// open someone's record, so the door's page never waits on every past list
+	const me = useMe();
+	const [flag, setFlag] = useState<'all' | 'none' | FlagId>('all');
+	const [person, setPerson] = useState<PersonRef | null>(null);
+	const [wanted, setWanted] = useState(false);
+	const team = useTeamHistory(historyTeam(me, event), canEdit && wanted);
+	const flagsFor = useMemo(() => {
+		if (!team.people) return null;
+		const people = team.people;
+		return (a: RosterAttendee) => {
+			const emails = [a.email, ...(a.otherEmails ?? [])];
+			const h = historyOf(people, emails);
+			// This event is the one they're on, not part of their record
+			const past = { ...h, visits: h.visits.filter((v) => v.event.id !== event.id) };
+			return flagsOf(past, emails.map((e) => team.notes.get(e.toLowerCase())).find(Boolean));
+		};
+	}, [team.people, team.notes, event.id]);
+	const chooseFlag = (value: string) => {
+		setWanted(true);
+		setFlag(value as typeof flag);
+	};
+	const openPerson = (a: RosterAttendee) => {
+		setWanted(true);
+		setPerson({ name: `${a.firstName} ${a.lastName}`.trim(), emails: [a.email, ...(a.otherEmails ?? [])], ...(a.answers && { answers: a.answers }) });
+	};
+
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();
-		if (!q) return roster;
-		return roster.filter((a) =>
+		let list = roster;
+		if (flag !== 'all') {
+			// Nobody matches until the records arrive, rather than everyone
+			list = !flagsFor ? [] : list.filter((a) => (flag === 'none' ? flagsFor(a).length === 0 : flagsFor(a).some((f) => f.id === flag)));
+		}
+		if (!q) return list;
+		return list.filter((a) =>
 			[`${a.firstName} ${a.lastName}`, a.email, a.ticket ?? ''].some((field) => field.toLowerCase().includes(q)),
 		);
-	}, [roster, query]);
+	}, [roster, query, flag, flagsFor]);
 
 	return (
 		<>
@@ -74,6 +110,19 @@ export default function AttendeesPage() {
 						{/* Before the event, importing (again, for late registrations) is the main job, so it's on view
 						    beside Add attendee on wide screens; afterwards, and on phones, it's in the event's ⋮ menu.
 						    The empty state has its own button */}
+						{canEdit && roster.length > 0 && (
+							<div className="w-[150px] shrink-0 max-md:hidden">
+								<FilterSelect small label="Filter by record" value={flag} onChange={chooseFlag}>
+									<option value="all">Everyone</option>
+									<option value="none">Nothing stands out</option>
+									{flagInfo.map((f) => (
+										<option key={f.id} value={f.id}>
+											{f.label}
+										</option>
+									))}
+								</FilterSelect>
+							</div>
+						)}
 						{canEdit && roster.length > 0 && upcoming && (
 							<button type="button" onClick={() => setImporting({})} className={`${buttonClass('secondary')} shrink-0 max-md:hidden`}>
 								Import
@@ -117,7 +166,23 @@ export default function AttendeesPage() {
 						{/* Before the night it's a list being built, so registrations; then the check-in count */}
 						{upcoming ? <RegistrationsCard event={event} roster={roster} stats={stats} /> : <StatsCard stats={stats} />}
 						{duplicates.length > 0 && <DuplicatesNotice groups={duplicates} onReview={() => setReviewing(true)} />}
-						{filtered.length === 0 ? (
+						{flag !== 'all' && !flagsFor ? (
+							<p role="status" className="text-sm text-med-blue">
+								Loading everyone’s record at {team.events === 1 ? 'your team’s event' : `your team’s ${team.events} events`}…
+							</p>
+						) : flag !== 'all' && filtered.length === 0 ? (
+							<EmptyState
+								compact
+								icon={searchEmpty}
+								title={flag === 'none' ? 'Something stands out about everyone' : `No one here is marked ${flagInfo.find((f) => f.id === flag)!.label}`}
+								description="The filter looks at each person’s record at your team’s events and your team’s notes."
+								actions={
+									<button type="button" onClick={() => setFlag('all')} className={buttonClass('secondary')}>
+										Show everyone
+									</button>
+								}
+							/>
+						) : filtered.length === 0 ? (
 							// Figma "Attendees – no search results"
 							<EmptyState
 								compact
@@ -136,7 +201,12 @@ export default function AttendeesPage() {
 								}
 							/>
 						) : (
-							<AttendeeTable event={event} attendees={filtered} />
+							<AttendeeTable
+								event={event}
+								attendees={filtered}
+								onOpenPerson={canEdit ? openPerson : undefined}
+								flagsOf={flag !== 'all' && flagsFor ? flagsFor : undefined}
+							/>
 						)}
 					</>
 				)}
@@ -150,6 +220,7 @@ export default function AttendeesPage() {
 						setQuery(email);
 					}}
 				/>}
+			{person && <PersonDialog person={person} team={team} onClose={() => setPerson(null)} />}
 			{reviewing && duplicates.length > 0 && <DuplicatesDialog event={event} groups={duplicates} onClose={() => setReviewing(false)} />}
 			{importing && (
 				<Suspense fallback={null}>

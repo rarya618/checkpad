@@ -8,19 +8,26 @@ import logout from '../assets/logout.svg';
 import more from '../assets/more.svg';
 import trash from '../assets/trash.svg';
 import undo from '../assets/undo.svg';
+import users from '../assets/users.svg';
 import { myEmail } from '../lib/auth';
 import { declineStatuses } from '../lib/analytics';
 import { checkIn, markLeftEarly, undoCheckIn, unmarkLeftEarly } from '../lib/checkIn';
 import type { DashboardEvent } from '../lib/events';
 import { useCanEditEvents, useMe, useOrganisers } from '../lib/organisers';
 import type { RosterAttendee } from '../lib/roster';
+import type { Flag } from '../lib/history';
 import { useIsDesktop, useMediaQuery } from '../lib/useMediaQuery';
 import Menu from './Menu';
+import PersonFlags from './PersonFlags';
 import RemoveWalkInDialog from './RemoveWalkInDialog';
 
 interface Props {
 	event: DashboardEvent;
 	attendees: RosterAttendee[];
+	/** Opens someone's record at the team's events (organisers only). */
+	onOpenPerson?: (attendee: RosterAttendee) => void;
+	/** What stands out about each person, shown beside their name while Attendees filters by it. */
+	flagsOf?: (attendee: RosterAttendee) => Flag[];
 }
 
 // The views above the table, each a question an organiser asks of the list. Not arrived counts
@@ -51,7 +58,7 @@ const byName = (a: RosterAttendee, b: RosterAttendee) => fullName(a).localeCompa
 // table. Below 1024px the ticket column goes (search still finds tickets); phones also drop the
 // column headings (kept for screen readers) and let a name wrap rather than cut it short. Each
 // row's Check in is secondary, so the page keeps one navy action.
-export default function AttendeeTable({ event, attendees }: Props) {
+export default function AttendeeTable({ event, attendees, onOpenPerson, flagsOf }: Props) {
 	// Organisers remove any walk-in; staff only the ones they added (firestore.rules)
 	const canEdit = useCanEditEvents();
 	const me = myEmail();
@@ -180,6 +187,8 @@ export default function AttendeeTable({ event, attendees }: Props) {
 							showTicket={showTicket}
 							showOptions={showOptions}
 							checkerName={checkerName}
+							onOpen={onOpenPerson && (() => onOpenPerson(attendee))}
+							flags={flagsOf?.(attendee)}
 						/>
 					))}
 					{shown.length === 0 && (
@@ -293,6 +302,8 @@ function AttendeeRow({
 	showTicket,
 	showOptions,
 	checkerName,
+	onOpen,
+	flags,
 }: {
 	event: DashboardEvent;
 	attendee: RosterAttendee;
@@ -301,6 +312,8 @@ function AttendeeRow({
 	showTicket: boolean;
 	showOptions: boolean;
 	checkerName: (email: string) => string;
+	onOpen?: () => void;
+	flags?: Flag[];
 }) {
 	const { timeZone } = event;
 	const name = fullName(attendee);
@@ -308,6 +321,7 @@ function AttendeeRow({
 	const canLeaveEarly = !early && !!attendee.checkedInAt;
 	// Phones during the event: a checked-in row's ⋮ takes the undo's place, with Undo check-in inside it
 	const inlineMenu = !showOptions && (removable || canLeaveEarly);
+	const recordItem = onOpen ? [{ label: 'View record', icon: users, onSelect: onOpen }] : [];
 	const leftEarlyItem = attendee.leftEarlyAt
 		? { label: 'Undo left early', icon: undo, onSelect: () => unmarkLeftEarly(event, attendee) }
 		: { label: 'Mark as left early', icon: logout, onSelect: () => markLeftEarly(event, attendee) };
@@ -370,6 +384,7 @@ function AttendeeRow({
 									{badge}
 								</span>
 							)}
+							{flags && <PersonFlags flags={flags} max={2} />}
 						</p>
 						<p className="truncate text-sm text-med-blue">{attendee.email}</p>
 					</div>
@@ -399,6 +414,7 @@ function AttendeeRow({
 									{ label: 'Undo check-in', icon: undo, onSelect: () => toggle(false) },
 									...(canLeaveEarly ? [leftEarlyItem] : []),
 									...(removable ? [{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }] : []),
+									...recordItem,
 								]}
 							>
 								<img src={more} alt="" width={18} height={18} />
@@ -438,7 +454,7 @@ function AttendeeRow({
 			    marking someone as left early has no other home */}
 			{showOptions && (
 				<td className="rounded-r-lg py-2.5 pl-1 text-right md:pl-3">
-					{(removable || canLeaveEarly || (early && !attendee.checkedInAt)) && (
+					{(removable || canLeaveEarly || (early && !attendee.checkedInAt) || onOpen) && (
 						<Menu
 							label={`Options for ${name}`}
 							buttonClassName="rounded-md p-1 hover:bg-light-blue/60"
@@ -446,6 +462,7 @@ function AttendeeRow({
 								...(early && !attendee.checkedInAt ? [{ label: 'Check in', icon: checkCircle, onSelect: () => toggle(true) }] : []),
 								...(canLeaveEarly ? [leftEarlyItem] : []),
 								...(removable ? [{ label: 'Remove walk-in', icon: trash, onSelect: () => setRemoving(true) }] : []),
+								...recordItem,
 							]}
 						>
 							<img src={more} alt="" width={18} height={18} />
