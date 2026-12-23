@@ -2,8 +2,8 @@ import { buttonClass } from '@checkpad/shared/button';
 import { formatDay } from '@checkpad/shared/format';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Section, SectionRail } from '../components/AnalyticsSections';
-import { AnswerRow, BarChart, ChartCard, CheckedInRow, StatTile, TicketTypeRows, type Series } from '../components/Charts';
+import { AnswerRow, BarChart, CheckedInRow, TicketTypeRows, type Series } from '../components/Charts';
+import { Block, BlockRow, Figures, FigureTabs, Lead, Note, type FigureTab } from '../components/FigureTabs';
 import PageHeader from '../components/PageHeader';
 import Filter from '../components/FilterSelect';
 import {
@@ -29,7 +29,6 @@ import {
 	regulars,
 	NO_SHOW_MIN,
 	repeatNoShows,
-	returningShare,
 	sumRows,
 	thinLabels,
 	topDomains,
@@ -82,8 +81,9 @@ const approvalSeries: Series[] = [
 ];
 const LIST_LENGTH = 8;
 
-// Figma "Analytics" (across events) at 75% scale. Phones get the tiles two by two, and a
-// table of just the event (with its date) and turnout.
+// A team's finished events added up and compared, laid out like one event's Analytics: the big
+// results as tabs, each opening the charts behind it (FigureTabs). Replaces Figma's "Analytics"
+// (across events), which was a page of cards. Phones get a table of just the event and turnout.
 export default function AnalyticsPage() {
 	usePageArrival();
 	const events = useEvents();
@@ -104,6 +104,16 @@ export default function AnalyticsPage() {
 			{ replace: true },
 		);
 	}
+	const choose = (id: string) =>
+		setParams(
+			(p) => {
+				const next = new URLSearchParams(p);
+				if (id === 'turnout') next.delete('show');
+				else next.set('show', id);
+				return next;
+			},
+			{ replace: true },
+		);
 
 	const included = useMemo(() => eventsInRange(events, team, range.months), [events, team, range]);
 	// For offering a wider range when this one is too thin to compare
@@ -117,7 +127,6 @@ export default function AnalyticsPage() {
 	const onList = results.reduce((n, r) => n + r.registered, 0);
 	const checkIns = results.reduce((n, r) => n + r.checkedIn, 0);
 	const loaded = teamEvents.every((e) => e.id in rosters);
-	const returning = useMemo(() => returningShare(included, teamEvents, rosters), [included, teamEvents, rosters]);
 	const walkIns = results.reduce((n, r) => n + r.walkIns, 0);
 
 	// Per event: first-timers and returning, and how people checked in (null for migrated events)
@@ -181,12 +190,12 @@ export default function AnalyticsPage() {
 	);
 	const askedEvents = asked.filter((a) => a !== null);
 	const approved = askedEvents.reduce((n, a) => n + a.approved, 0);
+	const outcomes = sumRows(askedEvents.map((a) => a.byOutcome));
 	const approvedOrDeclined = askedEvents.reduce((n, a) => n + a.approved + a.declined, 0);
 	const approvedCame = askedEvents.reduce((n, a) => n + a.came, 0);
 	const currency = sold.find((s) => s.currency)?.currency ?? null;
 	const earnedOf = (s: (typeof sales)[number]) => (s ? (s.totals[s.earnedKey] ?? 0) : 0);
 	const totalEarned = sold.reduce((n, s) => n + earnedOf(s), 0);
-	const sections = sold.length ? [...SECTIONS, 'Ticket sales'] : SECTIONS;
 	const top = Math.max(75, Math.ceil(maxOf(results.map((r) => r.turnout)) / 25) * 25);
 	const ticks = Array.from({ length: top / 25 + 1 }, (_, i) => i * 25);
 	// The table's full columns take about 500px, so they wait for a wide window: from 1152px the
@@ -203,6 +212,393 @@ export default function AnalyticsPage() {
 	const month = (r: (typeof results)[number]) => new Intl.DateTimeFormat('en-AU', { month: 'short', timeZone: r.event.timeZone }).format(new Date(r.event.startsAt));
 	const showLabel = thinLabels(results.length);
 	const axisLabel = (r: (typeof results)[number], i: number) => (showLabel(i) ? month(r) : '');
+
+	const latestEvent = latest && <LatestEvent latest={latest} others={results.slice(0, -1)} date={date(latest)} />;
+	const teamName = teams.find((t) => t.id === team)?.name;
+	const eventCount = `${results.length} events`;
+	const notArrived = onList - checkIns;
+	// Drop-outs count as not coming, as on an event's own page, at the events that recorded them
+	const dropsLoaded = !canEdit || (loaded && Boolean(allDeclines));
+	const missed = notArrived + droppedOut;
+	const firstTimers = detail.reduce((n, d) => n + d.split.firstTime, 0);
+	const attended = detail.reduce((n, d) => n + d.split.firstTime + d.split.returning, 0);
+	const staffCheckIns = recordedCheckIns - selfCheckIns;
+	const requests = askedEvents.reduce((n, a) => n + a.total, 0);
+	const paidTickets = sold.reduce((n, s) => n + s.paidTickets, 0);
+	// Some platforms report only what buyers paid, not what the organiser kept
+	const earnings = sold.every((s) => s.earnedKey === 'earnings');
+
+	const tabs: FigureTab[] = [
+		// A share of nothing is no result, not 0%: a dash until there's something to divide
+		{ id: 'turnout', label: 'Turnout', value: onList ? `${percent(checkIns, onList)}%` : '–', note: `${checkIns} of ${onList} on the list` },
+		{
+			id: 'missed',
+			label: 'Didn’t come',
+			value: dropsLoaded ? String(missed) : '–',
+			note: !dropsLoaded ? 'Loading…' : droppedOut ? `${droppedOut} dropped out first` : `${percent(notArrived, onList)}% of the list`,
+		},
+		{
+			id: 'check-in',
+			label: 'Self check-in',
+			value: loaded && recordedCheckIns ? `${percent(selfCheckIns, recordedCheckIns)}%` : '–',
+			note: !loaded ? 'Loading…' : recordedCheckIns ? `${selfCheckIns} of ${recordedCheckIns} check-ins` : 'Not recorded',
+		},
+		{
+			id: 'audience',
+			label: 'First-timers',
+			value: loaded && attended ? `${percent(firstTimers, attended)}%` : '–',
+			note: loaded ? `${firstTimers} of ${attended} check-ins` : 'Loading…',
+		},
+	];
+	// Only teams whose events need approval have any
+	if (loaded && requests) tabs.push({ id: 'approvals', label: 'Approvals', value: String(approved), note: `Of ${requests} request${requests === 1 ? '' : 's'}` });
+	if (sold.length) {
+		tabs.push({
+			id: 'sales',
+			label: earnings ? 'Earned' : 'Ticket sales',
+			// Whole dollars here; the panel has the cents
+			value: formatMoney(Math.round(totalEarned / 100) * 100, currency).replace(/\.00$/, ''),
+			note: `${paidTickets} paid ticket${paidTickets === 1 ? '' : 's'}`,
+		});
+	}
+	const chosen = tabs.find((t) => t.id === params.get('show'))?.id ?? 'turnout';
+
+	const noShowsBlock = (
+		<Block wide={!canEdit} title="Registered but never came" caption="Registered for three or more of these events and came to none">
+			{loaded ? <NoShows list={noShowList} events={included.length} /> : <Loading />}
+		</Block>
+	);
+
+	const panels: Record<string, () => ReactNode> = {
+		turnout: () => (
+			<>
+				<div className="flex flex-col gap-3">
+					<Lead>
+						<strong>{percent(checkIns, onList)}%</strong> of the {onList} on the list came, across {eventCount} ({monthSpan(included)}).
+						{walkIns > 0 && ` ${walkIns} of the ${checkIns} check-ins were walk-ins (${percent(walkIns, checkIns)}%).`}
+					</Lead>
+					{latestEvent}
+				</div>
+				<BlockRow even>
+					<Block title="Turnout by event" caption="Share of everyone on the list who checked in, walk-ins included">
+						<BarChart
+							label="Turnout by event"
+							heading="Event"
+							series={turnoutSeries}
+							ticks={ticks}
+							formatTick={(n) => `${n}%`}
+							bars={results.map((r, i) => ({
+								label: axisLabel(r, i),
+								values: [r.turnout],
+								title: r.event.name,
+								lines: [`${r.checkedIn} of ${r.registered} checked in · ${r.turnout}%`],
+								showValue: r === best || r === latest ? `${r.turnout}%` : undefined,
+							}))}
+						/>
+					</Block>
+					<Block title="Attendance by event" caption="Everyone on the list, by whether they came" legend={attendanceSeries}>
+						<BarChart
+							label="Attendance by event"
+							heading="Event"
+							series={attendanceSeries}
+							ticks={niceTicks(maxOf(results.map((r) => r.registered), 1))}
+							bars={results.map((r, i) => ({
+								label: axisLabel(r, i),
+								values: [r.checkedIn - r.walkIns, r.walkIns, r.registered - r.checkedIn],
+								title: r.event.name,
+								lines: [
+									`${r.checkedIn - r.walkIns} pre-registered`,
+									`${r.walkIns} walk-ins · ${percent(r.walkIns, r.checkedIn)}% of check-ins`,
+									`${r.registered - r.checkedIn} didn't come`,
+								],
+								// Came, of everyone on the list, so the label matches the whole stack it sits on
+								showValue: r === latest ? `${r.checkedIn} of ${r.registered}` : undefined,
+							}))}
+						/>
+					</Block>
+				</BlockRow>
+				<BlockRow ruled>
+					<EventTable results={results} wide={wide} date={date} />
+				</BlockRow>
+				{/* A single ticket type ("Other" when the import had none) has nothing to break down */}
+				{(!loaded || ticketTypes.length > 1) && (
+					<BlockRow ruled>
+						<Block wide title="By ticket type" caption="Checked in of registered, across these events">
+							{!loaded ? <Loading /> : <TicketTypeRows types={ticketTypes} />}
+						</Block>
+					</BlockRow>
+				)}
+			</>
+		),
+
+		missed: () => (
+			<>
+				{dropsLoaded && (
+					// Places, not people: someone can miss more than one of these events
+					<Lead>
+						{missed === 0 ? (
+							`Everyone on the list came to all ${eventCount}.`
+						) : (
+							<>
+								<strong>
+									{missed} {missed === 1 ? 'place' : 'places'}
+								</strong>{' '}
+								went unused across {eventCount}
+								{droppedOut > 0 ? `: ${droppedOut} dropped out first, and ${notArrived} ${notArrived === 1 ? 'was' : 'were'} still on the list` : ''}.
+							</>
+						)}
+					</Lead>
+				)}
+				<BlockRow>
+					<Block title="How early people register" caption="When half the list had registered, in days before each event">
+						{!loaded ? (
+							<Loading />
+						) : anyDates ? (
+							<BarChart
+								label="When half the list had registered, by event"
+								heading="Event"
+								series={signUpSeries}
+								ticks={niceTicks(maxOf(signUps.map((s) => s.medianDaysBefore ?? 0), 1))}
+								bars={results.map((r, i) => {
+									const s = signUps[i];
+									return {
+										label: axisLabel(r, i),
+										values: [s.medianDaysBefore ?? 0],
+										cells: s.medianDaysBefore === null ? ['–'] : undefined,
+										title: r.event.name,
+										lines:
+											s.medianDaysBefore === null
+												? ['No registration dates: import the list again to add them']
+												: [`Half registered ${formatDaysBefore(s.medianDaysBefore).toLowerCase()}`, `${s.finalWeek}% in the final week · ${s.onTheDay}% on the day`],
+									};
+								})}
+							/>
+						) : (
+							<Note>No registration dates yet. Import each event’s attendee list again to add them.</Note>
+						)}
+					</Block>
+					<Block title="Turnout by sign-up timing" caption="Checked in across these events, by how early they registered">
+						{!loaded ? <Loading /> : signUpTurnout.length ? signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />) : <Note>No registration dates yet.</Note>}
+					</Block>
+				</BlockRow>
+				<BlockRow ruled>
+					{canEdit && (
+						<Block title="Dropped out by event" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
+							{!dropsLoaded ? (
+								<Loading />
+							) : dropsRecorded.length ? (
+								<>
+									<Note>
+										<strong className="text-dark-blue">{percent(droppedOut, droppable)}%</strong> of the {droppable} who registered dropped out, across the{' '}
+										{dropsRecorded.length === 1 ? 'one event' : `${dropsRecorded.length} events`} that recorded it
+									</Note>
+									<BarChart
+										label="Dropped out by event"
+										heading="Event"
+										series={dropOutSeries}
+										ticks={niceTicks(maxOf(dropsRecorded.map((d) => d.rate), 1))}
+										formatTick={(n) => `${n}%`}
+										bars={results.map((r, i) => {
+											const d = drops[i];
+											return {
+												label: axisLabel(r, i),
+												values: [d?.rate ?? 0],
+												cells: d ? undefined : ['–'],
+												title: r.event.name,
+												lines: d
+													? [`${d.droppedOut} of ${d.registered} registered dropped out · ${d.rate}%`, ...(d.cameAnyway ? [`${d.cameAnyway} came anyway`] : [])]
+													: ['Not recorded: import a Luma or Humanitix list again to add it'],
+											};
+										})}
+									/>
+								</>
+							) : (
+								<Note>
+									Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import each event’s list again to add them.
+								</Note>
+							)}
+						</Block>
+					)}
+					{noShowsBlock}
+				</BlockRow>
+			</>
+		),
+
+		'check-in': () => (
+			<>
+				{loaded && recordedCheckIns > 0 && (
+					<Lead>
+						<strong>
+							{selfCheckIns} of the {recordedCheckIns}
+						</strong>{' '}
+						check-ins were on the attendee page, and {staffCheckIns} {staffCheckIns === 1 ? 'was' : 'were'} by an organiser.
+						{recorded.length < included.length && ` ${recorded.length} of the ${eventCount} recorded it.`}
+					</Lead>
+				)}
+				<BlockRow>
+					<Block wide title="How people checked in" caption="On the attendee page or by an organiser" legend={methodSeries}>
+						{loaded ? (
+							<BarChart
+								large
+								label="Check-in method by event"
+								heading="Event"
+								series={methodSeries}
+								ticks={niceTicks(maxOf(detail.map((d) => (d.methods ? d.methods.self + d.methods.staff : 0)), 1))}
+								bars={results.map((r, i) => {
+									const m = detail[i].methods;
+									return {
+										label: axisLabel(r, i),
+										values: m ? [m.self, m.staff] : [0, 0],
+										cells: m ? undefined : ['–', '–'],
+										title: r.event.name,
+										lines: m ? [`${m.self} self · ${percent(m.self, m.self + m.staff)}%`, `${m.staff} by an organiser`] : ['Not recorded in the old check-in app'],
+									};
+								})}
+							/>
+						) : (
+							<Loading />
+						)}
+					</Block>
+				</BlockRow>
+			</>
+		),
+
+		audience: () => (
+			<>
+				{loaded && attended > 0 && (
+					<Lead>
+						<strong>
+							{firstTimers} of the {attended}
+						</strong>{' '}
+						check-ins {firstTimers === 1 ? 'was' : 'were'} someone’s first event with {teamName ?? 'the team'}. The other {attended - firstTimers} ({percent(attended - firstTimers, attended)}%) were people who had been before.
+					</Lead>
+				)}
+				<BlockRow>
+					<Block wide title="First-timers and returning" caption="Returning people came to an earlier event" legend={returningSeries}>
+						{loaded ? (
+							<BarChart
+								large
+								label="New and returning by event"
+								heading="Event"
+								series={returningSeries}
+								ticks={niceTicks(maxOf(detail.map((d) => d.split.returning + d.split.firstTime), 1))}
+								bars={results.map((r, i) => {
+									const { returning, firstTime } = detail[i].split;
+									return {
+										label: axisLabel(r, i),
+										values: [returning, firstTime],
+										title: r.event.name,
+										lines: [`${returning} returning`, `${firstTime} first-timers · ${percent(firstTime, returning + firstTime)}%`],
+									};
+								})}
+							/>
+						) : (
+							<Loading />
+						)}
+					</Block>
+				</BlockRow>
+				<BlockRow even ruled>
+					<Block title="Regulars" caption="Came to two or more of these events">
+						{loaded ? <PeopleList list={regularList} count={(p) => `${p.attended} of ${included.length} events`} empty="No one has come twice yet." /> : <Loading />}
+					</Block>
+					{(!loaded || domains.length > 1) && (
+						<Block title="Email domains" caption="Checked in of registered, by the domain of their email, across these events">
+							{loaded ? domains.map((d) => <CheckedInRow key={d.name} {...d} />) : <Loading />}
+						</Block>
+					)}
+				</BlockRow>
+				{/* The organiser's registration questions, asked at two or more of these events: who people are, as on the event page */}
+				{loaded && repeatedQuestions.length > 0 && (
+					<BlockRow even ruled>
+						{repeatedQuestions.map((q) => (
+							<Block key={q.question} title={q.question} caption={`${q.answered} answers across ${q.events} events`} legend={answerSeries}>
+								{q.answers.map((a) => (
+									<AnswerRow key={a.name} {...a} answered={q.answered} />
+								))}
+							</Block>
+						))}
+					</BlockRow>
+				)}
+			</>
+		),
+
+		approvals: () => (
+			<>
+				<Lead>
+					<strong>
+						{approved} of the {requests}
+					</strong>{' '}
+					requests to come were approved, across {askedEvents.length === 1 ? 'the one event' : `the ${askedEvents.length} events`} that needed approval.
+					{approved > 0 && ` ${approvedCame} of those approved came.`}
+				</Lead>
+				<BlockRow>
+					<Block title="Approvals by event" caption="Waiting for approval on the platform when a list was imported, by whether they were approved" legend={approvalSeries}>
+						<BarChart
+							label="Approvals by event"
+							heading="Event"
+							series={approvalSeries}
+							ticks={niceTicks(maxOf(askedEvents.map((a) => a.total), 1))}
+							bars={results.map((r, i) => {
+								const a = asked[i];
+								return {
+									label: axisLabel(r, i),
+									values: a ? [a.approved, a.total - a.approved] : [0, 0],
+									cells: a ? undefined : ['–', '–'],
+									title: r.event.name,
+									lines: a
+										? [...a.byOutcome.map((o) => `${o.checkedIn} ${o.name.toLowerCase()}`), ...(a.approved ? [`${a.came} of ${a.approved} approved came`] : [])]
+										: ['Nobody was waiting for approval in an imported list'],
+								};
+							})}
+						/>
+					</Block>
+					<Block title="What became of requests" caption="Across these events. The rate is of those approved or declined.">
+						<Figures
+							items={[
+								['Requests', String(requests)],
+								['Approval rate', approvedOrDeclined ? `${percent(approved, approvedOrDeclined)}%` : '–'],
+								['Approved and came', approved ? `${percent(approvedCame, approved)}%` : '–'],
+							]}
+						/>
+						{outcomes.map((o) => (
+							<CheckedInRow key={o.name} name={o.name} checkedIn={o.checkedIn} total={requests} />
+						))}
+					</Block>
+				</BlockRow>
+			</>
+		),
+
+		sales: () => (
+			<>
+				<Lead>
+					{earnings ? 'You earned ' : 'Tickets brought in '}
+					<strong>{formatMoney(totalEarned, currency)}</strong> from {paidTickets} paid ticket{paidTickets === 1 ? '' : 's'}, at {sold.length} of the {eventCount}.
+				</Lead>
+				<BlockRow>
+					<Block wide title={earnings ? 'Earnings by event' : 'Ticket sales by event'} caption="As each event’s platform reported it, for events whose list was imported with what tickets cost">
+						<BarChart
+							large
+							label="Earnings by event"
+							heading="Event"
+							series={[{ name: 'Earned', className: 'bg-dark-blue' }]}
+							ticks={niceTicks(maxOf(sales.map((s) => Math.round(earnedOf(s) / 100)), 1))}
+							formatTick={(n) => (n >= 1000 ? `$${n / 1000}k` : `$${n}`)}
+							bars={results.map((r, i) => {
+								const s = sales[i];
+								return {
+									label: axisLabel(r, i),
+									values: [Math.round(earnedOf(s) / 100)],
+									cells: [s ? formatMoney(earnedOf(s), currency) : '–'],
+									title: r.event.name,
+									lines: s ? [`${formatMoney(earnedOf(s), currency)} from ${s.paidTickets} paid tickets`] : ['No ticket prices imported'],
+								};
+							})}
+						/>
+					</Block>
+				</BlockRow>
+			</>
+		),
+	};
 
 	return (
 		<>
@@ -229,310 +625,26 @@ export default function AnalyticsPage() {
 				}
 			/>
 			<div className="flex flex-col gap-8 px-6 pt-3.5 pb-7">
-				<div className="flex flex-col gap-5">
-					{latest && <LatestEvent latest={latest} others={results.slice(0, -1)} date={date(latest)} />}
-					{/* Turnout is how a night is judged, so it leads; the others support it. With one
-					    finished event or none there's nothing to compare: the sentence above has its
-					    turnout, and NothingToCompare below says where the rest is, rather than a big 0%
-					    and a row of dashes. */}
-					{results.length > 1 && (
-					<div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-						{/* A share of nothing is no result, not 0%: those tiles show a dash until there's something to divide */}
-						<StatTile
-							size="lg"
-							className="col-span-2 md:col-span-3 xl:col-span-2"
-							label="Turnout"
-							value={onList ? `${percent(checkIns, onList)}%` : '–'}
-							note={`${checkIns} of the ${onList} on the list came, walk-ins included, across ${included.length} ${included.length === 1 ? 'event' : 'events'} (${monthSpan(included)})`}
-						/>
-						<StatTile
-							label="Returning"
-							value={loaded && checkIns ? `${returning}%` : '–'}
-							note={loaded ? 'came to an earlier event' : 'Loading attendee lists…'}
-						/>
-						<StatTile label="Walk-ins" value={checkIns ? `${percent(walkIns, checkIns)}%` : '–'} note={checkIns ? `${walkIns} of ${checkIns} check-ins` : 'No check-ins yet'} />
-						<StatTile
-							// The fourth small tile: the full row on phones, rather than half of it
-							className="col-span-2 md:col-span-1"
-							label="Self check-in"
-							value={loaded && recordedCheckIns ? `${percent(selfCheckIns, recordedCheckIns)}%` : '–'}
-							note={!loaded ? 'Loading attendee lists…' : recorded.length < included.length ? 'not recorded for older events' : 'on the attendee page'}
-						/>
-					</div>
-					)}
-				</div>
 				{results.length >= 2 ? (
-					// Wide windows: the sections beside a rail of them, under the overview
-					<div className="flex items-start gap-6">
-						<div className="flex min-w-0 flex-1 flex-col gap-8">
-							<Section level={2} title="Turnout">
-								<div className="grid gap-4 xl:grid-cols-2">
-								<ChartCard level={3} title="Turnout by event" caption="Share of everyone on the list who checked in, walk-ins included">
-									<BarChart
-										label="Turnout by event"
-										heading="Event"
-										series={turnoutSeries}
-										ticks={ticks}
-										formatTick={(n) => `${n}%`}
-										bars={results.map((r, i) => ({
-											label: axisLabel(r, i),
-											values: [r.turnout],
-											title: r.event.name,
-											lines: [`${r.checkedIn} of ${r.registered} checked in · ${r.turnout}%`],
-											showValue: r === best || r === latest ? `${r.turnout}%` : undefined,
-										}))}
-									/>
-								</ChartCard>
-								<ChartCard level={3} title="Attendance by event" caption="Everyone on the list, by whether they came" legend={attendanceSeries}>
-									<BarChart
-										label="Attendance by event"
-										heading="Event"
-										series={attendanceSeries}
-										ticks={niceTicks(maxOf(results.map((r) => r.registered), 1))}
-										bars={results.map((r, i) => ({
-											label: axisLabel(r, i),
-											values: [r.checkedIn - r.walkIns, r.walkIns, r.registered - r.checkedIn],
-											title: r.event.name,
-											lines: [
-												`${r.checkedIn - r.walkIns} pre-registered`,
-												`${r.walkIns} walk-ins · ${percent(r.walkIns, r.checkedIn)}% of check-ins`,
-												`${r.registered - r.checkedIn} didn't come`,
-											],
-											// Came, of everyone on the list, so the label matches the whole stack it sits on
-											showValue: r === latest ? `${r.checkedIn} of ${r.registered}` : undefined,
-										}))}
-									/>
-								</ChartCard>
-								</div>
-								<EventTable results={results} wide={wide} date={date} />
-								{/* A single ticket type ("Other" when the import had none) has nothing to break down */}
-								{(!loaded || ticketTypes.length > 1) && (
-									<ChartCard level={3} title="By ticket type" caption="Checked in of registered, across these events">
-										{!loaded ? <Loading /> : <TicketTypeRows types={ticketTypes} />}
-									</ChartCard>
-								)}
-							</Section>
-							<Section level={2} title="Registrations">
-								<div className="grid gap-4 xl:grid-cols-2">
-								<ChartCard level={3} title="How early people register" caption="When half the list had registered, in days before each event">
-									{!loaded ? (
-										<Loading />
-									) : anyDates ? (
-										<BarChart
-											label="When half the list had registered, by event"
-											heading="Event"
-											series={signUpSeries}
-											ticks={niceTicks(maxOf(signUps.map((s) => s.medianDaysBefore ?? 0), 1))}
-											bars={results.map((r, i) => {
-												const s = signUps[i];
-												return {
-													label: axisLabel(r, i),
-													values: [s.medianDaysBefore ?? 0],
-													cells: s.medianDaysBefore === null ? ['–'] : undefined,
-													title: r.event.name,
-													lines:
-														s.medianDaysBefore === null
-															? ['No registration dates: import the list again to add them']
-															: [`Half registered ${formatDaysBefore(s.medianDaysBefore).toLowerCase()}`, `${s.finalWeek}% in the final week · ${s.onTheDay}% on the day`],
-												};
-											})}
-										/>
-									) : (
-										<p className="text-sm text-med-blue">No registration dates yet. Import each event’s attendee list again to add them.</p>
-									)}
-								</ChartCard>
-								<ChartCard level={3} title="Turnout by sign-up timing" caption="Checked in across these events, by how early they registered">
-									{!loaded ? <Loading /> : signUpTurnout.length ? signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />) : <p className="text-sm text-med-blue">No registration dates yet.</p>}
-								</ChartCard>
-								{canEdit && (
-									<ChartCard level={3} title="Dropped out by event" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
-										{!loaded || !allDeclines ? (
-											<Loading />
-										) : dropsRecorded.length ? (
-											<>
-												<p className="text-sm leading-normal text-med-blue">
-													<strong className="text-dark-blue">{percent(droppedOut, droppable)}%</strong> of the {droppable} who registered dropped out, across the{' '}
-													{dropsRecorded.length === 1 ? 'one event' : `${dropsRecorded.length} events`} that recorded it
-												</p>
-												<BarChart
-													label="Dropped out by event"
-													heading="Event"
-													series={dropOutSeries}
-													ticks={niceTicks(maxOf(dropsRecorded.map((d) => d.rate), 1))}
-													formatTick={(n) => `${n}%`}
-													bars={results.map((r, i) => {
-														const d = drops[i];
-														return {
-															label: axisLabel(r, i),
-															values: [d?.rate ?? 0],
-															cells: d ? undefined : ['–'],
-															title: r.event.name,
-															lines: d
-																? [`${d.droppedOut} of ${d.registered} registered dropped out · ${d.rate}%`, ...(d.cameAnyway ? [`${d.cameAnyway} came anyway`] : [])]
-																: ['Not recorded: import a Luma or Humanitix list again to add it'],
-														};
-													})}
-												/>
-											</>
-										) : (
-											<p className="text-sm text-med-blue">
-												Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import each event’s list again to add them.
-											</p>
-										)}
-									</ChartCard>
-								)}
-								{/* Only teams whose events need approval have any */}
-								{loaded && askedEvents.length > 0 && (
-									<ChartCard level={3} title="Approvals by event" caption="Waiting for approval on the platform when a list was imported, by whether they were approved" legend={approvalSeries}>
-										{approvedOrDeclined > 0 && (
-											<p className="text-sm leading-normal text-med-blue">
-												<strong className="text-dark-blue">{percent(approved, approvedOrDeclined)}%</strong> of the {approvedOrDeclined} approved or declined were approved
-												{approved > 0 && (
-													<>
-														, and <strong className="text-dark-blue">{percent(approvedCame, approved)}%</strong> of those approved came
-													</>
-												)}
-											</p>
-										)}
-										<BarChart
-											label="Approvals by event"
-											heading="Event"
-											series={approvalSeries}
-											ticks={niceTicks(maxOf(askedEvents.map((a) => a.total), 1))}
-											bars={results.map((r, i) => {
-												const a = asked[i];
-												return {
-													label: axisLabel(r, i),
-													values: a ? [a.approved, a.total - a.approved] : [0, 0],
-													cells: a ? undefined : ['–', '–'],
-													title: r.event.name,
-													lines: a
-														? [...a.byOutcome.map((o) => `${o.checkedIn} ${o.name.toLowerCase()}`), ...(a.approved ? [`${a.came} of ${a.approved} approved came`] : [])]
-														: ['Nobody was waiting for approval in an imported list'],
-												};
-											})}
-										/>
-									</ChartCard>
-								)}
-								</div>
-							</Section>
-							<Section level={2} title="Audience">
-								<ChartCard level={3} title="New and returning" caption="Check-ins by whether they came to an earlier event" legend={returningSeries}>
-									{loaded ? (
-										<BarChart
-											label="New and returning by event"
-											heading="Event"
-											series={returningSeries}
-											ticks={niceTicks(maxOf(detail.map((d) => d.split.returning + d.split.firstTime), 1))}
-											bars={results.map((r, i) => {
-												const { returning, firstTime } = detail[i].split;
-												return {
-													label: axisLabel(r, i),
-													values: [returning, firstTime],
-													title: r.event.name,
-													lines: [`${returning} returning`, `${firstTime} first-timers · ${percent(firstTime, returning + firstTime)}%`],
-												};
-											})}
-										/>
-									) : (
-										<Loading />
-									)}
-								</ChartCard>
-								<div className="grid items-start gap-4 xl:grid-cols-2">
-									<ChartCard level={3} title="Regulars" caption="Came to two or more of these events">
-										{loaded ? <PeopleList list={regularList} count={(p) => `${p.attended} of ${included.length} events`} empty="No one has come twice yet." /> : <Loading />}
-									</ChartCard>
-									<ChartCard level={3} title="Registered but never came" caption="Registered for three or more of these events and came to none">
-										{loaded ? <NoShows list={noShowList} events={included.length} /> : <Loading />}
-									</ChartCard>
-								</div>
-								{(!loaded || domains.length > 1) && (
-									<ChartCard level={3} title="Email domains" caption="Checked in of registered, by the domain of their email, across these events">
-										{loaded ? (
-											domains.map((d) => <CheckedInRow key={d.name} {...d} />)
-										) : (
-											<Loading />
-										)}
-									</ChartCard>
-								)}
-								{/* The organiser's registration questions, asked at two or more of these events: who people are, as on the event page */}
-								{loaded && repeatedQuestions.length > 0 && (
-									<div className="grid items-start gap-4 xl:grid-cols-2">
-										{repeatedQuestions.map((q) => (
-											<ChartCard key={q.question} level={3} title={q.question} caption={`${q.answered} answers across ${q.events} events`} legend={answerSeries}>
-												{q.answers.map((a) => (
-													<AnswerRow key={a.name} {...a} answered={q.answered} />
-												))}
-											</ChartCard>
-										))}
-									</div>
-								)}
-							</Section>
-							<Section level={2} title="Check-in">
-								<ChartCard level={3} title="How people checked in" caption="On the attendee page or by an organiser" legend={methodSeries}>
-									{loaded ? (
-										<BarChart
-											label="Check-in method by event"
-											heading="Event"
-											series={methodSeries}
-											ticks={niceTicks(maxOf(detail.map((d) => (d.methods ? d.methods.self + d.methods.staff : 0)), 1))}
-											bars={results.map((r, i) => {
-												const m = detail[i].methods;
-												return {
-													label: axisLabel(r, i),
-													values: m ? [m.self, m.staff] : [0, 0],
-													cells: m ? undefined : ['–', '–'],
-													title: r.event.name,
-													lines: m ? [`${m.self} self · ${percent(m.self, m.self + m.staff)}%`, `${m.staff} by an organiser`] : ['Not recorded in the old check-in app'],
-												};
-											})}
-										/>
-									) : (
-										<Loading />
-									)}
-								</ChartCard>
-							</Section>
-							{sold.length > 0 && (
-								<Section level={2} title="Ticket sales">
-									<div className="grid gap-4 xl:grid-cols-2">
-										<StatTile
-											label="Earned across these events"
-											value={formatMoney(totalEarned, currency)}
-											note={`From ${sold.length} of the ${results.length} events: the ones whose list was imported with what tickets cost`}
-										/>
-										<ChartCard level={3} title="Earnings by event" caption="What each event's tickets earned you, as its platform reported">
-											<BarChart
-												label="Earnings by event"
-												heading="Event"
-												series={[{ name: 'Earned', className: 'bg-dark-blue' }]}
-												ticks={niceTicks(maxOf(sales.map((s) => Math.round(earnedOf(s) / 100)), 1))}
-												formatTick={(n) => (n >= 1000 ? `$${n / 1000}k` : `$${n}`)}
-												bars={results.map((r, i) => {
-													const s = sales[i];
-													return {
-														label: axisLabel(r, i),
-														values: [Math.round(earnedOf(s) / 100)],
-														cells: [s ? formatMoney(earnedOf(s), currency) : '–'],
-														title: r.event.name,
-														lines: s ? [`${formatMoney(earnedOf(s), currency)} from ${s.paidTickets} paid tickets`] : ['No ticket prices imported'],
-													};
-												})}
-											/>
-										</ChartCard>
-									</div>
-								</Section>
-							)}
-						</div>
-						<SectionRail sections={sections} />
-					</div>
+					<>
+						<h2 className="sr-only">Results</h2>
+						<FigureTabs label="Results" tabs={tabs} chosen={chosen} onChoose={choose}>
+							{panels[chosen]()}
+						</FigureTabs>
+					</>
 				) : (
-					<NothingToCompare
-						results={results}
-						teamName={teams.find((t) => t.id === team)?.name ?? 'This team'}
-						range={range}
-						allTime={allTime}
-						onShowAllTime={() => setFilter('range', 'all')}
-					/>
+					// With one finished event or none there's nothing to compare: a sentence has its turnout,
+					// and where to find the rest, rather than a big 0% and a row of dashes
+					<>
+						{latestEvent}
+						<NothingToCompare
+							results={results}
+							teamName={teamName ?? 'This team'}
+							range={range}
+							allTime={allTime}
+							onShowAllTime={() => setFilter('range', 'all')}
+						/>
+					</>
 				)}
 			</div>
 		</>
@@ -566,8 +678,6 @@ function LatestEvent({ latest, others, date }: { latest: EventResult; others: Ev
 		</p>
 	);
 }
-
-const SECTIONS = ['Turnout', 'Registrations', 'Audience', 'Check-in'];
 
 type SortKey = 'name' | 'date' | 'onList' | 'checkedIn' | 'turnout' | 'walkIns';
 
@@ -604,7 +714,7 @@ function EventTable({ results, wide, date }: { results: EventResult[]; wide: boo
 	}
 
 	return (
-		<ChartCard level={3} title="Every event" caption={caption}>
+		<Block wide title="Every event" caption={caption}>
 			<table className="w-full table-fixed text-sm leading-normal">
 				<colgroup>
 					<col />
@@ -665,7 +775,7 @@ function EventTable({ results, wide, date }: { results: EventResult[]; wide: boo
 					))}
 				</tbody>
 			</table>
-		</ChartCard>
+		</Block>
 	);
 }
 

@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Legend, type Series } from './Charts';
 
-// An event's Analytics: its big results in a navy band, each a tab onto the charts behind it.
+// Analytics, for one event or all of them: the big results in a navy band, each a tab onto the charts behind it.
 // Not in Figma.
 
 export interface FigureTab {

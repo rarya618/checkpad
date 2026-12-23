@@ -5,47 +5,6 @@ import type { Comparison } from '../lib/analytics';
 // charts in "Event analytics" and "Analytics".
 
 /**
- * `compare` is how the number sits against something, e.g. the team's other events, as chips
- * under it. `children` (a SplitBar of what makes up the number) go between the note and them.
- */
-export function StatTile({
-	label,
-	value,
-	note,
-	compare = [],
-	size = 'md',
-	className = '',
-	children,
-}: {
-	label: string;
-	value: string;
-	note?: string;
-	/** lg for the one figure a page leads with */
-	size?: 'md' | 'lg';
-	compare?: { direction: Comparison['direction']; text: string }[];
-	className?: string;
-	children?: ReactNode;
-}) {
-	return (
-		<div className={`flex min-w-0 flex-1 flex-col gap-1 rounded-xl border border-line bg-white px-5 py-4 md:px-5 md:py-5 ${className}`}>
-			<p className="truncate text-sm leading-normal text-med-blue">{label}</p>
-			<p className={`font-display leading-tight tabular-nums ${size === 'lg' ? 'text-6xl' : 'text-4xl'}`}>{value}</p>
-			{note && <p className="text-sm leading-normal text-pretty text-med-blue">{note}</p>}
-			{children && <div className="pt-2 pb-1">{children}</div>}
-			{compare.length > 0 && (
-				<ul className="flex flex-wrap gap-1.5 pt-2">
-					{compare.map((c) => (
-						<li key={c.text}>
-							<Delta {...c} />
-						</li>
-					))}
-				</ul>
-			)}
-		</div>
-	);
-}
-
-/**
  * A comparison as a chip: up, down or level by shape as well as words, since the palette has no
  * red or green and colour alone wouldn't carry it anyway.
  */
@@ -57,39 +16,6 @@ export function Delta({ direction, text }: { direction: Comparison['direction'];
 			</svg>
 			{text}
 		</span>
-	);
-}
-
-/** A card with a chart or list: Figma's section heading and caption, then the content. */
-export function ChartCard({
-	title,
-	caption,
-	legend,
-	level = 3,
-	className = '',
-	children,
-}: {
-	title: string;
-	caption: string;
-	legend?: Series[];
-	/** 2 on a page of its own, 3 under an event's Analytics heading, 4 within one of its sections. */
-	level?: 2 | 3 | 4;
-	className?: string;
-	children: ReactNode;
-}) {
-	const Heading = `h${level}` as const;
-	return (
-		<section className={`flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white px-6 py-5 ${className}`}>
-			<div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
-				{/* The title keeps at least 13rem: a wide legend drops below it rather than squeezing it onto two lines */}
-				<div className="flex min-w-0 flex-1 basis-52 flex-col gap-1 leading-normal">
-					<Heading className="font-display text-lg">{title}</Heading>
-					<p className="text-xs text-pretty text-med-blue">{caption}</p>
-				</div>
-				{legend && <Legend series={legend} />}
-			</div>
-			{children}
-		</section>
 	);
 }
 

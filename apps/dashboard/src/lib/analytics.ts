@@ -495,22 +495,6 @@ export function cameBack(event: DashboardEvent, roster: RosterAttendee[], firstS
 	return [first, returning];
 }
 
-/**
- * Share of check-ins (in `events`) by someone who checked in to an earlier event of theirs,
- * matched by email. `allEvents` are every earlier event to look in; `rosters` by event ID.
- */
-export function returningShare(events: DashboardEvent[], allEvents: DashboardEvent[], rosters: Record<string, RosterAttendee[]>) {
-	const firstSeen = firstCheckIns(allEvents, rosters);
-	let checkIns = 0;
-	let returning = 0;
-	for (const e of events) {
-		const split = newVsReturning(e, rosters[e.id] ?? [], firstSeen);
-		checkIns += split.returning + split.firstTime;
-		returning += split.returning;
-	}
-	return percent(returning, checkIns);
-}
-
 export interface MethodSplit {
 	/** Checked themselves in on the attendee page, walk-ins included. */
 	self: number;
