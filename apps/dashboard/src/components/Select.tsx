@@ -187,7 +187,7 @@ export default function Select({ value, onChange, children, id, disabled, requir
 		} else if ((e.key === 'Home' || e.key === 'End') && !searchable) {
 			e.preventDefault();
 			setActive(e.key === 'Home' ? 0 : last);
-		} else if (e.key === 'Enter' || (e.key === ' ' && !searchable && typed.current.text === '')) {
+		} else if (e.key === 'Enter' || (e.key === ' ' && !searchable && Date.now() - typed.current.at >= 500)) {
 			e.preventDefault();
 			choose(active);
 		} else if (e.key === 'Escape') {
