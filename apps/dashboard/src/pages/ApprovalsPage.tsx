@@ -336,6 +336,8 @@ export default function ApprovalsPage() {
 	);
 }
 
+// One person to decide on, read left to right: who they are, the evidence (their record at the
+// team's events, then what they wrote), and the decision. Phones stack the three.
 function CandidateRow({
 	event,
 	candidate: c,
@@ -353,64 +355,105 @@ function CandidateRow({
 }) {
 	const checkerName = useCheckerNames();
 	const day = (d: Date) => formatDay(d, event.timeZone);
+	const label = c.name || c.email;
+	// "First time with the team" already says it
+	const flags = c.flags.filter((f) => f.id !== 'first-timer');
+	const [record, ...more] = c.history ? summaryOf(c.history, day).split(' · ') : [];
+	const answers = Object.entries(c.answers ?? {});
 	return (
-		<li className="flex flex-col gap-3 border-b border-light-blue py-3 last:border-b-0 md:flex-row md:items-center md:gap-4">
-			<div className="flex min-w-0 flex-1 items-start gap-3">
-				<input type="checkbox" checked={chosen} onChange={(e) => onChoose(e.target.checked)} aria-label={`Choose ${c.name || c.email}`} className="mt-1.5 size-4 shrink-0 accent-dark-blue" />
-				<div className="flex min-w-0 flex-1 flex-col gap-1">
-					<p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-						<button type="button" onClick={onOpen} className="min-w-0 truncate text-left font-display text-base underline-offset-2 hover:underline">
-							{c.name || c.email}
-						</button>
-						<PersonFlags flags={c.flags} max={3} />
+		<li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-light-blue py-4 last:border-b-0 md:grid-cols-[auto_minmax(0,13rem)_minmax(0,1fr)_auto] md:gap-x-6">
+			<input type="checkbox" checked={chosen} onChange={(e) => onChoose(e.target.checked)} aria-label={`Choose ${label}`} className="mt-1 size-4 accent-dark-blue" />
+
+			<div className="flex min-w-0 flex-col gap-0.5">
+				<button type="button" onClick={onOpen} className="min-w-0 truncate text-left font-display text-base underline-offset-2 hover:underline">
+					{label}
+				</button>
+				{c.name && <p className="truncate text-sm text-med-blue">{c.email}</p>}
+				{(c.registeredAt || c.ticketType) && (
+					<p className="truncate text-sm text-dark-blue/70">
+						{[c.ticketType, c.registeredAt && `Registered ${day(c.registeredAt)}`].filter(Boolean).join(' · ')}
 					</p>
-					<p className="truncate text-sm text-med-blue">{c.email}</p>
-					<p className="text-sm leading-normal">
-						{c.history ? summaryOf(c.history, day) : c.flags.length ? '' : '…'}
-						{c.registeredAt && <span className="text-med-blue"> · registered {day(c.registeredAt)}</span>}
-					</p>
-					{c.answers && Object.keys(c.answers).length > 0 && (
-						// What they wrote is half of the decision, so it shows without opening their record
-						<dl className="mt-1 flex flex-col gap-2 rounded-lg bg-off-white px-3 py-2 text-sm leading-normal">
-							{Object.entries(c.answers).map(([q, a]) => (
-								<div key={q} className="min-w-0">
-									<dt className="text-med-blue">{q}</dt>
-									<dd className="line-clamp-4 break-words whitespace-pre-line" title={a}>
-										{a}
-									</dd>
-								</div>
-							))}
-						</dl>
-					)}
-				</div>
+				)}
 			</div>
-			<div className="flex shrink-0 items-center gap-2 pl-7 md:pl-0">
+
+			<div className="col-start-2 flex min-w-0 flex-col gap-3 md:col-start-auto">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm leading-normal">
+					{c.history ? (
+						<p>
+							<span className="font-semibold">{record}</span>
+							{more.length > 0 && <span className="text-med-blue"> · {more.join(' · ')}</span>}
+						</p>
+					) : (
+						<span aria-label="Loading their record" className="h-4 w-44 animate-pulse rounded-md bg-light-blue" />
+					)}
+					<PersonFlags flags={flags} />
+				</div>
+				{answers.length > 0 && (
+					<dl className="flex flex-col gap-2 text-sm leading-normal">
+						{answers.map(([q, a]) => (
+							<div key={q} className="min-w-0">
+								<dt className="text-dark-blue/70">{q}</dt>
+								<dd className="line-clamp-4 break-words whitespace-pre-line" title={a}>
+									{a}
+								</dd>
+							</div>
+						))}
+					</dl>
+				)}
+			</div>
+
+			<div className={`col-start-2 items-start gap-2 md:col-start-auto md:flex md:justify-end ${c.kind === 'request' && !c.decision ? 'grid grid-cols-2' : 'flex'}`}>
 				{c.kind === 'waitlist' ? (
 					<button type="button" onClick={onOpen} className={buttonClass('secondary', 'sm')}>
 						View record
 					</button>
 				) : c.decision ? (
-					<>
-						<span className="text-sm text-med-blue">
+					<div className="flex items-center gap-2">
+						<span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${c.decision === 'approve' ? 'bg-light-blue text-dark-blue' : 'bg-error/10 text-error'}`}>
+							{c.decision === 'approve' ? <CheckIcon /> : <CrossIcon />}
 							{c.decision === 'approve' ? 'Approved' : 'Declined'}
-							{c.decidedBy ? ` by ${checkerName(c.decidedBy)}` : ''}
 						</span>
-						<button type="button" aria-label={`Move ${c.name} back to review`} title="Back to review" onClick={() => onDecide(null)} className="rounded-lg p-2 hover:bg-light-blue/60">
-							<img src={undo} alt="" width={18} height={18} />
+						{c.decidedBy && <span className="text-sm text-med-blue">by {checkerName(c.decidedBy)}</span>}
+						<button type="button" aria-label={`Move ${label} back to review`} title="Back to review" onClick={() => onDecide(null)} className="rounded-lg p-1.5 hover:bg-light-blue/60">
+							<img src={undo} alt="" width={20} height={20} />
 						</button>
-					</>
+					</div>
 				) : (
 					<>
-						<button type="button" onClick={() => onDecide('decline')} className={buttonClass('secondary', 'sm')}>
+						<button
+							type="button"
+							onClick={() => onDecide('decline')}
+							aria-label={`Decline ${label}`}
+							className="flex h-9 items-center justify-center gap-1.5 rounded-md border border-dark-blue/20 px-4 font-display text-sm transition-colors hover:border-error/40 hover:bg-error/5 hover:text-error"
+						>
+							<CrossIcon />
 							Decline
 						</button>
-						<button type="button" onClick={() => onDecide('approve')} className={buttonClass('secondary', 'sm')}>
+						<button type="button" onClick={() => onDecide('approve')} aria-label={`Approve ${label}`} className={`${buttonClass('secondary', 'sm')} h-9 gap-1.5 px-4 py-0`}>
+							<CheckIcon />
 							Approve
 						</button>
 					</>
 				)}
 			</div>
 		</li>
+	);
+}
+
+// Drawn in the text's colour, so they follow the button's hover
+function CheckIcon() {
+	return (
+		<svg aria-hidden="true" width="14" height="14" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+			<path d="M18.33 5.5 8.25 15.58 3.67 11" />
+		</svg>
+	);
+}
+
+function CrossIcon() {
+	return (
+		<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round">
+			<path d="M18 6 6 18M6 6l12 12" />
+		</svg>
 	);
 }
 
