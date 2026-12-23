@@ -3,7 +3,7 @@ import { tabBarHeight } from '../lib/viewport';
 
 // The dashboard's dropdown, in place of the browser's, drawn like the sidebar: the choice sits on
 // a light-blue fill in bold, as the page you're on does, and a fainter fill slides to whatever is
-// pointed at or reached with the arrow keys, as the Organisers rail's does. Groups are small
+// pointed at or reached with the arrow keys. Groups are small
 // med-blue headings that stay in view while their options scroll. Long lists (time zones,
 // countries) open with a search box; typing on the closed field starts the search with that letter.
 //
@@ -394,7 +394,7 @@ export default function Select({ value, onChange, children, id, disabled, requir
 
 /**
  * The fill under whatever is pointed at or reached with the keys: one element that slides to it
- * (index.css, the rail's 220ms ease) rather than a fill per option, so moving through the list
+ * (index.css) rather than a fill per option, so moving through the list
  * reads as movement. It jumps into place when the list opens, and slides after that.
  */
 function Highlight({ list, target }: { list: RefObject<HTMLDivElement | null>; target?: string }) {

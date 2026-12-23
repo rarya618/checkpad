@@ -7,7 +7,9 @@ import { checkInStatus } from '../lib/eventPhase';
 import StatusBadge from './StatusBadge';
 import MiddleTruncate from './MiddleTruncate';
 
-// A team's permanent link (Organisers' team panel, the Profile page)
+/** A team's permanent link, for printed signs. */
+export const teamUrl = (team: Team) => `${WEB_URL.replace(/\/$/, '')}/team/${team.slug}`;
+
 /** The event a team link opens: the one open for check-in, else the next upcoming one. */
 function teamLinkTarget(team: Team, events: DashboardEvent[]) {
 	const own = events.filter((e) => e.teamIds.includes(team.id));
@@ -18,11 +20,11 @@ function teamLinkTarget(team: Team, events: DashboardEvent[]) {
 	);
 }
 
-// The team's permanent link with a copy icon, and the event it opens today, in one quiet line
+// On your own team's Organisers page, Edit team and Profile: the team's permanent link with a copy icon, and the event it opens today, in one quiet line
 // (two when the panel is narrow). What the link is for rides in its tooltip and description.
 export default function TeamLink({ team }: { team: Team }) {
 	const target = teamLinkTarget(team, useEvents());
-	const url = `${WEB_URL.replace(/\/$/, '')}/team/${team.slug}`;
+	const url = teamUrl(team);
 	const about = 'For printed signs: it opens whichever event is open for check-in, or else the next one, so a sign printed once keeps working.';
 	return (
 		<div className="flex min-w-0 flex-col items-start gap-1 text-sm leading-normal text-med-blue @xl:flex-row @xl:flex-wrap @xl:items-center @xl:gap-x-2">

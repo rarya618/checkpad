@@ -85,7 +85,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 
 @theme {
-  /* The Organisers page's panel when another team or list is chosen in its rail: a quick fade,
+  /* A panel whose content was just swapped (Analytics' figure tabs): a quick fade,
      kept under reduced motion since it's new content, not movement */
   --animate-panel-in: fade-in 160ms ease-out;
 }
@@ -509,7 +509,7 @@ tr[data-arrived] > td:last-child {
   outline: 1px solid transparent;
 }
 
-/* The dropdown's highlight (Select) slides to what's pointed at, like the Organisers rail's fill.
+/* The dropdown's highlight (Select) slides to what's pointed at.
    It jumps into place when the list opens; with reduced motion it always jumps. */
 @media (prefers-reduced-motion: no-preference) {
   [data-select-highlight][data-moved] {

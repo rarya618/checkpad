@@ -12,13 +12,12 @@ import {
 	setDoc,
 	updateDoc,
 	where,
-	writeBatch,
 	type DocumentSnapshot,
 } from 'firebase/firestore';
 import { useSession } from './auth';
 import { auth, db } from './firebase';
 import { liveStore } from './live';
-import { newTeamRef, teamData, teamName, type Team } from './teams';
+import { teamName, type Team } from './teams';
 
 export type Role = 'super-admin' | 'team-admin' | 'organiser' | 'team-member';
 
@@ -42,6 +41,8 @@ export interface Organiser {
 	teamId: string | null;
 	/** Invited but hasn't signed in yet. */
 	invited: boolean;
+	/** When their latest invite went out; null for someone added before that was recorded. */
+	invitedAt: Date | null;
 	/** Whether imports start with "Remove people who are no longer coming" ticked; their own choice, on Profile. */
 	removeDeclinedOnImport: boolean;
 	/** Whether imports start with "Add people on the waitlist" ticked; their own choice, on Profile. */
@@ -58,6 +59,7 @@ function toOrganiser(snap: DocumentSnapshot): Organiser {
 		role: data.role,
 		teamId: data.teamId ?? null,
 		invited: !data.lastSignInAt,
+		invitedAt: data.invitedAt?.toDate() ?? null,
 		removeDeclinedOnImport: data.removeDeclinedOnImport === true,
 		addWaitlistOnImport: data.addWaitlistOnImport === true,
 	};
@@ -181,19 +183,21 @@ export function saveAddWaitlistOnImport(me: Organiser, add: boolean) {
 }
 
 /** What went wrong with a change to an organiser, for the dialog to say. */
-export type OrganiserChangeError = 'email-taken' | 'last-super-admin' | 'failed';
+export type OrganiserChangeError = 'email-taken' | 'last-super-admin' | 'already-joined' | 'rate-limited' | 'failed';
 
-/** Calls a super admin's organiser endpoint (functions/src/admins.ts); null when it worked. */
-async function organiserCall(id: string, method: 'PATCH' | 'DELETE', body?: object): Promise<OrganiserChangeError | null> {
+const changeErrors: string[] = ['email-taken', 'last-super-admin', 'already-joined', 'rate-limited'] satisfies OrganiserChangeError[];
+
+/** Calls an organiser endpoint (functions/src/admins.ts); null when it worked. */
+async function organiserCall(id: string, method: 'PATCH' | 'DELETE' | 'POST', body?: object, path = ''): Promise<OrganiserChangeError | null> {
 	try {
-		const res = await fetch(`/api/admin/organisers/${encodeURIComponent(id)}`, {
+		const res = await fetch(`/api/admin/organisers/${encodeURIComponent(id)}${path}`, {
 			method,
 			headers: { 'content-type': 'application/json', authorization: `Bearer ${await auth.currentUser!.getIdToken()}` },
 			...(body && { body: JSON.stringify(body) }),
 		});
 		if (res.ok) return null;
 		const { error } = (await res.json().catch(() => ({}))) as { error?: string };
-		return error === 'email-taken' || error === 'last-super-admin' ? error : 'failed';
+		return error && changeErrors.includes(error) ? (error as OrganiserChangeError) : 'failed';
 	} catch {
 		return 'failed';
 	}
@@ -218,19 +222,60 @@ export function removeOrganiser(id: string) {
 	return organiserCall(id, 'DELETE');
 }
 
+/** Sends someone's invite again, while they haven't signed in; the API moves `invitedAt` to now. */
+export function resendInvite(id: string) {
+	return organiserCall(id, 'POST', undefined, '/invite');
+}
+
+/** "Invited today", "Invited 18 Dec", or with the year when it isn't this one: when the latest invite went out. */
+export function invitedLabel(invitedAt: Date | null, now = new Date()) {
+	if (!invitedAt) return 'Invited';
+	if (invitedAt.toDateString() === now.toDateString()) return 'Invited today';
+	const sameYear = invitedAt.getFullYear() === now.getFullYear();
+	return `Invited ${invitedAt.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(!sameYear && { year: 'numeric' }) })}`;
+}
+
+/** A part of the Organisers page: a team, the super admins, or organisers still to set up their team. */
+export interface OrganiserGroup {
+	id: string;
+	name: string;
+	team: Team | null;
+	people: Organiser[];
+}
+
+/** Everyone in their team's group, whoever can do most first, then by name (the list's own order). */
+export function groupOrganisers(organisers: Organiser[], teams: Team[]): OrganiserGroup[] {
+	const rank = (o: Organiser) => roles.findIndex((r) => r.id === o.role);
+	const ranked = [...organisers].sort((a, b) => rank(a) - rank(b));
+	const noTeam = ranked.filter(needsTeam);
+	const superAdmins = ranked.filter((o) => o.role === 'super-admin');
+	return [
+		...teams.map((team) => ({ id: team.id, name: team.name, team, people: ranked.filter((o) => o.teamId === team.id) })),
+		// Only while someone is in them
+		...(noTeam.length ? [{ id: 'no-team', name: 'No team yet', team: null, people: noTeam }] : []),
+		...(superAdmins.length ? [{ id: 'super-admins', name: 'Super admins', team: null, people: superAdmins }] : []),
+	];
+}
+
+/** Who the Organisers page shows: everyone, those still to sign in, or one role. */
+export type OrganiserFilter = 'everyone' | 'invited' | Role;
+
 /**
- * Manage team's Save: the team's name and link, members taken off the list, and new
- * invites, in one write. A new team is saved first, because the rules only let an invite
- * name a team that already exists.
+ * The groups left by a filter and a search. A search matches names, emails and team names; a
+ * team it names shows whole. Groups with nobody left drop out, except a team that's named by
+ * the search, or every empty team while nothing narrows the list.
  */
-export async function saveTeamMembers(team: Team | null, changes: Pick<Team, 'name' | 'slug' | 'country' | 'city' | 'timeZone'>, removedIds: string[], invites: { email: string; role: Role }[]) {
-	const ref = team ? doc(db, 'teams', team.id) : newTeamRef();
-	const batch = writeBatch(db);
-	if (team) batch.set(ref, teamData(team, changes));
-	else await setDoc(ref, teamData(null, changes));
-	for (const id of removedIds) batch.delete(doc(db, 'admins', id));
-	for (const { email, role } of invites) batch.set(doc(db, 'admins', email), invite(role, ref.id));
-	await batch.commit();
+export function narrowGroups(groups: OrganiserGroup[], filter: OrganiserFilter, search: string): OrganiserGroup[] {
+	const text = search.trim().toLowerCase();
+	const has = (value: string | null) => value !== null && value.toLowerCase().includes(text);
+	return groups
+		.map((group) => ({
+			...group,
+			people: group.people.filter(
+				(o) => (filter === 'everyone' || (filter === 'invited' ? o.invited : o.role === filter)) && (has(group.name) || has(o.name) || has(o.email)),
+			),
+		}))
+		.filter((group) => group.people.length > 0 || (filter === 'everyone' && has(group.name)));
 }
 
 export function initialsOf(o: Organiser) {

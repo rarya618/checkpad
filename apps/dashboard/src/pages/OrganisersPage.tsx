@@ -1,36 +1,53 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { findCountry } from '@checkpad/shared/countries';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useId, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import chevron from '../assets/chevron-down.svg';
+import copyLink from '../assets/copy-link.svg';
+import magnifyingGlass from '../assets/magnifying-glass.svg';
 import more from '../assets/more.svg';
+import searchEmpty from '../assets/search-empty.svg';
 import shield from '../assets/shield.svg';
+import sliders from '../assets/sliders.svg';
 import trash from '../assets/trash.svg';
+import users from '../assets/users.svg';
 import DeleteTeamDialog from '../components/DeleteTeamDialog';
+import EmptyState from '../components/EmptyState';
+import FilterSelect from '../components/FilterSelect';
 import ManageTeamDialog from '../components/ManageTeamDialog';
-import Menu from '../components/Menu';
+import Menu, { type MenuItem } from '../components/Menu';
 import { AddOrganiserDialog, EditOrganiserDialog, RemoveOrganiserDialog } from '../components/OrganiserDialogs';
 import PageHeader from '../components/PageHeader';
-import TeamLink from '../components/TeamLink';
+import TeamLink, { teamUrl } from '../components/TeamLink';
 import { useSession } from '../lib/auth';
-import { canAddOrganisers, canManageOrganiser, initialsOf, needsTeam, organiserTeam, roleLabel, roles, useMe, useOrganisers, type Organiser } from '../lib/organisers';
-import { useTeams, type Team } from '../lib/teams';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import {
+	canAddOrganisers,
+	canManageOrganiser,
+	groupOrganisers,
+	initialsOf,
+	invitedLabel,
+	narrowGroups,
+	resendInvite,
+	roleLabel,
+	roles,
+	rolesFor,
+	useMe,
+	useOrganisers,
+	type Organiser,
+	type OrganiserFilter,
+	type OrganiserGroup,
+	type Role,
+} from '../lib/organisers';
 import { usePageArrival } from '../lib/pageTransition';
+import { useTeams, type Team } from '../lib/teams';
+import { showProblem, showToast } from '../lib/toast';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
-// The Organisers page: a rail of views (everyone, people still to sign in, each team, super
-// admins, organisers still to set up their team) beside a panel for the chosen one. A team's
-// panel holds its sign link, the event that link opens and its people, so who runs a team and
-// where its printed signs point are read together. The view lives in the URL (?team=<slug> or
-// ?show=invited) so it survives a reload. Only super admins see every team: everyone else sees
-// their own team's panel and no rail (firestore.rules lets them read only their team). A team's
-// admins add people to it, and change and remove its organisers and team members.
-
-type View =
-	| { kind: 'everyone' }
-	| { kind: 'invited' }
-	| { kind: 'super-admins' }
-	| { kind: 'no-team' }
-	| { kind: 'team'; team: Team };
+// The Organisers page: one compact list of everyone, grouped by team, each team folding to its
+// heading. A search and a filter (in the URL, ?show=invited) narrow it, opening whatever they
+// leave. Only super admins see every team: everyone else sees their own, without the search, as
+// firestore.rules lets them read only their team. A team's admins add people to it, and change
+// and remove its organisers and team members.
 
 type Dialog =
 	| { kind: 'add'; teamId?: string }
@@ -38,40 +55,65 @@ type Dialog =
 	| { kind: 'team'; team: Team | null }
 	| { kind: 'delete-team'; team: Team };
 
-const SHOW = { invited: 'invited', 'super-admins': 'super-admins', 'no-team': 'no-team' } as const;
+const plural: Record<Role, string> = { 'super-admin': 'Super admins', 'team-admin': 'Admins', organiser: 'Organisers', 'team-member': 'Team members' };
+
+// The teams folded away, remembered on this device
+const FOLDED_KEY = 'checkpad:organisers-folded';
+function savedFolds() {
+	try {
+		return new Set<string>(JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]'));
+	} catch {
+		return new Set<string>();
+	}
+}
 
 export default function OrganisersPage() {
 	usePageArrival();
 	const me = useMe();
 	const superAdmin = me.role === 'super-admin';
-	const organisers = useOrganisers(me) ?? [];
-	const teams = useTeams() ?? [];
-	const [params] = useSearchParams();
+	const organisers = useOrganisers(me);
+	const teams = useTeams();
+	const roomy = useMediaQuery('(min-width: 1024px)');
+	const [params, setParams] = useSearchParams();
+	const [query, setQuery] = useState('');
 	const [dialog, setDialog] = useState<Dialog | null>(null);
 	const close = () => setDialog(null);
 
-	// Super admins choose a view in the rail; anyone else has only their own team
-	const ownTeam = teams.find((t) => t.id === me.teamId);
-	const chosenTeam = teams.find((t) => t.slug === params.get('team'));
-	const show = params.get('show');
-	const view: View | null = !superAdmin
-		? ownTeam
-			? { kind: 'team', team: ownTeam }
-			: null
-		: chosenTeam
-			? { kind: 'team', team: chosenTeam }
-			: show === SHOW.invited || show === SHOW['super-admins'] || show === SHOW['no-team']
-				? { kind: show }
-				: { kind: 'everyone' };
+	const asked = params.get('show');
+	const filter: OrganiserFilter = asked === 'invited' || roles.some((r) => r.id === asked) ? (asked as OrganiserFilter) : 'everyone';
+	const narrowed = filter !== 'everyone' || query.trim() !== '';
 
-	const actions: Actions = {
-		superAdmin,
-		canAdd: (teamId) => superAdmin || (canAddOrganisers(me) && teamId === me.teamId),
+	// While a search or filter narrows the list, everything it leaves starts open; those folds
+	// last until it changes, and the remembered ones come back after
+	const [folded, setFolded] = useState(savedFolds);
+	const [narrowFolded, setNarrowFolded] = useState(new Set<string>());
+	const folds = narrowed ? narrowFolded : folded;
+	function saveFolds(next: Set<string>) {
+		if (narrowed) return setNarrowFolded(next);
+		setFolded(next);
+		localStorage.setItem(FOLDED_KEY, JSON.stringify([...next]));
+	}
+	function search(text: string) {
+		setQuery(text);
+		setNarrowFolded(new Set());
+	}
+	function choose(value: string) {
+		setNarrowFolded(new Set());
+		setParams(value === 'everyone' ? {} : { show: value }, { replace: true });
+	}
+
+	const loaded = organisers !== undefined && teams !== undefined;
+	const groups = loaded ? groupOrganisers(organisers, superAdmin ? teams : teams.filter((t) => t.id === me.teamId)) : [];
+	const shown = superAdmin ? narrowGroups(groups, filter, query) : groups;
+	const people = shown.reduce((n, g) => n + g.people.length, 0);
+	const allFolded = shown.length > 0 && shown.every((g) => folds.has(g.id));
+	const countOf = (role: Role) => organisers?.filter((o) => o.role === role).length ?? 0;
+
+	const actions: RowActions = {
 		canManage: (o) => canManageOrganiser(me, o),
-		onAdd: (teamId?: string) => setDialog({ kind: 'add', teamId }),
-		onEdit: (organiser: Organiser) => setDialog({ kind: 'edit', organiser }),
-		onRemove: (organiser: Organiser) => setDialog({ kind: 'remove', organiser }),
-		onManage: (team: Team) => setDialog({ kind: 'team', team }),
+		managesAnyone: canAddOrganisers(me),
+		onEdit: (organiser) => setDialog({ kind: 'edit', organiser }),
+		onRemove: (organiser) => setDialog({ kind: 'remove', organiser }),
 	};
 
 	return (
@@ -80,340 +122,372 @@ export default function OrganisersPage() {
 				title="Organisers"
 				actions={
 					canAddOrganisers(me) && (
-						<button type="button" onClick={() => setDialog({ kind: 'add' })} className={buttonClass('primary')}>
-							Add organiser
-						</button>
+						// Phones: a row of their own under the title, sharing its width
+						<div className="flex gap-2 max-md:w-full max-md:*:flex-1 *:whitespace-nowrap max-md:*:px-3">
+							{superAdmin && (
+								<button type="button" onClick={() => setDialog({ kind: 'team', team: null })} className={buttonClass('secondary')}>
+									New team
+								</button>
+							)}
+							<button type="button" onClick={() => setDialog({ kind: 'add' })} className={buttonClass('primary')}>
+								Add organiser
+							</button>
+						</div>
 					)
 				}
 			/>
-			<div className="flex flex-col gap-4 px-6 pt-3.5 pb-7 xl:flex-row xl:items-start xl:gap-6">
-				{superAdmin && view && <Rail view={view} organisers={organisers} teams={teams} onNewTeam={() => setDialog({ kind: 'team', team: null })} />}
-				{view && (
-					// Keyed by the view, so the panel fades in afresh when another is chosen
-					<section key={viewKey(view)} aria-labelledby="organisers-view" className="@container min-w-0 flex-1 animate-panel-in rounded-xl border border-line bg-white px-4 py-5 md:px-6">
-						{view.kind === 'team' ? (
-							<TeamPanel team={view.team} organisers={organisers} {...actions} />
-						) : (
-							<ListPanel view={view} organisers={organisers} teams={teams} {...actions} />
-						)}
-					</section>
-				)}
-			</div>
+			{loaded && (
+				<div className="flex flex-col gap-4 px-6 pt-1 pb-7">
+					{superAdmin && (
+						<div className="flex items-center gap-3">
+							<label className="flex h-9 min-w-0 flex-1 items-center gap-3 rounded-lg border border-dark-blue/32 px-3 focus-within:outline-2 focus-within:outline-med-blue md:max-w-90">
+								<img src={magnifyingGlass} alt="" width={15} height={15} />
+								<span className="sr-only">Search by name, email or team</span>
+								<input
+									type="search"
+									value={query}
+									onChange={(e) => search(e.target.value)}
+									placeholder={roomy ? 'Search by name, email or team' : 'Search'}
+									autoComplete="off"
+									spellCheck={false}
+									className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/70"
+								/>
+							</label>
+							<div className="shrink-0">
+								<FilterSelect small label="Show" value={filter} onChange={choose}>
+									<option value="everyone">{`Everyone (${organisers.length})`}</option>
+									<option value="invited">{`Invited (${organisers.filter((o) => o.invited).length})`}</option>
+									{roles.map((r) => (
+										<option key={r.id} value={r.id}>
+											{`${plural[r.id]} (${countOf(r.id)})`}
+										</option>
+									))}
+								</FilterSelect>
+							</div>
+							{shown.length > 1 && (
+								<button type="button" onClick={() => saveFolds(new Set(allFolded ? [] : shown.map((g) => g.id)))} className={`${quietButton} ml-auto max-md:hidden`}>
+									{allFolded ? 'Unfold all' : 'Fold all'}
+								</button>
+							)}
+							<p role="status" className="sr-only">
+								{narrowed && `${people} ${people === 1 ? 'person' : 'people'} shown`}
+							</p>
+						</div>
+					)}
+
+					{shown.map((group) => (
+						<Group
+							// A search opens folded teams at once rather than one by one, and closes them the same way
+							key={`${group.id}:${narrowed}`}
+							group={group}
+							total={groups.find((g) => g.id === group.id)?.people.length ?? group.people.length}
+							foldable={superAdmin}
+							open={!superAdmin || !folds.has(group.id)}
+							onToggle={() => saveFolds(folds.has(group.id) ? new Set([...folds].filter((id) => id !== group.id)) : new Set(folds).add(group.id))}
+							onAdd={() => setDialog({ kind: 'add', teamId: group.id })}
+							onEditTeam={() => setDialog({ kind: 'team', team: group.team })}
+							{...actions}
+						/>
+					))}
+
+					{shown.length === 0 && superAdmin && (
+						<EmptyState
+							compact
+							icon={query.trim() ? searchEmpty : users}
+							title={query.trim() ? `No one matches “${query.trim()}”` : filter === 'invited' ? 'No invites waiting' : `No ${plural[filter as Role].toLowerCase()} yet`}
+							description={
+								query.trim()
+									? filter === 'everyone'
+										? 'Search by name, email or team.'
+										: `Only ${filter === 'invited' ? 'people still to sign in' : plural[filter as Role].toLowerCase()} are showing. Search everyone instead?`
+									: filter === 'invited'
+										? 'Everyone you’ve added has signed in.'
+										: 'Add someone, or change someone’s role from the ⋮ menu beside them.'
+							}
+							actions={
+								<>
+									{query.trim() && (
+										<button type="button" onClick={() => search('')} className={buttonClass('secondary')}>
+											Clear search
+										</button>
+									)}
+									{filter !== 'everyone' && (
+										<button type="button" onClick={() => choose('everyone')} className={buttonClass('secondary')}>
+											{query.trim() ? 'Search everyone' : 'Show everyone'}
+										</button>
+									)}
+								</>
+							}
+						/>
+					)}
+
+					{shown.length > 0 && !narrowed && <RoleGuide roles={rolesFor(me)} />}
+				</div>
+			)}
 
 			{dialog?.kind === 'add' && <AddOrganiserDialog teamId={dialog.teamId} onClose={close} />}
 			{dialog?.kind === 'edit' && <EditOrganiserDialog organiser={dialog.organiser} onClose={close} />}
 			{dialog?.kind === 'remove' && <RemoveOrganiserDialog organiser={dialog.organiser} onClose={close} />}
 			{dialog?.kind === 'team' && (
-				<ManageTeamDialog team={dialog.team} onClose={close} onDelete={() => dialog.team && setDialog({ kind: 'delete-team', team: dialog.team })} />
+				<ManageTeamDialog
+					team={dialog.team}
+					onClose={close}
+					onDelete={() => dialog.team && setDialog({ kind: 'delete-team', team: dialog.team })}
+					onAddMember={(teamId) => setDialog({ kind: 'add', teamId })}
+				/>
 			)}
 			{dialog?.kind === 'delete-team' && <DeleteTeamDialog team={dialog.team} onClose={close} />}
 		</>
 	);
 }
 
-const viewKey = (view: View) => (view.kind === 'team' ? `team:${view.team.id}` : view.kind);
+/** A text action that sits in a heading row or beside a fact, filling faintly on hover. */
+const quietButton = 'shrink-0 rounded-md px-2.5 py-1.5 text-sm leading-normal font-bold whitespace-nowrap text-med-blue transition-colors hover:bg-light-blue/50';
 
-const viewSearch = (view: View) => (view.kind === 'team' ? `?team=${view.team.slug}` : view.kind === 'everyone' ? '' : `?show=${view.kind}`);
-
-interface Actions {
-	superAdmin: boolean;
-	/** Whether you can add people to this team. */
-	canAdd: (teamId: string) => boolean;
+interface RowActions {
 	canManage: (o: Organiser) => boolean;
-	onAdd: (teamId?: string) => void;
+	/** Whether rows keep room for a ⋮ menu: someone on the page has one. */
+	managesAnyone: boolean;
 	onEdit: (o: Organiser) => void;
 	onRemove: (o: Organiser) => void;
-	onManage: (team: Team) => void;
 }
 
-// The rail: a column beside the panel from 1280px (narrower, beside the app's sidebar, the panel needs the room), a row of entries that scrolls sideways above
-// it below that. The chosen entry's light-blue fill slides to the next one chosen.
-function Rail({ view, organisers, teams, onNewTeam }: { view: View; organisers: Organiser[]; teams: Team[]; onNewTeam: () => void }) {
-	const column = useMediaQuery('(min-width: 1280px)');
-	const invited = organisers.filter((o) => o.invited).length;
-	const noTeam = organisers.filter(needsTeam).length;
-	const entries: ({ view: View; label: string; count: number } | 'divider')[] = [
-		{ view: { kind: 'everyone' }, label: 'Everyone', count: organisers.length },
-		{ view: { kind: 'invited' }, label: 'Invited', count: invited },
-		'divider',
-		...teams.map((team) => ({ view: { kind: 'team', team } as View, label: team.name, count: organisers.filter((o) => o.teamId === team.id).length })),
-		{ view: { kind: 'super-admins' }, label: 'Super admins', count: organisers.filter((o) => o.role === 'super-admin').length },
-		// Only while someone is still to set up their team
-		...(noTeam || view.kind === 'no-team' ? [{ view: { kind: 'no-team' } as View, label: 'No team yet', count: noTeam }] : []),
-	];
-	const current = viewKey(view);
+// A team, the super admins, or organisers still to set up their team: a heading row with its
+// facts and actions, over its people. Not overflow-hidden once open, so row menus can open past
+// its edge.
+function Group({
+	group,
+	total,
+	foldable,
+	open,
+	onToggle,
+	onAdd,
+	onEditTeam,
+	...actions
+}: { group: OrganiserGroup; total: number; foldable: boolean; open: boolean; onToggle: () => void; onAdd: () => void; onEditTeam: () => void } & RowActions) {
+	const { team, people } = group;
+	const id = useId();
+	const still = useMediaQuery('(prefers-reduced-motion: reduce)');
+	const [settled, setSettled] = useState(open);
+	// Narrowed: how many of them are showing
+	const count = `${people.length < total ? `${people.length} of ` : ''}${total} ${total === 1 ? 'person' : 'people'}`;
+	// The city is enough here; Edit team has the country
+	const about = team ? [team.city || findCountry(team.country)?.name, count].filter(Boolean).join(' · ') : group.id === 'no-team' ? `${count} invited to start a team` : count;
 
-	const list = useRef<HTMLUListElement>(null);
-	const [fill, setFill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-	// The fill appears where it is at first and only slides once it's been drawn
-	const [drawn, setDrawn] = useState(false);
-	useLayoutEffect(() => {
-		// The entry's list item: the link's own offsets are measured from it
-		const active = list.current?.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
-		if (!list.current || !active) return setFill(null);
-		const measure = () => setFill({ x: active.offsetLeft, y: active.offsetTop, w: active.offsetWidth, h: active.offsetHeight });
-		measure();
-		if (!column) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-		const resized = new ResizeObserver(measure);
-		resized.observe(list.current);
-		return () => resized.disconnect();
-	}, [current, column, entries.length]);
-	useLayoutEffect(() => {
-		if (fill && !drawn) requestAnimationFrame(() => setDrawn(true));
-	}, [fill, drawn]);
-
-	return (
-		<nav aria-label="Organisers by team" className="-mx-6 shrink-0 xl:mx-0 xl:w-60 xl:rounded-xl xl:border xl:border-line xl:bg-white xl:p-2">
-			<ul ref={list} className="relative flex scroll-px-6 gap-1 overflow-x-auto px-6 py-1 [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)] [scrollbar-width:none] xl:flex-col xl:gap-0.5 xl:overflow-visible xl:p-0 xl:[mask-image:none]">
-				{fill && (
-					<li
-						aria-hidden="true"
-						className={`pointer-events-none absolute top-0 left-0 rounded-lg bg-light-blue ${drawn ? 'motion-safe:transition-[translate,width,height] motion-safe:duration-220 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
-						style={{ translate: `${fill.x}px ${fill.y}px`, width: fill.w, height: fill.h }}
-					/>
-				)}
-				{entries.map((entry, i) =>
-					entry === 'divider' ? (
-						<li key={`divider-${i}`} aria-hidden="true" className="mx-1 w-px shrink-0 self-stretch bg-light-blue xl:mx-3 xl:my-1.5 xl:h-px xl:w-auto" />
-					) : (
-						<li key={viewKey(entry.view)} className="relative shrink-0">
-							<Link
-								to={{ search: viewSearch(entry.view) }}
-								replace
-								aria-current={viewKey(entry.view) === current ? 'page' : undefined}
-								className="group flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm leading-normal whitespace-nowrap text-dark-blue transition-colors hover:bg-light-blue/50 aria-[current=page]:font-bold aria-[current=page]:hover:bg-transparent xl:whitespace-normal"
-							>
-								<span className="min-w-0 xl:truncate">{entry.label}</span>
-								{/* A team nobody is in stands out: nobody can run its events */}
-								<span
-									className={`text-xs tabular-nums group-aria-[current=page]:text-dark-blue ${
-										entry.view.kind === 'team' && entry.count === 0 ? 'font-bold text-dark-blue' : 'text-med-blue'
-									}`}
-								>
-									{entry.count}
-								</span>
-							</Link>
-						</li>
-					),
-				)}
-				<li className="shrink-0 xl:mt-1.5 xl:border-t xl:border-light-blue xl:pt-1.5">
-					<button type="button" onClick={onNewTeam} className="w-full rounded-lg px-3 py-2 text-left text-sm leading-normal font-bold whitespace-nowrap text-med-blue transition-colors hover:bg-light-blue/50">
-						New team
-					</button>
-				</li>
-			</ul>
-		</nav>
+	const heading = (
+		<>
+			<span className="min-w-0 font-display text-xl leading-tight break-words">{group.name}</span>
+			<span className="text-sm leading-normal text-med-blue">{about}</span>
+		</>
 	);
-}
+	const headingText = 'flex min-w-0 flex-col items-start gap-x-3 gap-y-0.5 @2xl:flex-row @2xl:items-baseline';
 
-// Everyone, Invited, Super admins and No team yet: one list each, with a line on what it holds
-function ListPanel({ view, organisers, teams, ...actions }: { view: Exclude<View, { kind: 'team' }>; organisers: Organiser[]; teams: Team[] } & Actions) {
-	const panels = {
-		everyone: { title: 'Everyone', about: 'Everyone who can sign in to the dashboard.', people: organisers, empty: 'No one has been added yet.' },
-		invited: { title: 'Invited', about: 'Added, and hasn’t signed in yet.', people: organisers.filter((o) => o.invited), empty: 'Everyone you’ve added has signed in.' },
-		'super-admins': { title: 'Super admins', about: `${roles[0].description}.`, people: organisers.filter((o) => o.role === 'super-admin'), empty: 'No super admins.' },
-		'no-team': {
-			title: 'No team yet',
-			about: 'Organisers invited to start a new team. They name it and say where it meets when they first sign in.',
-			people: organisers.filter(needsTeam),
-			empty: 'Everyone invited to start a team has set it up.',
-		},
-	};
-	const panel = panels[view.kind];
-	// A team column only where people from different teams share the list
-	const showTeam = view.kind === 'everyone' || view.kind === 'invited';
-	return (
-		<div className="flex flex-col gap-4">
-			<PanelHeading title={panel.title} about={panel.about} />
-			{panel.people.length ? <People people={panel.people} teams={teams} showTeam={showTeam} {...actions} /> : <p className="border-t border-light-blue pt-4 text-sm leading-normal text-med-blue">{panel.empty}</p>}
-			{view.kind === 'everyone' && <RoleGuide />}
-		</div>
-	);
-}
+	// One team on the page: its link shows whole below the heading, and Add organiser adds to it
+	const teamActions: MenuItem[] =
+		team && foldable
+			? [
+					{
+						label: 'Copy team link',
+						icon: copyLink,
+						onSelect: () =>
+							navigator.clipboard.writeText(teamUrl(team)).then(
+								() => showToast(`${team.name}’s link copied`),
+								() => showProblem('Couldn’t copy the link. It’s in Edit team too.'),
+							),
+					},
+					{ label: 'Edit team', icon: sliders, onSelect: onEditTeam },
+					{ label: 'Add member', icon: users, onSelect: onAdd },
+				]
+			: [];
 
-function TeamPanel({ team, organisers, ...actions }: { team: Team; organisers: Organiser[] } & Actions) {
-	const members = organisers.filter((o) => o.teamId === team.id);
-	const place = [team.city, findCountry(team.country)?.name].filter(Boolean).join(', ');
-	const count = `${members.length} member${members.length === 1 ? '' : 's'}`;
 	return (
-		<div className="flex flex-col gap-5">
-			{/* Like an event's header: the name with Manage, then quiet lines of facts, closed off by a
-			    hairline from the members below */}
-			<div className="flex flex-col gap-1.5 border-b border-line pb-5">
-				<PanelHeading
-					title={team.name}
-					about={
-						place ? (
-							// A narrow panel puts the count on a line of its own, without the separator
-							<>
-								{place}
-								<span aria-hidden="true" className="hidden @sm:inline">
-									{' '}·{' '}
-								</span>
-								<span className="block whitespace-nowrap @sm:inline">{count}</span>
-							</>
-						) : (
-							<span className="whitespace-nowrap">{count}</span>
-						)
-					}
-					action={
-						actions.superAdmin && (
-							<button type="button" onClick={() => actions.onManage(team)} className={buttonClass('secondary')}>
-								Manage
-							</button>
-						)
-					}
-				/>
-				<TeamLink team={team} />
-			</div>
-			<div className="flex flex-col gap-1">
-				<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-					<h3 className="font-display text-lg">Members</h3>
-					{actions.canAdd(team.id) && (
-						// Short, under its Members heading; the team rides in its accessible name
-						<button type="button" onClick={() => actions.onAdd(team.id)} aria-label={`Add a member to ${team.name}`} className={buttonClass('secondary')}>
-							Add member
+		<section aria-labelledby={`${id}-heading`} className="@container rounded-xl border border-line bg-white">
+			<div className="flex min-h-14 items-center gap-2 pr-3 @2xl:pr-2.5">
+				<h2 id={`${id}-heading`} className="min-w-0 flex-1">
+					{foldable ? (
+						<button
+							type="button"
+							aria-expanded={open}
+							aria-controls={`${id}-people`}
+							onClick={onToggle}
+							className="group/fold flex w-full items-center gap-3 rounded-xl py-3 pl-4 text-left focus-visible:-outline-offset-2 @2xl:pl-5"
+						>
+							<span className="flex size-6 shrink-0 items-center justify-center rounded-md transition-colors group-hover/fold:bg-light-blue/60">
+								<img
+									src={chevron}
+									alt=""
+									width={18}
+									height={18}
+									className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${open ? '' : '-rotate-90'}`}
+								/>
+							</span>
+							<span className={headingText}>{heading}</span>
 						</button>
+					) : (
+						<span className={`${headingText} px-4 pt-4 pb-1 @2xl:px-5`}>{heading}</span>
+					)}
+				</h2>
+				{teamActions.length > 0 && (
+					<>
+						<div className="hidden shrink-0 items-center @2xl:flex">
+							{teamActions.map((a) => (
+								<button key={a.label} type="button" onClick={a.onSelect} aria-label={`${a.label}: ${group.name}`} className={quietButton}>
+									{a.label}
+								</button>
+							))}
+						</div>
+						<div className="shrink-0 @2xl:hidden">
+							<MoreMenu label={`Options for ${group.name}`} items={teamActions} />
+						</div>
+					</>
+				)}
+			</div>
+			{team && !foldable && (
+				<div className="px-4 pb-4 @2xl:px-5">
+					<TeamLink team={team} />
+				</div>
+			)}
+			<div
+				id={`${id}-people`}
+				data-expander
+				data-open={open || undefined}
+				inert={!open}
+				onTransitionEnd={(e) => {
+					if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows') setSettled(open);
+				}}
+			>
+				<div className={open && (settled || still) ? '' : 'overflow-hidden'}>
+					{people.length ? (
+						<ul>
+							{people.map((o) => (
+								<Person key={o.id} organiser={o} {...actions} />
+							))}
+						</ul>
+					) : (
+						<p className="border-t border-line px-4 py-4 text-sm leading-normal text-pretty text-med-blue @2xl:px-5">
+							No one is in {group.name} yet. Add an admin or organiser to create its events, or a team member to check people in at them.
+						</p>
 					)}
 				</div>
-				{members.length ? (
-					<People people={members} showTeam={false} {...actions} />
+			</div>
+		</section>
+	);
+}
+
+// One person on one line: initials, name, email or invite, role, menu. In a narrow panel the
+// email or invite goes under the name.
+function Person({ organiser: o, canManage, managesAnyone, onEdit, onRemove }: { organiser: Organiser } & RowActions) {
+	const self = useSession()?.email === o.email;
+	const manage = canManage(o);
+	// Someone who hasn't signed in goes by their address. In the narrowest panels it gets the whole
+	// first line and their role a line below, as an address broken in three is hard to read
+	const byEmail = !o.name;
+	return (
+		<li
+			className={`grid items-center gap-x-3 border-t border-line py-2.5 pl-4 @2xl:h-12 @2xl:grid-rows-1 @2xl:py-0 @2xl:pl-5 ${
+				managesAnyone
+					? 'grid-cols-[2.25rem_minmax(0,1fr)_auto_2.5rem] pr-1.5 @2xl:grid-cols-[2rem_minmax(0,14rem)_minmax(0,1fr)_7rem_2.5rem] @2xl:pr-2'
+					: 'grid-cols-[2.25rem_minmax(0,1fr)_auto] pr-4 @2xl:grid-cols-[2rem_minmax(0,14rem)_minmax(0,1fr)_7rem] @2xl:pr-5'
+			}`}
+		>
+			<span aria-hidden="true" className="row-span-3 flex size-9 items-center justify-center rounded-full bg-light-blue font-display text-sm @2xl:row-span-1 @2xl:size-8 @2xl:text-xs">
+				{initialsOf(o)}
+			</span>
+			{/* On a phone a long address wraps rather than losing its end: it's all there is to go by */}
+			<p className={`min-w-0 font-display text-base leading-tight wrap-anywhere @2xl:truncate ${byEmail ? 'col-span-2 @md:col-span-1' : ''}`} title={o.name ?? o.email}>
+				{o.name ?? o.email}
+			</p>
+			<div className="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center gap-1 @2xl:col-span-1 @2xl:col-start-3 @2xl:row-start-1">
+				{o.invited ? (
+					<Invite organiser={o} manage={manage} />
 				) : (
-					<div className="flex flex-col gap-1 border-t border-light-blue pt-4 leading-normal">
-						<p className="text-sm text-dark-blue">No one is in {team.name} yet.</p>
-						<p className="text-sm text-med-blue">Add an admin or organiser to create its events, or a team member to check people in at them.</p>
-					</div>
+					<p className="truncate text-sm leading-normal text-med-blue" title={o.email}>
+						{o.email}
+					</p>
 				)}
 			</div>
-			{members.length > 0 && (
-				<p className="max-w-lg text-sm leading-normal text-med-blue">
-					Admins and organisers create and edit {team.name}’s events, and admins add and manage its people. Team members check people in at them.
-				</p>
-			)}
-		</div>
-	);
-}
-
-function PanelHeading({ title, about, action }: { title: string; about: ReactNode; action?: ReactNode }) {
-	return (
-		<div className="flex items-start gap-4">
-			<div className="flex min-w-0 flex-1 flex-col gap-1">
-				<h2 id="organisers-view" className="font-display text-2xl leading-tight break-words">
-					{title}
-				</h2>
-				<p className="text-sm leading-normal text-med-blue">{about}</p>
-			</div>
-			{action}
-		</div>
-	);
-}
-
-// People in a list. Role and Team get columns of their own once the panel is wide enough; below
-// that they sit under the email, so names keep their room.
-function People({ people, teams, showTeam, canManage, onEdit, onRemove }: { people: Organiser[]; teams?: Team[]; showTeam: boolean } & Actions) {
-	return (
-		<table className="w-full table-fixed leading-normal">
-			<colgroup>
-				<col />
-				<col className="hidden w-36 @2xl:table-column" />
-				{showTeam && <col className="hidden w-44 @2xl:table-column" />}
-				<col className="w-8" />
-			</colgroup>
-			<thead className="sr-only @2xl:not-sr-only @2xl:table-header-group">
-				<tr className="text-left font-display text-sm text-dark-blue">
-					<th className="pt-1 pr-4 pb-2">Person</th>
-					<th className="hidden pt-1 pr-4 pb-2 @2xl:table-cell">Role</th>
-					{showTeam && <th className="hidden pt-1 pr-4 pb-2 @2xl:table-cell">Team</th>}
-					<th className="pt-1 pb-2">
-						<span className="sr-only">Options</span>
-					</th>
-				</tr>
-			</thead>
-			<tbody>
-				{people.map((o) => (
-					<tr key={o.id} className="border-t border-light-blue">
-						<td className="py-5 pr-4">
-							<div className="flex items-start gap-4 @2xl:items-center">
-								<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-light-blue font-display text-base md:size-9 md:text-sm">
-									{initialsOf(o)}
-								</span>
-								<div className="flex min-w-0 flex-col gap-0.5">
-									<p className="truncate font-display text-base leading-tight text-dark-blue" title={o.name ?? o.email}>
-										{o.name ?? o.email}
-									</p>
-									{o.invited ? (
-										<p className="flex min-w-0 items-center gap-1.5 text-xs text-med-blue">
-											<span className="shrink-0 rounded-full border border-med-blue px-2 py-px font-bold">Invited</span>
-											<span className="truncate">hasn’t signed in yet</span>
-										</p>
-									) : (
-										<p className="truncate text-sm leading-snug text-med-blue" title={o.email}>
-											{o.email}
-										</p>
-									)}
-									<p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-sm text-dark-blue @2xl:hidden">
-										<RoleBadge organiser={o} />
-										{showTeam && <span>{organiserTeam(teams, o)}</span>}
-									</p>
-								</div>
-							</div>
-						</td>
-						<td className="hidden py-5 pr-4 @2xl:table-cell">
-							<RoleBadge organiser={o} />
-						</td>
-						{showTeam && <td className="hidden truncate py-5 pr-4 text-sm text-dark-blue @2xl:table-cell">{organiserTeam(teams, o)}</td>}
-						<td className="py-5 align-top @2xl:align-middle">{canManage(o) && <OrganiserMenu organiser={o} onEdit={onEdit} onRemove={onRemove} />}</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
-	);
-}
-
-// What each role can do, under Everyone: the one list where every role sits together
-function RoleGuide() {
-	return (
-		<dl className="flex flex-col gap-3 border-t border-light-blue pt-4 leading-normal @2xl:flex-row @2xl:gap-6">
-			{roles.map((r) => (
-				<div key={r.id} className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-					<dt>
-						<RoleBadge organiser={{ role: r.id }} />
-					</dt>
-					<dd className="text-sm text-pretty text-med-blue">{r.description}</dd>
+			<p className={byEmail ? 'col-start-2 row-start-3 pt-0.5 @md:col-start-3 @md:row-start-1 @md:pt-0 @2xl:col-start-4' : 'col-start-3 row-start-1 @2xl:col-start-4'}>
+				<RoleBadge role={o.role} />
+			</p>
+			{manage && (
+				<div className="col-start-4 row-span-3 row-start-1 @2xl:col-start-5 @2xl:row-span-1">
+					<MoreMenu
+						label={`Options for ${o.name ?? o.email}`}
+						items={[
+							{ label: self ? 'Edit your details' : 'Edit details', icon: shield, onSelect: () => onEdit(o) },
+							{ label: self ? 'Remove yourself' : 'Remove organiser', icon: trash, separated: true, onSelect: () => onRemove(o) },
+						]}
+					/>
 				</div>
-			))}
-		</dl>
+			)}
+		</li>
+	);
+}
+
+// When their latest invite went out, and sending it again. The date moves by itself once the
+// API has sent it.
+function Invite({ organiser: o, manage }: { organiser: Organiser; manage: boolean }) {
+	const [sending, setSending] = useState(false);
+	async function resend() {
+		if (sending) return;
+		setSending(true);
+		const error = await resendInvite(o.id);
+		setSending(false);
+		if (!error) return showToast(`Invite sent to ${o.email}`);
+		showProblem(
+			error === 'rate-limited'
+				? `${o.email} has just been sent a few invites. Wait ten minutes, then try again.`
+				: error === 'already-joined'
+					? `${o.email} has already signed in, so there’s no invite to send.`
+					: `Couldn’t send the invite to ${o.email}. Try again.`,
+		);
+	}
+	return (
+		<>
+			<span className="shrink-0 rounded-full border border-med-blue px-2 py-px text-xs leading-normal font-bold whitespace-nowrap text-med-blue">{invitedLabel(o.invitedAt)}</span>
+			{manage && (
+				<button type="button" onClick={resend} aria-disabled={sending || undefined} aria-label={`Resend the invite to ${o.email}`} className={`${quietButton} px-2! py-1! aria-disabled:opacity-60`}>
+					{sending ? 'Sending…' : 'Resend'}
+				</button>
+			)}
+			{/* Their name is the address, unless someone has typed one */}
+			{o.name && <span className="min-w-0 truncate text-sm leading-normal text-med-blue">{o.email}</span>}
+		</>
+	);
+}
+
+function MoreMenu({ label, items }: { label: string; items: MenuItem[] }) {
+	return (
+		<Menu label={label} buttonClassName="flex size-10 items-center justify-center rounded-md transition-colors hover:bg-light-blue/60" items={items}>
+			<img src={more} alt="" width={18} height={18} />
+		</Menu>
+	);
+}
+
+// What each role can do, quietly under the list
+function RoleGuide({ roles: shown }: { roles: typeof roles }) {
+	return (
+		<section aria-labelledby="role-guide" className="@container pt-3">
+			<h2 id="role-guide" className="sr-only">
+				What each role can do
+			</h2>
+			<dl className="grid gap-x-6 gap-y-4 leading-normal @md:grid-cols-2 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-cols-none">
+				{shown.map((r) => (
+					<div key={r.id} className="flex min-w-0 flex-col items-start gap-1">
+						<dt className="text-sm font-bold">{r.label}</dt>
+						<dd className="text-sm text-pretty text-med-blue">{r.description}.</dd>
+					</div>
+				))}
+			</dl>
+		</section>
 	);
 }
 
 // Figma "Organisers" role pill
-function RoleBadge({ organiser }: { organiser: Pick<Organiser, 'role'> }) {
+function RoleBadge({ role }: { role: Role }) {
 	return (
-		<span
-			className={`inline-block shrink-0 rounded-full px-3 py-1 text-sm leading-normal font-bold tracking-normal whitespace-nowrap md:px-2.5 md:text-xs ${
-				organiser.role === 'super-admin' ? 'bg-dark-blue text-white' : 'bg-light-blue text-dark-blue'
-			}`}
-		>
-			{roleLabel(organiser.role)}
+		<span className={`inline-block rounded-full px-2.5 py-1 text-xs leading-normal font-bold whitespace-nowrap ${role === 'super-admin' ? 'bg-dark-blue text-white' : 'bg-light-blue text-dark-blue'}`}>
+			{roleLabel(role)}
 		</span>
-	);
-}
-
-// Figma "Organisers – row menu". Your own row too: the API refuses a change that would leave
-// nobody able to manage organisers.
-function OrganiserMenu({ organiser, onEdit, onRemove }: { organiser: Organiser; onEdit: (o: Organiser) => void; onRemove: (o: Organiser) => void }) {
-	const session = useSession();
-	const self = session?.email === organiser.email.toLowerCase();
-	return (
-		<Menu
-			label={`Options for ${organiser.name ?? organiser.email}`}
-			buttonClassName="rounded-md p-1 hover:bg-light-blue/60"
-			items={[
-				{ label: self ? 'Edit your details' : 'Edit details', icon: shield, onSelect: () => onEdit(organiser) },
-				{ label: self ? 'Remove yourself' : 'Remove organiser', icon: trash, separated: true, onSelect: () => onRemove(organiser) },
-			]}
-		>
-			<img src={more} alt="" width={18} height={18} />
-		</Menu>
 	);
 }

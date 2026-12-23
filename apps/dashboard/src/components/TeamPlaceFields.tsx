@@ -9,7 +9,7 @@ export type TeamPlace = Required<Pick<Team, 'country' | 'city' | 'timeZone'>>;
 /**
  * Where a team meets: country, city (optional, for the record) and time zone, which new events
  * start in. The time zone menu only shows for a country with more than one. On onboarding
- * (OnboardingPage) the country is `required`; in Manage team it's empty for a team from before
+ * (OnboardingPage) the country is `required`; in Edit team it's empty for a team from before
  * teams had one, whose new events start in Sydney time.
  */
 export default function TeamPlaceFields({ value, onChange, required = false }: { value: TeamPlace; onChange: (place: TeamPlace) => void; required?: boolean }) {

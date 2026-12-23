@@ -1,7 +1,7 @@
 // Teams from Firestore (teams/{teamId}). Every organiser reads every team's name, for menus;
 // only super admins change them (firestore.rules), and delete them through the API. RequireOrganiser (App.tsx) keeps the
 // listener open while the dashboard is showing, so allTeams() has them outside React too.
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { liveStore } from './live';
 
@@ -62,11 +62,8 @@ export function allTeams() {
 export const teamName = (teams: Team[] | undefined, teamId: string | null) =>
 	teamId === null ? 'All teams' : (teams?.find((t) => t.id === teamId)?.name ?? 'Unknown team');
 
-/** A new team's document, so its members can be added in the same write. */
-export const newTeamRef = () => doc(collection(db, 'teams'));
-
 /** The fields to save for a new or changed team; keeps an existing team's walk-in prefix. */
-export function teamData(existing: Team | null, team: Pick<Team, 'name' | 'slug' | 'country' | 'city' | 'timeZone'>) {
+function teamData(existing: Team | null, team: Pick<Team, 'name' | 'slug' | 'country' | 'city' | 'timeZone'>) {
 	return {
 		name: team.name,
 		slug: team.slug,
@@ -76,6 +73,13 @@ export function teamData(existing: Team | null, team: Pick<Team, 'name' | 'slug'
 		...(team.city && { city: team.city }),
 		...(team.timeZone && { timeZone: team.timeZone }),
 	};
+}
+
+/** Saves a team's name, link and place, or a new team; resolves with its ID. */
+export async function saveTeam(existing: Team | null, team: Pick<Team, 'name' | 'slug' | 'country' | 'city' | 'timeZone'>) {
+	const ref = existing ? doc(db, 'teams', existing.id) : doc(collection(db, 'teams'));
+	await setDoc(ref, teamData(existing, team));
+	return ref.id;
 }
 
 /**
