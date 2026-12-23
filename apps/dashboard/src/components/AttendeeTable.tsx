@@ -267,7 +267,7 @@ function SortButton({ label, active, descending, onClick }: { label: string; act
 }
 
 /** Who checked someone in, by first name where the team's list knows them, "you" for yourself. */
-function useCheckerNames() {
+export function useCheckerNames() {
 	const organisers = useOrganisers(useMe());
 	const me = myEmail();
 	return (email: string) => {
