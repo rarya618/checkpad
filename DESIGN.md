@@ -350,6 +350,11 @@ Solid, compact and confident, with an ExtraBold label.
 - **Dashboard search boxes** in a page header (Events, Attendees) sit beside buttons, so they take the button's shape: 36px tall with 8px corners, like an `md` button.
 - **Error:** a 2px inset error-red ring and a message below (error red on light, off-white on navy) that fades in. The label is visually hidden but present.
 
+### Date and time pickers
+The event form's calendar opens as wide as its field, up to 28rem, and keeps one height in every month. The month heads it in the display face, with Today (hidden on the smallest phones) and arrows beside it; six month tabs below, this month first, reach the next half-year in one press. Days are 8px tiles: navy for the chosen ones, a light-blue band between them, a med-blue outline for today, softer ink for past days, with the weekend on a faint off-white column. **The team's own events are marked**: a short med-blue bar under the day, and the month's events named below the weeks (a pointed day's own when it has some, then the next ones coming up if there's room). Choosing a taken date is allowed; the field's help line says "Same day as Study Jam".
+
+The time list is an hour to a row and a quarter to a column, whole hours bold. Its top line reads the pointed time in full, with the event's length in the end's list, and "The next day" divides off the times after midnight. Both open above their field where the page ends too soon below it, and never behind the phone tab bar.
+
 ### Navigation
 - **Header:** sticky, off-white at 90% with a medium backdrop blur; its bottom hairline appears only once the page scrolls under it. Logo left, medium-weight 1rem links (hover to med-blue) in the middle, secondary Sign in and primary Join the waitlist buttons right.
 - **Mobile:** below 72rem a 44px menu button opens a full-screen off-white dialog that unrolls from under the header; links are 1.875rem display text on light-blue row rules with a med-blue chevron, buttons at the bottom. Page scroll locks while it is open.
