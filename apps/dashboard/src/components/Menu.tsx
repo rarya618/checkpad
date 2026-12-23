@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import check from '../assets/check-blue.svg';
+import { tabBarHeight } from '../lib/viewport';
 
 // Figma "Menu" (event ⋮ menus) at 75% scale: a bordered popover under its button.
 export interface MenuItem {
@@ -38,11 +39,21 @@ interface Props {
 
 export default function Menu({ label, items, buttonClassName, header, placement = 'below-right', menuWidth = 'w-[225px]', children }: Props) {
 	const [open, setOpen] = useState(false);
+	// A menu that would run off the bottom of the window (the last rows of a table) opens upwards instead
+	const [flipped, setFlipped] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
 	const button = useRef<HTMLButtonElement>(null);
+	const popover = useRef<HTMLDivElement>(null);
 	const id = useId();
 
 	const enabled = () => [...(root.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])];
+
+	useLayoutEffect(() => {
+		if (!open || placement === 'above-left') return;
+		const { top, bottom } = button.current!.getBoundingClientRect();
+		const needed = popover.current!.offsetHeight + 14;
+		setFlipped(window.innerHeight - tabBarHeight() - bottom < needed && top > needed);
+	}, [open, placement]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -68,13 +79,17 @@ export default function Menu({ label, items, buttonClassName, header, placement 
 			const list = enabled();
 			const i = list.indexOf(document.activeElement as HTMLElement);
 			list[(i + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus();
+		} else if (open && (e.key === 'Home' || e.key === 'End')) {
+			e.preventDefault();
+			enabled().at(e.key === 'Home' ? 0 : -1)?.focus();
 		} else if (e.key === 'Tab') {
 			setOpen(false);
 		}
 	}
 
+	const side = flipped ? placement.replace('below', 'above') : placement;
 	const itemClass =
-		'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm leading-normal font-semibold text-dark-blue outline-none hover:bg-off-white focus-visible:bg-off-white aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-transparent';
+		'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm leading-normal font-semibold text-dark-blue outline-none transition-colors hover:bg-light-blue/50 focus-visible:bg-light-blue/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-transparent';
 
 	return (
 		<div ref={root} className="relative" onKeyDown={onKeyDown}>
@@ -92,12 +107,14 @@ export default function Menu({ label, items, buttonClassName, header, placement 
 			</button>
 			{open && (
 				<div
+					ref={popover}
 					id={id}
 					role="menu"
 					aria-label={label}
-					data-placement={placement}
+					data-placement={side}
 					className={`absolute z-20 flex max-h-[min(480px,70dvh)] ${menuWidth} flex-col gap-1 overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-[0_9px_30px_rgb(17_45_78/0.14)] ${
-						placement === 'above-left' ? 'bottom-[calc(100%+6px)] left-0' : placement === 'below-left' ? 'top-[calc(100%+6px)] left-0' : 'top-[calc(100%+6px)] right-0'
+						side.startsWith('above') ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'
+					} ${side.endsWith('left') ? 'left-0' : 'right-0'
 					}`}
 				>
 					{header && (

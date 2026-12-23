@@ -181,8 +181,16 @@ tr[data-arrived] > td:last-child {
     transform-origin: top right;
   }
 
+  [role="menu"][data-placement="below-left"] {
+    transform-origin: top left;
+  }
+
   [role="menu"][data-placement="above-left"] {
     transform-origin: bottom left;
+  }
+
+  [role="menu"][data-placement="above-right"] {
+    transform-origin: bottom right;
   }
 
   @starting-style {
