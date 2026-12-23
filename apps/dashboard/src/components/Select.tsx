@@ -1,4 +1,5 @@
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { tabBarHeight } from '../lib/viewport';
 
 // The dashboard's dropdown, in place of the browser's, drawn like the sidebar: the choice sits on
 // a light-blue fill in bold, as the page you're on does, and a fainter fill slides to whatever is
@@ -30,6 +31,11 @@ function optionsOf(children: ReactNode, group?: string): SelectOption[] {
 
 // Lists longer than this open with a search box
 const SEARCH_FROM = 12;
+// The list's own padding (p-1.5), which an option's text makes up for to line up with the field's
+const LIST_PAD = 6;
+// How wide a list may grow past a narrow field, and how close it gets to the window's edges
+const LIST_WIDTH = 320;
+const EDGE = 16;
 
 interface Props {
 	value: string;
@@ -49,14 +55,11 @@ interface Props {
 	buttonClassName: string;
 	/** The chevron's size and place, from the field size. */
 	chevron: { size: number; right: string };
-	/**
-	 * "stretch" (fields): the list is the button's width. "end" (the Analytics filters, at the
-	 * right of the header): the list is as wide as its options, its right edge on the button's.
-	 */
-	align?: 'stretch' | 'end';
+	/** From tablet width the button is as wide as its longest option, as a <select> is, so a choice never resizes it (filters). */
+	fitOptions?: boolean;
 }
 
-export default function Select({ value, onChange, children, id, disabled, required, noun = 'options', buttonClassName, chevron, align = 'stretch', ...aria }: Props) {
+export default function Select({ value, onChange, children, id, disabled, required, noun = 'options', buttonClassName, chevron, fitOptions = false, ...aria }: Props) {
 	const options = optionsOf(children);
 	const searchable = options.length > SEARCH_FROM;
 	const listId = useId();
@@ -72,7 +75,7 @@ export default function Select({ value, onChange, children, id, disabled, requir
 	const [above, setAbove] = useState(false);
 	// The field as it's drawn, so the open list can take its place exactly: its height, corners,
 	// padding, type and fill, read when it opens (fields and the Analytics filters differ)
-	const [field, setField] = useState<{ height: number; radius: string; row: CSSProperties } | null>(null);
+	const [field, setField] = useState<{ width: number; height: number; radius: string; row: CSSProperties; border: number; option: CSSProperties; listHeight: number; fromRight: boolean; maxWidth: number } | null>(null);
 	const typed = useRef({ text: '', at: 0 });
 	const shownLabel = options.find((o) => o.value === value)?.label ?? '';
 
@@ -88,22 +91,37 @@ export default function Select({ value, onChange, children, id, disabled, requir
 		// Opens upwards when there's more room above, as near the bottom of a dialog or page
 		const el = button.current!;
 		const box = el.getBoundingClientRect();
-		setAbove(window.innerHeight - box.bottom < 300 && box.top > window.innerHeight - box.bottom);
+		const below = window.innerHeight - tabBarHeight() - box.bottom;
+		const up = below < 300 && box.top > below;
+		setAbove(up);
 		const cs = getComputedStyle(el);
+		// The panel's own hairline sits outside the field, so a bordered field's border counts as padding
+		const border = parseFloat(cs.borderLeftWidth);
+		const padding = parseFloat(cs.paddingLeft) + border;
+		// A list wider than its field grows to the right, so the field's text stays put; to the left when there's no room
+		const toRight = window.innerWidth - EDGE - box.left;
+		const toLeft = box.right - EDGE;
+		const fromRight = toRight < LIST_WIDTH && toLeft > toRight;
 		setField({
+			width: el.offsetWidth,
 			height: el.offsetHeight,
 			radius: cs.borderTopLeftRadius,
 			row: {
 				// Plus the hairline it draws between itself and the options, so the text sits where the field's did
 				height: el.offsetHeight + 1,
-				paddingLeft: cs.paddingLeft,
-				paddingRight: cs.paddingRight,
+				paddingLeft: padding,
+				paddingRight: parseFloat(cs.paddingRight) + border,
 				fontSize: cs.fontSize,
 				fontWeight: cs.fontWeight as CSSProperties['fontWeight'],
 				lineHeight: cs.lineHeight,
 				letterSpacing: cs.letterSpacing,
 				backgroundColor: cs.backgroundColor,
 			},
+			border,
+			option: { paddingLeft: padding - LIST_PAD, paddingRight: padding - LIST_PAD },
+			listHeight: Math.max(160, Math.min(400, (up ? box.top : below) - EDGE)),
+			fromRight,
+			maxWidth: Math.max(el.offsetWidth + 2, Math.min(LIST_WIDTH, fromRight ? toLeft : toRight)),
 		});
 		setQuery(startQuery);
 		const at = (startQuery ? options.filter((o) => matches(o, startQuery.toLowerCase())) : options).findIndex((o) => o.value === value);
@@ -244,6 +262,15 @@ export default function Select({ value, onChange, children, id, disabled, requir
 				className={`relative block text-left ${buttonClassName}`}
 			>
 				<span className="block truncate">{shownLabel || ' '}</span>
+				{fitOptions && (
+					<span aria-hidden="true" className="invisible block h-0 overflow-hidden max-md:hidden">
+						{options.map((o) => (
+							<span key={`${o.group ?? ''}|${o.value}`} className="block max-w-56 truncate">
+								{o.label}
+							</span>
+						))}
+					</span>
+				)}
 				<svg
 					aria-hidden="true"
 					viewBox="0 0 18 18"
@@ -266,10 +293,12 @@ export default function Select({ value, onChange, children, id, disabled, requir
 					onTransitionEnd={(e) => {
 						if (closing && e.target === e.currentTarget && e.propertyName === 'clip-path') finishClosing();
 					}}
-					style={{ '--field-h': `${field.height}px`, '--field-r': field.radius, borderRadius: field.radius } as CSSProperties}
-					// Its hairline sits a pixel outside the field, so the row inside lines up with the field exactly
-					className={`absolute z-30 flex overflow-hidden border border-line bg-white shadow-[0_12px_32px_rgb(17_45_78/0.16)] ${above ? '-bottom-px flex-col-reverse' : '-top-px flex-col'} ${
-						align === 'end' ? '-right-px w-max max-w-[min(320px,calc(100vw-32px))] min-w-[calc(100%+2px)]' : '-right-px -left-px'
+					style={{ '--field-h': `${field.height}px`, '--field-r': field.radius, [field.fromRight ? '--fold-l' : '--fold-r']: `max(0px, 100% - ${field.width + 2}px)`, borderRadius: field.radius, maxWidth: field.maxWidth } as CSSProperties}
+					// Its edge sits a pixel outside the field, so the row inside lines up with the field exactly, and
+					// is med-blue like a focused field's: the list is still the control, not a menu beside it
+					className={`absolute z-30 flex overflow-hidden border border-med-blue bg-white shadow-[0_12px_32px_rgb(17_45_78/0.16)] ${above ? '-bottom-px flex-col-reverse' : '-top-px flex-col'} ${
+						// A searched list keeps its field's width, or it would resize with every letter
+						searchable ? '-right-px -left-px' : `w-max min-w-[calc(100%+2px)] ${field.fromRight ? '-right-px' : '-left-px'}`
 					}`}
 				>
 					{/* The field's own row: the choice (or, for a long list, the search) where it was, the chevron turned */}
@@ -302,22 +331,23 @@ export default function Select({ value, onChange, children, id, disabled, requir
 								onBlur={(e) => {
 									if (e.relatedTarget !== button.current && !inPanel(e.relatedTarget as Node)) close(false);
 								}}
-								className="h-full min-w-0 flex-1 bg-transparent pr-8 text-inherit outline-none placeholder:text-dark-blue/70"
+								className="h-full min-w-0 flex-1 bg-transparent text-inherit text-ellipsis outline-none placeholder:text-dark-blue/70"
 							/>
 						) : (
-							<span className="pointer-events-none min-w-0 flex-1 truncate pr-8">{shownLabel || '\u00a0'}</span>
+							<span className="pointer-events-none min-w-0 flex-1 truncate">{shownLabel || '\u00a0'}</span>
 						)}
 						<svg
 							aria-hidden="true"
 							viewBox="0 0 18 18"
 							width={chevron.size}
 							height={chevron.size}
+							style={{ marginRight: field.border }}
 							className={`pointer-events-none absolute top-1/2 ${chevron.right} -translate-y-1/2 rotate-180`}
 						>
 							<path d="M4.5 6.75L9 11.25L13.5 6.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
 						</svg>
 					</div>
-					<div ref={scroller} className="max-h-[min(320px,45dvh)] min-h-0 overflow-y-auto overscroll-contain p-1.5">
+					<div ref={scroller} style={{ maxHeight: field.listHeight }} className="min-h-0 overflow-y-auto overscroll-contain p-1.5">
 						{shown.length ? (
 							<ul id={listId} role="listbox" aria-label={aria['aria-label']} aria-labelledby={aria['aria-label'] ? undefined : id} className="relative flex flex-col">
 								<Highlight list={scroller} target={activeId} />
@@ -325,7 +355,11 @@ export default function Select({ value, onChange, children, id, disabled, requir
 									<li key={`${o.group ?? ''}|${o.value}`} role="none" className="contents">
 										{o.group && o.group !== shown[i - 1]?.group && (
 											// Pinned while its options scroll under it, so a long list never loses its place
-											<p role="presentation" className="sticky -top-1.5 z-10 -mx-1.5 bg-white/95 px-4.5 pt-2.5 pb-1 text-xs leading-normal font-semibold text-med-blue backdrop-blur-sm first:pt-1">
+											<p
+												role="presentation"
+												style={{ paddingLeft: Number(field.option.paddingLeft) + LIST_PAD }}
+												className="sticky -top-1.5 z-10 -mx-1.5 bg-white/95 pt-2.5 pb-1 text-xs leading-normal font-semibold text-med-blue backdrop-blur-sm first:pt-1"
+											>
 												{o.group}
 											</p>
 										)}
@@ -337,7 +371,9 @@ export default function Select({ value, onChange, children, id, disabled, requir
 											onMouseDown={(e) => e.preventDefault()}
 											onClick={() => choose(i)}
 											onMouseMove={() => active !== i && setActive(i)}
-											className={`relative flex cursor-pointer items-baseline gap-3 rounded-md px-3 py-2 text-sm leading-normal text-dark-blue ${
+											style={field.option}
+											// Tall enough for a thumb on touch screens
+											className={`relative flex cursor-pointer items-baseline gap-3 rounded-md py-2 text-sm pointer-coarse:py-3 leading-normal text-dark-blue ${
 												i === selected ? 'bg-light-blue font-bold tracking-tight' : ''
 											}`}
 										>
@@ -350,7 +386,7 @@ export default function Select({ value, onChange, children, id, disabled, requir
 								))}
 							</ul>
 						) : (
-							<p role="status" className="px-3 py-2.5 text-sm leading-normal text-med-blue">
+							<p role="status" style={field.option} className="py-2.5 text-sm leading-normal text-med-blue">
 								No {noun} match “{query.trim()}”.
 							</p>
 						)}

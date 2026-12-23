@@ -21,9 +21,9 @@ export default function FilterSelect({
 			aria-label={label}
 			value={value}
 			onChange={onChange}
-			buttonClassName={`w-full rounded-lg border border-med-blue bg-white ${small ? 'h-9 py-0' : 'py-2.5'} pr-9 pl-3.5 text-sm leading-normal font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-med-blue`}
+			buttonClassName={`w-full rounded-lg border border-med-blue bg-white ${small ? 'h-9 py-0' : 'py-2.5'} pr-9 pl-3.5 text-sm leading-normal font-semibold transition-colors outline-none hover:border-dark-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-med-blue aria-expanded:outline-none`}
 			chevron={{ size: 13.5, right: 'right-[10.5px]' }}
-			align="end"
+			fitOptions
 		>
 			{children}
 		</Select>
