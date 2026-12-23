@@ -42,6 +42,8 @@ export async function deleteTeam(db: Firestore, auth: Auth, authorization: strin
 		if (!events.empty || !members.empty) throw new ApiFailure('in-use', 409);
 		tx.delete(team);
 	});
+	// What its organisers kept about attendees goes with it (firestore.rules)
+	await db.recursiveDelete(db.collection(`teams/${teamId}/people`));
 	return { status: 'deleted' as const };
 }
 

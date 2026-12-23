@@ -590,9 +590,11 @@ describe('DELETE /admin/teams/:teamId', () => {
 		await db.doc('admins/priya@example.com').set({ role: 'organiser', teamId: 'team-test', invitedAt: at(0) });
 	});
 
-	test('a super admin deletes a team nothing uses', async () => {
+	test('a super admin deletes a team nothing uses, with its notes about attendees', async () => {
+		await db.doc('teams/team-empty/people/jane@example.com').set({ note: 'Front row', flagged: false });
 		assert.deepEqual(await deleteTeam('team-empty', await tokenFor('boss@example.com')), { status: 200, body: { status: 'deleted' } });
 		assert.equal(await teamExists('team-empty'), false);
+		assert.equal((await db.collection('teams/team-empty/people').get()).size, 0);
 	});
 
 	test('keeps a team that an event uses', async () => {

@@ -700,6 +700,101 @@ describe('declines', () => {
 	});
 });
 
+describe('approval requests', () => {
+	const request = {
+		firstName: 'Penny',
+		lastName: 'Ding',
+		email: 'penny@example.com',
+		source: 'luma',
+		ticketType: 'General',
+		answers: { 'Why do you want to come?': 'To learn Flutter' },
+		registeredAt: Timestamp.fromDate(new Date('2026-08-21T03:12:45Z')),
+		requestSeenAt: serverTimestamp(),
+		importedAt: serverTimestamp(),
+		importedBy: 'priya@example.com',
+	};
+	const ref = (db: Firestore, ticket = 'gst-Penny') => doc(db, `events/syd/requests/${ticket}`);
+	const decide = (db: Firestore, decision: string, by: string) => updateDoc(ref(db), { decision, decidedAt: serverTimestamp(), decidedBy: by });
+
+	test('organisers and admins save, read, decide and remove them', async () => {
+		await assertSucceeds(setDoc(ref(priya()), request));
+		await assertSucceeds(getDoc(ref(ada())));
+		await assertSucceeds(decide(priya(), 'approve', 'priya@example.com'));
+		await assertSucceeds(decide(ada(), 'decline', 'ada@example.com'));
+		await assertSucceeds(updateDoc(ref(priya()), { decision: deleteField(), decidedAt: deleteField(), decidedBy: deleteField() }));
+		await assertSucceeds(deleteDoc(ref(boss())));
+	});
+
+	test('a decision is by whoever makes it, now, and one of approve or decline', async () => {
+		await assertSucceeds(setDoc(ref(priya()), request));
+		await assertFails(decide(priya(), 'approve', 'ada@example.com'));
+		await assertFails(decide(priya(), 'maybe', 'priya@example.com'));
+		await assertFails(updateDoc(ref(priya()), { decision: 'approve', decidedAt: Timestamp.now(), decidedBy: 'priya@example.com' }));
+		await assertFails(updateDoc(ref(priya()), { decision: 'approve' }));
+		await assertFails(updateDoc(ref(priya()), { decision: 'approve', decidedAt: serverTimestamp(), decidedBy: 'priya@example.com', firstName: 'Pen' }));
+	});
+
+	test('a later import updates the record, keeping when it was first seen and the decision', async () => {
+		await assertSucceeds(setDoc(ref(priya()), request));
+		await assertSucceeds(decide(priya(), 'approve', 'priya@example.com'));
+		const { requestSeenAt, ...later } = request;
+		await assertSucceeds(updateDoc(ref(ada()), { ...later, firstName: 'Pen', importedBy: 'ada@example.com' }));
+		await assertFails(updateDoc(ref(priya()), { ...later, requestSeenAt: serverTimestamp() }));
+		await assertFails(updateDoc(ref(priya()), { ...later, decision: deleteField() }));
+		await assertFails(updateDoc(ref(priya()), { ...later, importedAt: Timestamp.now() }));
+	});
+
+	test('imports can’t save someone as already decided', async () => {
+		await assertFails(setDoc(ref(priya()), { ...request, decision: 'approve', decidedAt: serverTimestamp(), decidedBy: 'priya@example.com' }));
+		await assertFails(setDoc(ref(priya()), { ...request, requestSeenAt: Timestamp.now() }));
+		await assertFails(setDoc(ref(priya()), { ...request, importedBy: 'ada@example.com' }));
+		await assertFails(setDoc(ref(priya()), { ...request, source: 'walk-in' }));
+		await assertFails(setDoc(ref(priya()), { ...request, checkedInAt: null }));
+	});
+
+	test('volunteers and other teams can’t see, decide or change them', async () => {
+		await assertSucceeds(setDoc(ref(priya()), request));
+		await assertFails(getDoc(ref(tom())));
+		await assertFails(getDoc(ref(mel())));
+		await assertFails(decide(tom(), 'approve', 'tom@example.com'));
+		await assertFails(decide(mel(), 'approve', 'mel@example.com'));
+		await assertFails(setDoc(ref(tom(), 'gst-2'), { ...request, importedBy: 'tom@example.com' }));
+		await assertFails(deleteDoc(ref(tom())));
+	});
+});
+
+describe('notes about attendees', () => {
+	const note = (by: string, fields: Record<string, unknown> = {}) => ({ note: 'Asked to be seated near the front', flagged: false, updatedAt: serverTimestamp(), updatedBy: by, ...fields });
+	const ref = (db: Firestore, team = 'sydney', email = 'jane@example.com') => doc(db, `teams/${team}/people/${email}`);
+
+	test('the team’s organisers, admins and super admins keep, read and remove them', async () => {
+		await assertSucceeds(setDoc(ref(priya()), note('priya@example.com')));
+		await assertSucceeds(setDoc(ref(ada()), note('ada@example.com', { flagged: true })));
+		await assertSucceeds(getDoc(ref(boss())));
+		await assertSucceeds(getDocs(collection(priya(), 'teams/sydney/people')));
+		await assertSucceeds(deleteDoc(ref(priya())));
+	});
+
+	test('volunteers and other teams can’t see or change them', async () => {
+		await assertSucceeds(setDoc(ref(priya()), note('priya@example.com')));
+		await assertFails(getDoc(ref(tom())));
+		await assertFails(getDoc(ref(mel())));
+		await assertFails(getDocs(collection(mel(), 'teams/sydney/people')));
+		await assertFails(setDoc(ref(tom()), note('tom@example.com')));
+		await assertFails(setDoc(ref(mel()), note('mel@example.com')));
+		await assertFails(deleteDoc(ref(mel())));
+	});
+
+	test('they hold a short note and a flag, stamped by whoever saved them, now', async () => {
+		await assertFails(setDoc(ref(priya()), note('ada@example.com')));
+		await assertFails(setDoc(ref(priya()), { ...note('priya@example.com'), updatedAt: Timestamp.now() }));
+		await assertFails(setDoc(ref(priya()), note('priya@example.com', { note: 'x'.repeat(1001) })));
+		await assertFails(setDoc(ref(priya()), note('priya@example.com', { flagged: 'yes' })));
+		await assertFails(setDoc(ref(priya()), note('priya@example.com', { rating: 2 })));
+		await assertFails(setDoc(ref(priya(), 'sydney', 'Jane@Example.com'), note('priya@example.com')));
+	});
+});
+
 describe('prize draw', () => {
 	const win = (db: Firestore) => setDoc(doc(db, 'events/syd/draw/GOOGA001'), { result: 'won', drawnAt: serverTimestamp(), winnerNumber: 2 });
 

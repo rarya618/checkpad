@@ -189,6 +189,23 @@ service cloud.firestore {
     match /teams/{teamId} {
       allow read: if isOrganiser();
       allow create, update: if isSuperAdmin() && isTeam(request.resource.data);
+
+      // teams/{teamId}/people/{email}: what the team's organisers keep about one attendee, by
+      // the email they register with: a note and whether they're flagged, shown beside their
+      // attendance at the team's events when reviewing approvals. Organisers, admins and super
+      // admins only, never volunteers or another team (the privacy policy says so). Removed
+      // with the team (functions/src/teams.ts).
+      match /people/{email} {
+        allow read, delete: if runsTeam([teamId]);
+        allow create, update: if runsTeam([teamId])
+          && isEmail(email)
+          && request.resource.data.keys().hasAll(['note', 'flagged', 'updatedAt', 'updatedBy'])
+          && request.resource.data.keys().hasOnly(['note', 'flagged', 'updatedAt', 'updatedBy'])
+          && isText(request.resource.data.note, 1000)
+          && request.resource.data.flagged is bool
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.updatedBy == myEmail();
+      }
     }
 
     // slugs/{slug}: { eventId }. Claims an event link, so no two events share one. Saved
@@ -444,6 +461,52 @@ service cloud.firestore {
         allow update: if runsTeam(eventTeams(eventId))
           && isDecline(ticket, request.resource.data)
           && request.resource.data.declinedSeenAt == resource.data.declinedSeenAt;
+      }
+
+      // events/{eventId}/requests/{ticket}: someone waiting for approval on the platform (Luma's
+      // pending guests), saved by imports so organisers can review them with their history. A
+      // decision here is a note for whoever approves them on the platform: the next import that
+      // finds them approved or declined there deletes the request. Organisers only.
+
+      function isRequest(ticket, data) {
+        return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'requestSeenAt', 'importedAt', 'importedBy'])
+          && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'ticketType', 'answers', 'registeredAt',
+            'requestSeenAt', 'importedAt', 'importedBy', 'decision', 'decidedAt', 'decidedBy'])
+          && ticket.size() <= 100
+          && isName(data.firstName)
+          && isText(data.lastName, 100)
+          && isEmail(data.email)
+          && data.source in ['bevy', 'luma', 'humanitix', 'csv']
+          && isText(data.get('ticketType', ''), 100)
+          && (!('answers' in data) || (data.answers is map && data.answers.size() <= 50))
+          && (!('registeredAt' in data) || data.registeredAt is timestamp)
+          && data.requestSeenAt is timestamp
+          && data.importedAt is timestamp
+          && (!data.keys().hasAny(['decision', 'decidedAt', 'decidedBy'])
+            || (data.get('decision', '') in ['approve', 'decline'] && data.get('decidedAt', null) is timestamp && isEmail(data.get('decidedBy', ''))));
+      }
+
+      match /requests/{ticket} {
+        allow read, delete: if runsTeam(eventTeams(eventId));
+        // First seen by this import, undecided
+        allow create: if runsTeam(eventTeams(eventId))
+          && isRequest(ticket, request.resource.data)
+          && !request.resource.data.keys().hasAny(['decision', 'decidedAt', 'decidedBy'])
+          && request.resource.data.requestSeenAt == request.time
+          && request.resource.data.importedAt == request.time
+          && request.resource.data.importedBy == myEmail();
+        // A later import updates their record, keeping when they were first seen and any decision
+        allow update: if !changes().hasAny(['requestSeenAt', 'decision', 'decidedAt', 'decidedBy'])
+          && runsTeam(eventTeams(eventId))
+          && isRequest(ticket, request.resource.data)
+          && request.resource.data.importedAt == request.time
+          && request.resource.data.importedBy == myEmail();
+        // Approve or decline, as whoever is signed in, now; or undo it
+        allow update: if changes().hasOnly(['decision', 'decidedAt', 'decidedBy'])
+          && runsTeam(eventTeams(eventId))
+          && isRequest(ticket, request.resource.data)
+          && ((request.resource.data.get('decidedAt', null) == request.time && request.resource.data.get('decidedBy', null) == myEmail())
+            || !request.resource.data.keys().hasAny(['decision', 'decidedAt', 'decidedBy']));
       }
 
       // events/{eventId}/payments/{ticket}: what was paid for each imported ticket, its fees
