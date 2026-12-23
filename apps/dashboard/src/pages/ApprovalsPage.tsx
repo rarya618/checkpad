@@ -150,7 +150,7 @@ export default function ApprovalsPage() {
 			(c) =>
 				inView[view](c) &&
 				(flag === 'all' || (flag === 'none' ? c.flags.length === 0 : c.flags.some((f) => f.id === flag))) &&
-				(!q || [c.name, ...c.emails].some((f) => f.toLowerCase().includes(q))),
+				(!q || [c.name, ...c.emails, ...Object.values(c.answers ?? {})].some((f) => f.toLowerCase().includes(q))),
 		);
 		const byName = (a: Candidate, b: Candidate) => a.name.localeCompare(b.name, 'en-AU', { sensitivity: 'base' });
 		const when = (c: Candidate) => c.registeredAt?.getTime() ?? Infinity;
@@ -294,7 +294,7 @@ export default function ApprovalsPage() {
 											compact
 											icon={searchEmpty}
 											title="No one matches"
-											description="Try another filter, or search by name or email."
+											description="Try another filter, or search by name, email or answer."
 											actions={
 												<button
 													type="button"
@@ -369,6 +369,19 @@ function CandidateRow({
 						{c.history ? summaryOf(c.history, day) : c.flags.length ? '' : '…'}
 						{c.registeredAt && <span className="text-med-blue"> · registered {day(c.registeredAt)}</span>}
 					</p>
+					{c.answers && Object.keys(c.answers).length > 0 && (
+						// What they wrote is half of the decision, so it shows without opening their record
+						<dl className="mt-1 flex flex-col gap-2 rounded-lg bg-off-white px-3 py-2 text-sm leading-normal">
+							{Object.entries(c.answers).map(([q, a]) => (
+								<div key={q} className="min-w-0">
+									<dt className="text-med-blue">{q}</dt>
+									<dd className="line-clamp-4 break-words whitespace-pre-line" title={a}>
+										{a}
+									</dd>
+								</div>
+							))}
+						</dl>
+					)}
 				</div>
 			</div>
 			<div className="flex shrink-0 items-center gap-2 pl-7 md:pl-0">
