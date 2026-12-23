@@ -4,6 +4,17 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.15.0 (2026-12-23)
+
+- [organisers] A new Approvals page for each event: importing a Luma guest list saves the guests waiting for approval, so organisers can approve or decline them in Checkpad, then copy the emails or download a CSV to finish on Luma; the next import clears anyone Luma has settled
+- [organisers] Everyone waiting is shown with their record at the team's events (turnout, no-shows, cancellations) and flags such as Repeat no-show, Often absent, First-timer and Regular, and can be filtered by flag and sorted by most reliable first
+- [organisers] People on the waitlist appear on Approvals too, ranked the same way, to choose who gets the next places
+- [organisers] Each person's answers to the registration questions show on Approvals, and search covers what they wrote
+- [organisers] Organisers can choose registration questions to filter by, such as "Are you a student?", each offering the answers people gave
+- [organisers] An attendee record, opened from Approvals or a row's menu on Attendees, with every event they registered for and what happened, where organisers can flag them and keep a short note only the team's organisers see
+- [organisers] Attendees can be filtered by record, such as first-timers or repeat no-shows
+- [organisers, attendees] The privacy policy covers approval requests, attendee records and organisers' notes
+
 ## 1.14.0 (2026-12-15)
 
 - [organisers] A new Admin role: admins run their team's events like organisers, and add people to their team as admins, organisers or team members, and change and remove its organisers and team members
