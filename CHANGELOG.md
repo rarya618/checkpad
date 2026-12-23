@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.16.1 (2026-12-23)
+
+- [organisers] The settings you switch on and off, such as Multi-day event, have larger titles and notes
+
 ## 1.16.0 (2026-12-23)
 
 - [organisers] Organisers lists everyone grouped by team, in teams that fold away, with search by name, email or team and filters by role or for people still to sign in
