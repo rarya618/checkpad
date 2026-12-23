@@ -36,9 +36,9 @@ const admins: [string, Pick<AdminDoc, 'role' | 'teamId'> & { name?: string }][] 
 // Jane, whom the team has a note about, and someone on its waitlist.
 const cameToSeptember = new Set(['GOOGA263293408']);
 const requests: [string, { email: string; firstName: string; lastName: string; answers?: Record<string, string> }, number][] = [
-	['gst-sample', { email: 'attendee@sample.com', firstName: 'Sample', lastName: 'Attendee', answers: { 'Why do you want to come?': 'Back for more Gemini' } }, 9],
-	['gst-jane', { email: 'jane@example.com', firstName: 'Jane', lastName: 'Doe' }, 6],
-	['gst-pat', { email: 'pat@example.com', firstName: 'Pat', lastName: 'Kim', answers: { 'Why do you want to come?': 'First GDG event, keen to meet people' } }, 3],
+	['gst-sample', { email: 'attendee@sample.com', firstName: 'Sample', lastName: 'Attendee', answers: { 'Are you a student?': 'No', 'Why do you want to come?': 'Back for more Gemini' } }, 9],
+	['gst-jane', { email: 'jane@example.com', firstName: 'Jane', lastName: 'Doe', answers: { 'Are you a student?': 'Yes' } }, 6],
+	['gst-pat', { email: 'pat@example.com', firstName: 'Pat', lastName: 'Kim', answers: { 'Are you a student?': 'Yes', 'Why do you want to come?': 'First GDG event, keen to meet people' } }, 3],
 	['gst-riley', { email: 'riley@example.com', firstName: 'Riley', lastName: 'Shaw' }, 2],
 ];
 const notes: [string, { note: string; flagged: boolean }][] = [
