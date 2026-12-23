@@ -136,7 +136,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'Email.',
 					'The ticket number. This is how people are matched when you import again.',
 					'Ticket type, shown in the attendee list and in Analytics.',
-					'When they registered, for Analytics’ Registrations section: when people signed up, day by day, and which of them came.',
+					'When they registered, for Analytics: when people signed up, day by day, and which of them came.',
 					'Status. Only people who are going are added to the list, and people on the waitlist if you ask for them (below). People waiting for your approval are saved for Approvals (see Approvals and attendee records). People who declined, aren’t going, cancelled or were refunded are saved apart, for Analytics (below).',
 					'What each ticket cost, and the discount and access codes used. These are saved apart from the attendee list, where only organisers can see them, and each import replaces them, so refunds show up. Free tickets with no code aren’t saved.',
 					'Check-ins, only if you turn on Import check-ins. People checked in on the platform but not in Checkpad are checked in at the time the platform recorded. Use it when the platform ran check-in, not alongside Checkpad.',
@@ -253,10 +253,10 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 		id: 'after-the-event',
 		title: 'After the event',
 		body: [
-			'The event’s Analytics shows who came: arrivals every 15 minutes, turnout by ticket type, walk-ins, how early people arrived, first-timers and how people checked in. The Analytics page in the sidebar compares turnout across all your events.',
-			'For a paid event whose import brought in what tickets cost, organisers also see Ticket sales: your earnings, every amount the platform reported added up, earnings by ticket type, and each discount or access code with how many of its tickets came. Team members don’t see it. People who are no longer coming aren’t counted in it: an import drops their payment when it finds them declined, cancelled or refunded.',
-			'Organisers see who dropped out too: people who registered, then declined, weren’t going, cancelled or were refunded on the platform, and didn’t come, as a share of everyone who registered. Imports from Luma or Humanitix save them; Bevy’s export doesn’t say who dropped out, and lists imported before 30 November 2026 don’t include them, so import those again to add them. The Analytics page compares drop-outs across the events that recorded them.',
-			'If an event needed your approval, organisers also see Approvals: how many people asked to come, how many were approved, declined or are still waiting, and how many of those approved came. It counts people who were waiting when you imported a list, so import once while they wait and again after you’ve approved them on Luma. The Analytics page compares approvals across events.',
+			'The event’s Analytics opens with its main results: how many came, how many didn’t, the busiest 15 minutes and the share of first-timers. Choose one to see what’s behind it, such as turnout by ticket type, when people registered, arrivals every 15 minutes or how people checked in. The link keeps your choice, so you can send a teammate straight to it. The Analytics page in the sidebar compares turnout across all your events.',
+			'For a paid event whose import brought in what tickets cost, organisers also see Ticket sales beside the other results: your earnings, every amount the platform reported added up, earnings by ticket type, and each discount or access code with how many of its tickets came. Team members don’t see it. People who are no longer coming aren’t counted in it: an import drops their payment when it finds them declined, cancelled or refunded.',
+			'Under Didn’t come, organisers also see who dropped out: people who registered, then declined, weren’t going, cancelled or were refunded on the platform, and didn’t come, as a share of everyone who registered. Imports from Luma or Humanitix save them; Bevy’s export doesn’t say who dropped out, and lists imported before 30 November 2026 don’t include them, so import those again to add them. The Analytics page compares drop-outs across the events that recorded them.',
+			'If an event needed your approval, organisers also see Approvals under Came: how many people asked to come, how many were approved, declined or are still waiting, and how many of those approved came. It counts people who were waiting when you imported a list, so import once while they wait and again after you’ve approved them on Luma. The Analytics page compares approvals across events.',
 			'To report attendance back, use the event’s options menu:',
 			{
 				list: [
@@ -296,7 +296,7 @@ const images: Record<string, { src: ImageMetadata; alt: string }> = {
 	'open-check-in': { src: share, alt: 'The Share check-in dialog with the QR code, the check-in link and Open venue display' },
 	'on-the-night': { src: staffCheckIn, alt: 'The staff Check in page offering to add an unregistered email as a walk-in' },
 	'prize-draw': { src: prizeDraw, alt: 'The prize draw on the projector showing the third winner' },
-	'after-the-event': { src: analytics, alt: 'Event analytics with arrivals, turnout by ticket type, arrival timing and first-timers' },
+	'after-the-event': { src: analytics, alt: 'Event analytics with how many came, how many didn’t, the busiest time and first-timers across the top, and the details of who came below' },
 };
 
 /** The sidebar's groups, in reading order: when an organiser needs each page. */
