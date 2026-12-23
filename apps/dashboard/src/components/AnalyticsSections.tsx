@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-// The headed groups both Analytics pages are split into, and the rail of them down the right on
-// wide windows. Not in Figma.
+// The headed groups the all-events Analytics page is split into, and the rail of them down the
+// right on wide windows. An event's own Analytics uses FigureTabs instead. Not in Figma.
 
 const sectionId = (title: string) => `analytics-${title.toLowerCase().replace(/\s+/g, '-')}`;
 

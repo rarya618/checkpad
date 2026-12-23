@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { AMOUNTS, formatMoney, type TicketSales } from '../lib/payments';
-import { ChartCard, StatTile } from './Charts';
+import { Block, BlockRow, Lead } from './FigureTabs';
 
-// Analytics' Ticket sales, for an event whose import saved what tickets cost: what the organiser
+// The Ticket sales panel in an event's Analytics, for an event whose import saved what tickets cost: what the organiser
 // kept, by ticket type, everything the platform reported added up, and the codes used. Organisers
 // only (payments.ts). Not in Figma.
 
@@ -11,37 +11,36 @@ const ROWS_SHOWN = 6;
 
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 
-export function EventTicketSales({ sales, sideClassName }: { sales: TicketSales; /** The side column's width on the page. */ sideClassName: string }) {
+export function EventTicketSales({ sales }: { sales: TicketSales }) {
 	const money = (cents: number) => formatMoney(cents, sales.currency);
 	const earned = sales.totals[sales.earnedKey] ?? 0;
 	const paid = sales.totals.paid;
+	const earnings = sales.earnedKey === 'earnings';
 	return (
 		<>
-			<div className="flex flex-col gap-4 md:flex-row md:items-start">
-				<div className="flex min-w-0 flex-1 flex-col gap-4">
-					<StatTile
-						label={sales.earnedKey === 'earnings' ? 'Your earnings' : 'Paid by buyers'}
-						value={money(earned)}
-						note={
-							sales.paidTickets
-								? `From ${sales.paidTickets} paid ticket${sales.paidTickets === 1 ? '' : 's'}, ${money(Math.round(earned / sales.paidTickets))} each on average${
-										sales.earnedKey === 'earnings' && paid ? `. Buyers paid ${money(paid)} with fees` : ''
-									}`
-								: 'No ticket was paid for'
-						}
-					/>
-					<ChartCard level={4} title="By ticket type" caption={`Tickets with a payment, and what they ${sales.earnedKey === 'earnings' ? 'earned you' : 'brought in'}`}>
-						<Folding count={sales.byType.length} noun="ticket types">
-							{(shown) => (
-								<SalesTable
-									head={['Ticket type', 'Tickets', 'Average', sales.earnedKey === 'earnings' ? 'Earned' : 'Paid']}
-									rows={sales.byType.slice(0, shown).map((t) => [t.name, String(t.tickets), money(Math.round(t.earned / t.tickets)), money(t.earned)])}
-								/>
-							)}
-						</Folding>
-					</ChartCard>
-				</div>
-				<ChartCard level={4} title="All the money" caption="Every amount the platform reported, added up across tickets" className={sideClassName}>
+			<Lead>
+				{sales.paidTickets ? (
+					<>
+						{earnings ? 'You earned ' : 'Buyers paid '}
+						<strong>{money(earned)}</strong> {earnings ? 'from' : 'for'} {sales.paidTickets} paid ticket{sales.paidTickets === 1 ? '' : 's'}, {money(Math.round(earned / sales.paidTickets))} each on average.
+						{earnings && paid ? ` Buyers paid ${money(paid)} with fees.` : ''}
+					</>
+				) : (
+					'No ticket was paid for.'
+				)}
+			</Lead>
+			<BlockRow>
+				<Block title="Sales by ticket type" caption={`Tickets with a payment, and what they ${earnings ? 'earned you' : 'brought in'}`}>
+					<Folding count={sales.byType.length} noun="ticket types">
+						{(shown) => (
+							<SalesTable
+								head={['Ticket type', 'Tickets', 'Average', earnings ? 'Earned' : 'Paid']}
+								rows={sales.byType.slice(0, shown).map((t) => [t.name, String(t.tickets), money(Math.round(t.earned / t.tickets)), money(t.earned)])}
+							/>
+						)}
+					</Folding>
+				</Block>
+				<Block title="All the money" caption="Every amount the platform reported, added up across tickets">
 					<dl className="flex flex-col text-sm leading-normal">
 						{AMOUNTS.filter((a) => sales.totals[a.key]).map((a) => (
 							<div key={a.key} className="flex items-baseline gap-3 border-light-blue py-1.5 not-first:border-t">
@@ -50,29 +49,31 @@ export function EventTicketSales({ sales, sideClassName }: { sales: TicketSales;
 							</div>
 						))}
 					</dl>
-				</ChartCard>
-			</div>
+				</Block>
+			</BlockRow>
 			{sales.codes.length > 0 && (
-				<ChartCard level={4} title="Discount and access codes" caption="Tickets that used each code, what it took off, and how many of them came">
-					<Folding count={sales.codes.length} noun="codes">
-						{(shown) => (
-							<SalesTable
-								head={['Code', 'Tickets', 'Discount', 'Came']}
-								rows={sales.codes
-									.slice(0, shown)
-									.map((c) => [
-										<span key="code">
-											<span className="font-semibold">{c.code}</span>
-											<span className="ml-2 text-xs text-med-blue">{c.kind}</span>
-										</span>,
-										String(c.tickets),
-										c.discount ? money(c.discount) : '–',
-										`${c.checkedIn} of ${c.tickets} · ${pct(c.checkedIn, c.tickets)}%`,
-									])}
-							/>
-						)}
-					</Folding>
-				</ChartCard>
+				<BlockRow ruled>
+					<Block wide title="Discount and access codes" caption="Tickets that used each code, what it took off, and how many of them came">
+						<Folding count={sales.codes.length} noun="codes">
+							{(shown) => (
+								<SalesTable
+									head={['Code', 'Tickets', 'Discount', 'Came']}
+									rows={sales.codes
+										.slice(0, shown)
+										.map((c) => [
+											<span key="code">
+												<span className="font-semibold">{c.code}</span>
+												<span className="ml-2 text-xs text-med-blue">{c.kind}</span>
+											</span>,
+											String(c.tickets),
+											c.discount ? money(c.discount) : '–',
+											`${c.checkedIn} of ${c.tickets} · ${pct(c.checkedIn, c.tickets)}%`,
+										])}
+								/>
+							)}
+						</Folding>
+					</Block>
+				</BlockRow>
 			)}
 		</>
 	);

@@ -132,6 +132,8 @@ export interface Bar {
 	showValue?: string;
 	/** The table view's cells, one per series, when the values alone would mislead (a 0 for "not recorded") */
 	cells?: string[];
+	/** The table view's cell in `extraColumn` */
+	extra?: string;
 }
 
 export function Legend({ series }: { series: Series[] }) {
@@ -187,11 +189,11 @@ function useChartNav(count: number) {
 }
 
 /** "Check-ins per 15 minutes: 36 bars, 16:00 to 01:00. Highest: 17:00–17:15, 9 pre-registered, 2 walk-ins." */
-function chartSummary(label: string, items: { title: string; lines: string[]; total: number }[], noun: [string, string] = ['bar', 'bars']) {
+function chartSummary(label: string, items: { title: string; lines: string[]; total: number }[]) {
 	if (!items.length) return `${label}: nothing to show yet.`;
 	const top = items.reduce((m, it) => (it.total > m.total ? it : m));
 	const span = items.length === 1 ? items[0].title : `${items[0].title} to ${items[items.length - 1].title}`;
-	return `${label}: ${items.length} ${items.length === 1 ? noun[0] : noun[1]}, ${span}. Highest: ${top.title}, ${top.lines.join(', ')}. Use the arrow keys to go through them, or show the chart as a table.`;
+	return `${label}: ${items.length} ${items.length === 1 ? 'bar' : 'bars'}, ${span}. Highest: ${top.title}, ${top.lines.join(', ')}. Use the arrow keys to go through them, or show the chart as a table.`;
 }
 
 /**
@@ -217,7 +219,8 @@ function ChartFrame({ chart, table }: { chart: ReactNode; table: ReactNode }) {
 /** The rows of a chart's table: what each bar or point is, then its numbers. */
 function ChartTable({ label, heading, columns, rows }: { label: string; heading: string; columns: string[]; rows: { title: string; cells: string[] }[] }) {
 	return (
-		<div className="max-h-[260px] overflow-y-auto">
+		// Tall enough for six and a half rows: the cut-off one shows there are more to scroll to
+		<div className="max-h-61 overflow-y-auto">
 			<table className="w-full text-sm leading-normal">
 				<caption className="sr-only">{label}</caption>
 				<thead className="sticky top-0 bg-white">
@@ -263,6 +266,8 @@ export function BarChart({
 	formatTick = String,
 	label,
 	heading,
+	extraColumn,
+	large = false,
 }: {
 	bars: Bar[];
 	series: Series[];
@@ -270,20 +275,26 @@ export function BarChart({
 	formatTick?: (n: number) => string;
 	label: string;
 	heading: string;
+	/** A last column for the table view only, e.g. a running total (each bar's `extra`) */
+	extraColumn?: string;
+	/** Taller, with wider bars, where the chart leads */
+	large?: boolean;
 }) {
 	const nav = useChartNav(bars.length);
 	const { active } = nav;
 	const max = ticks[ticks.length - 1] || 1;
+	// The plot's height; 6px above it and 18px of labels below
+	const plot = large ? 210 : 150;
 	const summary = chartSummary(
 		label,
 		bars.map((b) => ({ title: b.title, lines: b.lines, total: b.values.reduce((a, v) => a + v, 0) })),
 	);
 
 	const chart = (
-		<div className="relative h-[174px] w-full">
-			{/* Axis and gridlines: the plot runs from 6px to 156px, labels sit below */}
+		<div className="relative w-full" style={{ height: plot + 24 }}>
+			{/* Axis and gridlines, then the labels below */}
 			{ticks.map((t, i) => {
-				const y = 156 - (t / max) * 150;
+				const y = plot + 6 - (t / max) * plot;
 				return (
 					<div key={t} aria-hidden="true">
 						<div className={`absolute right-0 left-[27px] h-px ${i === 0 ? 'bg-med-blue/50' : 'bg-light-blue'}`} style={{ top: y }} />
@@ -312,8 +323,8 @@ export function BarChart({
 								</p>
 							)}
 							{/* Segments bottom up, a 1.5px surface gap between them; only the top one is rounded.
-							    18px wide, thinner when many bars (a day each for months of registrations) share the width */}
-							<div className="flex w-[min(18px,70%)] shrink-0 flex-col-reverse gap-0.5" style={{ height: `${(total / max) * 100}%` }}>
+							    18px wide (36px on a large chart), thinner when many bars (a day each for months of registrations) share the width */}
+							<div className={`flex shrink-0 flex-col-reverse gap-0.5 ${large ? 'w-[min(36px,70%)]' : 'w-[min(18px,70%)]'}`} style={{ height: `${(total / max) * 100}%` }}>
 								{bar.values.map((v, s) =>
 									v > 0 ? (
 										<div
@@ -363,101 +374,10 @@ export function BarChart({
 				<ChartTable
 					label={label}
 					heading={heading}
-					columns={series.map((s) => s.name)}
-					rows={bars.map((b) => ({ title: b.title, cells: b.cells ?? b.values.map((v) => formatTick(v)) }))}
+					columns={[...series.map((s) => s.name), ...(extraColumn ? [extraColumn] : [])]}
+					rows={bars.map((b) => ({ title: b.title, cells: [...(b.cells ?? b.values.map((v) => formatTick(v))), ...(extraColumn ? [b.extra ?? ''] : [])] }))}
 				/>
 			}
-		/>
-	);
-}
-
-export interface Point {
-	label: string;
-	value: number;
-	title: string;
-	lines: string[];
-}
-
-/** A running total as a line on the same axis as BarChart; works like it for the keyboard, and has the same table view. */
-export function LineChart({ points, ticks, label, heading, valueName }: { points: Point[]; ticks: number[]; label: string; heading: string; valueName: string }) {
-	const nav = useChartNav(points.length);
-	const { active } = nav;
-	const max = ticks[ticks.length - 1] || 1;
-	const n = Math.max(1, points.length);
-	// x as a share of the plot width: the middle of each column, as BarChart places bars
-	const x = (i: number) => ((i + 0.5) / n) * 100;
-	const y = (v: number) => 100 - (v / max) * 100;
-	const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${y(p.value)}`).join(' ');
-	const summary = chartSummary(
-		label,
-		points.map((p) => ({ title: p.title, lines: p.lines, total: p.value })),
-		['point', 'points'],
-	);
-
-	const chart = (
-		<div className="relative h-[174px] w-full">
-			{ticks.map((t, i) => {
-				const top = 156 - (t / max) * 150;
-				return (
-					<div key={t} aria-hidden="true">
-						<div className={`absolute right-0 left-[27px] h-px ${i === 0 ? 'bg-med-blue/50' : 'bg-light-blue'}`} style={{ top }} />
-						<p className="absolute left-0 w-[20px] -translate-y-1/2 text-right text-xs leading-normal text-med-blue" style={{ top }}>
-							{t}
-						</p>
-					</div>
-				);
-			})}
-			<div
-				role="img"
-				aria-roledescription="chart"
-				aria-label={summary}
-				{...nav.plot}
-				className="absolute top-[6px] right-0 bottom-[18px] left-[27px] rounded outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-med-blue"
-			>
-				<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-					<path d={path} fill="none" className="stroke-dark-blue" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-				</svg>
-				<div className="absolute inset-0 flex">
-					{points.map((p, i) => (
-						<div key={i} {...nav.column(i)} className={`relative flex-1 rounded ${active === i ? 'bg-light-blue/40' : ''}`}>
-							{active === i && (
-								<span aria-hidden="true" className="absolute left-1/2 size-[9px] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-white bg-dark-blue" style={{ bottom: `${100 - y(p.value)}%` }} />
-							)}
-							{p.label && (
-								<p className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-xs leading-normal whitespace-nowrap text-med-blue" aria-hidden="true">
-									{p.label}
-								</p>
-							)}
-							{active === i && (
-								<div
-									aria-hidden="true"
-									className={`pointer-events-none absolute z-10 flex flex-col gap-1 rounded-lg border border-line bg-white py-2.5 pr-3 pl-2.5 text-left whitespace-nowrap shadow-[0_4.5px_12px_rgb(17_45_78/0.14)] ${
-										i > points.length * 0.6 ? 'right-[calc(50%+15px)]' : 'left-[calc(50%+15px)]'
-									}`}
-									style={{ bottom: `${Math.min(80, 100 - y(p.value))}%` }}
-								>
-									<p className="text-xs leading-normal font-bold">{p.title}</p>
-									{p.lines.map((line, s) => (
-										<p key={s} className="text-xs leading-normal">
-											{line}
-										</p>
-									))}
-								</div>
-							)}
-						</div>
-					))}
-				</div>
-			</div>
-			<p aria-live="polite" className="sr-only">
-				{nav.announce !== null && points[nav.announce] ? `${points[nav.announce].title}: ${points[nav.announce].lines.join(', ')}` : ''}
-			</p>
-		</div>
-	);
-
-	return (
-		<ChartFrame
-			chart={chart}
-			table={<ChartTable label={label} heading={heading} columns={[valueName]} rows={points.map((p) => ({ title: p.title, cells: [String(p.value)] }))} />}
 		/>
 	);
 }

@@ -1,11 +1,10 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
-import { Section, SectionRail } from '../components/AnalyticsSections';
-import { AnswerRow, BarChart, ChartCard, CheckedInRow, LineChart, MANY_TICKET_TYPES, SplitBar, StatTile, TicketTypeRows, type Series } from '../components/Charts';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { AnswerRow, BarChart, CheckedInRow, Delta, Legend, MANY_TICKET_TYPES, SplitBar, TicketTypeRows, type Series } from '../components/Charts';
 import EventOverview from '../components/EventOverview';
+import { Block, BlockRow, Figures, FiguresAndBars, FigureTabs, Lead, Note, type FigureTab } from '../components/FigureTabs';
 import { EventTicketSales } from '../components/TicketSales';
-import PageHeader from '../components/PageHeader';
 import {
 	approvalResult,
 	arrivalBins,
@@ -39,7 +38,6 @@ import {
 	versusAverage,
 	walkInsVersus,
 	waitlistResult,
-	type ArrivalBin,
 	type Comparison,
 } from '../lib/analytics';
 import { useApprovals } from '../lib/approvals';
@@ -47,9 +45,10 @@ import type { ImportPlan } from '../lib/attendeeImport';
 import { useDeclines } from '../lib/declines';
 import { useEvent, useEvents } from '../lib/events';
 import { useCanEditEvents } from '../lib/organisers';
-import { ticketSales, usePayments } from '../lib/payments';
-import { rosterStats, useRoster, useRosters } from '../lib/roster';
+import { formatMoney, ticketSales, usePayments } from '../lib/payments';
+import { rosterStats, useRosterLoading, useRosters, type RosterAttendee } from '../lib/roster';
 import { useTeams } from '../lib/teams';
+import { useIsDesktop } from '../lib/useMediaQuery';
 import { usePageArrival } from '../lib/pageTransition';
 
 const series: Series[] = [
@@ -71,15 +70,22 @@ const registrationSeries: Series[] = [
 // Before anyone checks in, registrations are just registrations
 const registeredSeries: Series[] = [{ name: 'Registered', className: 'bg-dark-blue' }];
 
-// Figma "Event analytics" at 75% scale.
+const EMPTY: RosterAttendee[] = [];
+
+/**
+ * An event's Analytics: its big results as tabs, each opening the charts behind it (FigureTabs).
+ * Laid out for the morning after; live and upcoming events use the same page. Replaces Figma's
+ * "Event analytics", which was a page of cards.
+ */
 export default function EventAnalyticsPage() {
 	// The event's other pages arrive here in a view transition
 	usePageArrival();
 	const { slug = '' } = useParams();
 	// EventLayout has already redirected unknown slugs.
 	const event = useEvent(slug)!;
-	const wholeList = useRoster(slug);
-	// Anyone added from the waitlist who didn't check in is left out of everything but its own card
+	const loaded = useRosterLoading(slug);
+	const wholeList = loaded ?? EMPTY;
+	// Anyone added from the waitlist who didn't check in is left out of everything but its own figures
 	const roster = useMemo(() => counted(wholeList), [wholeList]);
 	const waitlist = useMemo(() => waitlistResult(wholeList), [wholeList]);
 	const stats = useMemo(() => rosterStats(roster), [roster]);
@@ -94,11 +100,13 @@ export default function EventAnalyticsPage() {
 	// Marked by staff: still checked in, so a note on the count rather than a figure of its own
 	const leftEarly = useMemo(() => roster.filter((a) => a.leftEarlyAt).length, [roster]);
 	const signUps = useMemo(() => registrations(event, roster), [event, roster]);
-	const signUpLabel = thinLabels(signUps.bins.length, 6);
-	const arrivalLabel = thinLabels(bins.length, 8);
-	const timingLabel = thinLabels(timing.cumulative.length, 8);
+	// Times and dates are about 45px wide, so a phone fits half as many
+	const desktop = useIsDesktop();
+	const signUpLabel = thinLabels(signUps.bins.length, desktop ? 6 : 4);
+	const arrivalLabel = thinLabels(bins.length, desktop ? 8 : 4);
 	const registeredCount = roster.filter((a) => !a.walkIn).length;
 	const canEdit = useCanEditEvents();
+	const [params, setParams] = useSearchParams();
 	const questions = useMemo(() => registrationQuestions(roster), [roster]);
 	const allDomains = useMemo(() => clubDomains(byEmailDomain(roster)), [roster]);
 	const domains = topDomains(allDomains);
@@ -146,368 +154,490 @@ export default function EventAnalyticsPage() {
 	const laterLoaded = later.every((e) => e.id in laterRosters);
 	const back = useMemo(() => cameBack(event, roster, firstSeen, later.map((e) => laterRosters[e.id] ?? [])), [event, roster, firstSeen, later, laterRosters]);
 
-	// While the event is on, how people are arriving comes before how they registered
 	const live = started && !ended;
-	const registrationsSection = (
-				<Section level={3} title="Registrations">
-					<div className="flex flex-col gap-4 md:flex-row md:items-start">
-						<ChartCard
-							level={4}
-							title="When people registered"
-							caption={`Registered people per day, up to the event${signUps.bins.length && signUps.undated ? ` · ${signUps.undated} without a date` : ''}`}
-							legend={signUps.bins.length && arrived ? registrationSeries : undefined}
-							className="flex-1"
-						>
-							{signUps.bins.length ? (
-								<>
-									<dl className="grid grid-cols-3 gap-3 leading-normal">
-										<Figure label="Half registered" value={signUps.medianDaysBefore === null ? '–' : formatDaysBefore(signUps.medianDaysBefore)} />
-										<Figure label="In the final week" value={`${signUps.finalWeek}%`} />
-										<Figure label="On the day" value={`${signUps.onTheDay}%`} />
-									</dl>
-									<BarChart
-										label="Registrations per day"
-										heading="Day"
-										series={arrived ? registrationSeries : registeredSeries}
-										ticks={niceTicks(maxOf(signUps.bins.map((b) => b.checkedIn + b.notCheckedIn), 1))}
-										bars={signUps.bins.map((b, i) => ({
-											label: signUpLabel(i) ? b.label : '',
-											values: arrived ? [b.checkedIn, b.notCheckedIn] : [b.checkedIn + b.notCheckedIn],
-											title: b.range,
-											lines: arrived ? [`${b.checkedIn} checked in`, `${b.notCheckedIn} not checked in`] : [`${b.checkedIn + b.notCheckedIn} registered`],
-										}))}
-									/>
-								</>
-							) : (
-								<div className="flex flex-col items-start gap-3">
-									<p className="text-xs text-med-blue">
-										{!registeredCount
-											? 'Nobody has registered yet.'
-											: canEdit
-												? 'No registration dates yet. Import the attendee CSV again to add them: Bevy, Luma and Humanitix exports include when each person registered.'
-												: 'No registration dates yet. Your team’s organisers can add them by importing the attendee list again.'}
-									</p>
-									{canEdit && (
-										<button type="button" onClick={() => setImporting({})} className={buttonClass('secondary')}>
-											Import attendees
-										</button>
-									)}
-								</div>
-							)}
-						</ChartCard>
-						{signUps.bins.length > 0 && (
-							<ChartCard level={4} title="Turnout by sign-up timing" caption="Checked in, by how early they registered" className={SIDE}>
-								{arrived ? (
-									signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />)
-								) : (
-									<p className="text-xs text-med-blue">{started ? 'Shows once people check in.' : 'Shows once the event starts.'}</p>
-								)}
-							</ChartCard>
-						)}
-					</div>
-					{/* Only events that need approval have any */}
-					{asked && asked.total > 0 && (
-						<ChartCard level={4} title="Approvals" caption="Waiting for approval on the platform when a list was imported, and what became of them">
-							<div className="flex flex-col gap-4 md:flex-row md:items-start">
-								<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
-									<Figure label="Requests" value={String(asked.total)} />
-									<Figure label="Approval rate" value={asked.rate === null ? '–' : `${asked.rate}%`} />
-									<Figure label="Approved and came" value={arrived && asked.approved ? `${asked.came} of ${asked.approved}` : '–'} />
-								</dl>
-								<div className="flex min-w-0 flex-1 flex-col gap-3">
-									{asked.byOutcome.map((o) => (
-										<CheckedInRow key={o.name} {...o} />
-									))}
-									{asked.waiting > 0 && (
-										<p className="text-xs text-med-blue">
-											{asked.decidedHere > 0 && `${asked.decidedHere} of those waiting ${asked.decidedHere === 1 ? 'is' : 'are'} decided here, but not on the platform as of the last import. `}
-											<Link to={`/events/${event.slug}/approvals`} className="font-bold text-dark-blue underline underline-offset-2">
-												Open Approvals
-											</Link>
-										</p>
-									)}
-								</div>
-							</div>
-						</ChartCard>
-					)}
-					{canEdit && (registeredCount > 0 || dropsRecorded) && (
-						<ChartCard level={4} title="Dropped out" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
-							{!dropped ? (
-								<p className="text-xs text-med-blue">Loading…</p>
-							) : !dropsRecorded ? (
-								<div className="flex flex-col items-start gap-3">
-									<p className="text-xs text-med-blue">
-										Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import the attendee CSV again to add them.
-									</p>
-									<button type="button" onClick={() => setImporting({})} className={buttonClass('secondary')}>
-										Import attendees
-									</button>
-								</div>
-							) : (
-								<div className="flex flex-col gap-4 md:flex-row md:items-start">
-									<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
-										<Figure label="Dropped out" value={String(dropped.droppedOut)} />
-										<Figure label="Of registered" value={dropped.registered ? `${dropped.rate}%` : '–'} />
-										<Figure label="Came anyway" value={String(dropped.cameAnyway)} />
-									</dl>
-									<div className="flex min-w-0 flex-1 flex-col gap-3">
-										{dropped.droppedOut ? (
-											dropped.byStatus.map((s) => <CheckedInRow key={s.name} {...s} />)
-										) : (
-											<p className="text-xs text-med-blue">Nobody has dropped out, as of the last import.</p>
-										)}
-									</div>
-								</div>
-							)}
-						</ChartCard>
-					)}
-					{waitlist.total > 0 && (
-						<ChartCard level={4} title="From the waitlist" caption="On the platform’s waitlist and added by an import: counted as registered only if they checked in">
-							<div className="flex flex-col gap-4 md:flex-row md:items-start">
-								<dl className="grid shrink-0 grid-cols-3 gap-3 leading-normal md:w-[285px]">
-									<Figure label="On the waitlist" value={String(waitlist.total)} />
-									<Figure label="Checked in" value={String(waitlist.letIn)} />
-									<Figure label="Of the waitlist" value={`${percent(waitlist.letIn, waitlist.total)}%`} />
-								</dl>
-							</div>
-						</ChartCard>
-					)}
-				</Section>
+	const teams = event.teamIds.length;
+	const droppedOut = dropped && dropsRecorded ? dropped.droppedOut : 0;
+	const didntCome = stats.notArrived + droppedOut;
+	const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+
+	// First-timers among those who came, or among the registered before anyone has
+	const audience = arrived ? split : registeredSplit;
+	const audienceTotal = audience.firstTime + audience.returning;
+	const withTeam = teams === 1 ? 'the team' : 'any of its teams';
+	const cameAgain = back.reduce((n, g) => n + g.checkedIn, 0);
+
+	const tabs: FigureTab[] = [
+		arrived
+			? { id: 'came', label: ended ? 'Came' : 'Checked in', value: String(stats.checkedIn), note: `${turnout}% of the ${stats.total} on the list` }
+			: { id: 'came', label: 'Registered', value: String(stats.total), note: started ? 'Nobody has checked in yet' : 'On the list so far' },
+	];
+	if (arrived) {
+		tabs.push({
+			id: 'missed',
+			label: ended ? 'Didn’t come' : 'Not here yet',
+			// While the event is on, people who dropped out aren't expected
+			value: canEdit && !declines ? '–' : String(ended ? didntCome : stats.notArrived),
+			note: canEdit && !declines ? 'Loading…' : droppedOut ? `${droppedOut} ${ended ? 'dropped out first' : 'more dropped out'}` : `${percent(stats.notArrived, stats.total)}% of the list`,
+		});
+	} else if (canEdit) {
+		tabs.push({
+			id: 'missed',
+			label: 'Dropped out',
+			value: dropped && dropsRecorded ? String(droppedOut) : '–',
+			note: !dropped ? 'Loading…' : dropsRecorded ? `${dropped.rate}% of everyone who registered` : 'Not recorded yet',
+		});
+	}
+	if (busiest) {
+		const n = busiest.preRegistered + busiest.walkIns;
+		tabs.push({ id: 'arrivals', label: 'Busiest', value: busiest.label, note: `${people(n)} in 15 minutes${busiest.day ? `, ${busiest.day}` : ''}` });
+	}
+	tabs.push({
+		id: 'audience',
+		label: 'First-timers',
+		value: !teams || !rostersLoaded || !audienceTotal ? '–' : `${percent(audience.firstTime, audienceTotal)}%`,
+		note: !teams ? 'No team to compare with' : !rostersLoaded ? 'Loading…' : `${audience.firstTime} of the ${audienceTotal} ${arrived ? 'who came' : 'registered'}`,
+	});
+	if (sales) {
+		tabs.push({
+			id: 'sales',
+			label: sales.earnedKey === 'earnings' ? 'Earned' : 'Paid by buyers',
+			// Whole dollars here; the panel has the cents
+			value: formatMoney(Math.round((sales.totals[sales.earnedKey] ?? 0) / 100) * 100, sales.currency).replace(/\.00$/, ''),
+			note: `${sales.paidTickets} paid ticket${sales.paidTickets === 1 ? '' : 's'}`,
+		});
+	}
+	const chosen = tabs.find((t) => t.id === params.get('show'))?.id ?? 'came';
+	const choose = (id: string) =>
+		setParams(
+			(p) => {
+				if (id === 'came') p.delete('show');
+				else p.set('show', id);
+				return p;
+			},
+			{ replace: true },
+		);
+
+	const importButton = (
+		<button type="button" onClick={() => setImporting({})} className={`self-start ${buttonClass('secondary')}`}>
+			Import attendees
+		</button>
 	);
 
-	return (
-		<>
-			<EventOverview event={event} />
-			<PageHeader level={2} title="Analytics" className="top-0 pt-6 pb-4" />
-			{/* Phones: everything one above the other. Wide windows get a rail of the sections */}
-			<div className="flex items-start gap-6 px-6 pb-7">
-				<div className="flex min-w-0 flex-1 flex-col gap-8">
-					<Summary
-						started={started}
-						ended={ended}
-						stats={stats}
-						turnout={turnout}
-						versus={versus?.turnout ?? null}
-						teamName={teamName}
-						busiest={busiest}
+	const signUpsBlock = (
+		<Block
+			title="When people registered"
+			caption={`Registered people per day, up to the event${signUps.bins.length && signUps.undated ? ` · ${signUps.undated} without a date` : ''}`}
+			legend={signUps.bins.length && arrived ? registrationSeries : undefined}
+		>
+			{signUps.bins.length ? (
+				<>
+					<Figures
+						items={[
+							['Half registered', signUps.medianDaysBefore === null ? '–' : formatDaysBefore(signUps.medianDaysBefore)],
+							['In the final week', `${signUps.finalWeek}%`],
+							['On the day', `${signUps.onTheDay}%`],
+						]}
 					/>
-					<Section level={3} title="Turnout">
-						{/* Ticket types sit beside the tile, or under it across the full width when there are many */}
-						<div className={`flex flex-col gap-4 ${manyTypes ? '' : 'md:flex-row'}`}>
-							{/* Checked in is pre-registered plus walk-ins, so they share a tile */}
-							<StatTile
-								label="Checked in"
-								value={String(stats.checkedIn)}
-								note={`${arrived ? `${turnout}% of ${stats.total} on the list, walk-ins included` : `of ${stats.total} on the list so far`}${leftEarly ? `. ${leftEarly} left early` : ''}`}
-								compare={
-									versus
-										? [{ direction: versus.walkIns.direction, text: walkInsVersus(versus.walkIns, 'the team average') }]
-										: undefined
-								}
-							>
-								<SplitBar
-									label="Checked in"
-									parts={[
-										{ name: 'Pre-registered', value: stats.preRegistered, className: 'bg-dark-blue', detail: `${stats.preRegistered} of ${registeredCount} registered` },
-										{
-											name: 'Walk-ins',
-											value: stats.walkIns,
-											className: 'bg-med-blue',
-											detail: walkInTickets.length ? `${stats.walkIns} · ${walkInRange(walkInTickets)}` : 'None yet',
-										},
-									]}
-								/>
-							</StatTile>
-							{/* Registered counts until someone arrives, rather than a column of 0% bars. A single type
-							    ("Other" when the import had none) has nothing to break down, as on the all-events page */}
-							{types.length > 1 && (
-							<ChartCard level={4} title="By ticket type" caption={arrived ? 'Checked in of registered' : 'Registered'} className={manyTypes ? '' : SIDE}>
-								{!arrived ? (
-									types.map((t) => <DomainCount key={t.name} {...t} />)
-								) : (
-								<TicketTypeRows types={types}>
-									<div className="flex items-start gap-1.5 leading-normal">
-										<p className="min-w-0 flex-1 text-sm font-bold">Walk-in</p>
-										<p className="shrink-0 text-xs text-med-blue">
-											{stats.walkIns} {stats.walkIns === 1 ? 'person' : 'people'}
-										</p>
-									</div>
-								</TicketTypeRows>
-								)}
-							</ChartCard>
-							)}
-						</div>
-					</Section>
+					<BarChart
+						large
+						label="Registrations per day"
+						heading="Day"
+						series={arrived ? registrationSeries : registeredSeries}
+						ticks={niceTicks(maxOf(signUps.bins.map((b) => b.checkedIn + b.notCheckedIn), 1))}
+						bars={signUps.bins.map((b, i) => ({
+							label: signUpLabel(i) ? b.label : '',
+							values: arrived ? [b.checkedIn, b.notCheckedIn] : [b.checkedIn + b.notCheckedIn],
+							title: b.range,
+							lines: arrived ? [`${b.checkedIn} checked in`, `${b.notCheckedIn} not checked in`] : [`${b.checkedIn + b.notCheckedIn} registered`],
+						}))}
+					/>
+				</>
+			) : (
+				<>
+					<Note>
+						{!registeredCount
+							? 'Nobody has registered yet.'
+							: canEdit
+								? 'No registration dates yet. Import the attendee CSV again to add them: Bevy, Luma and Humanitix exports include when each person registered.'
+								: 'No registration dates yet. Your team’s organisers can add them by importing the attendee list again.'}
+					</Note>
+					{canEdit && importButton}
+				</>
+			)}
+		</Block>
+	);
 
-					{!live && registrationsSection}
+	// A single type ("Other" when the import had none) has nothing to break down
+	const typesBlock = types.length > 1 && (
+		<Block title="By ticket type" caption={arrived ? 'Checked in of registered' : 'Registered'} wide={manyTypes}>
+			{arrived ? (
+				<TicketTypeRows types={types}>
+					<div className="flex items-start gap-1.5 leading-normal">
+						<p className="min-w-0 flex-1 text-sm font-bold">Walk-in</p>
+						<p className="shrink-0 text-xs text-med-blue">{people(stats.walkIns)}</p>
+					</div>
+				</TicketTypeRows>
+			) : (
+				// Registered counts until someone arrives, rather than a column of 0% bars
+				types.map((t) => <RegisteredCount key={t.name} {...t} />)
+			)}
+		</Block>
+	);
 
-					<Section level={3} title="Arrivals">
-						{arrived ? (
+	const waitlistBlock = waitlist.total > 0 && (
+		<Block title="From the waitlist" caption="Added by an import: counted as registered only if they checked in">
+			<Figures
+				items={[
+					['On the waitlist', String(waitlist.total)],
+					['Checked in', arrived ? String(waitlist.letIn) : '–'],
+					['Of the waitlist', arrived ? `${percent(waitlist.letIn, waitlist.total)}%` : '–'],
+				]}
+			/>
+		</Block>
+	);
+
+	// Only events that need approval have any
+	const approvalsBlock = asked && asked.total > 0 && (
+		<Block wide={!waitlistBlock} title="Approvals" caption="Waiting for approval on the platform when a list was imported, and what became of them">
+			<FiguresAndBars
+				wide={!waitlistBlock}
+				items={[
+					['Requests', String(asked.total)],
+					['Approval rate', asked.rate === null ? '–' : `${asked.rate}%`],
+					['Approved and came', arrived && asked.approved ? `${asked.came} of ${asked.approved}` : '–'],
+				]}
+			>
+				{asked.byOutcome.map((o) => (
+					<CheckedInRow key={o.name} {...o} />
+				))}
+				{asked.waiting > 0 && (
+					<Note>
+						{asked.decidedHere > 0 && `${asked.decidedHere} of those waiting ${asked.decidedHere === 1 ? 'is' : 'are'} decided here, but not on the platform as of the last import. `}
+						<Link to={`/events/${event.slug}/approvals`} className="font-bold text-dark-blue underline underline-offset-2">
+							Open Approvals
+						</Link>
+					</Note>
+				)}
+			</FiguresAndBars>
+		</Block>
+	);
+
+	const asks = (approvalsBlock || waitlistBlock) && (
+		<BlockRow even ruled>
+			{approvalsBlock}
+			{waitlistBlock}
+		</BlockRow>
+	);
+
+	const cameWalkIns = stats.walkIns === 0 ? '' : stats.walkIns === stats.checkedIn ? ', all walk-ins' : `, ${stats.walkIns} of them walk-in${stats.walkIns === 1 ? '' : 's'}`;
+	const registeredTotal = registeredCount && dropped && dropsRecorded ? dropped.registered : registeredCount;
+
+	const panels: Record<string, () => ReactNode> = {
+		came: () =>
+			arrived ? (
+				<>
+					<div className="flex flex-col gap-3">
+						<Lead>
+							{ended ? '' : 'So far '}
+							<strong>{people(stats.checkedIn)}</strong> {ended ? 'came' : stats.checkedIn === 1 ? 'has checked in' : 'have checked in'}
+							{cameWalkIns}: <strong>{turnout}%</strong> of the {stats.total} on the list.
+							{ended && versus?.turnout && ` ${turnoutVersus(versus.turnout, teamName ? `${teamName}’s recent average` : 'the team’s recent average', 'That’s')}.`}
+						{live && average && ` ${teamName ? `${teamName}’s` : 'The team’s'} recent events finished on ${average.turnout === null ? '' : `${Math.round(average.turnout)}% and `}${Math.round(average.walkIns)} walk-ins on average.`}
+						</Lead>
+						{ended && versus && (
+							<p>
+								<Delta direction={versus.walkIns.direction} text={walkInsVersus(versus.walkIns, 'the team average')} />
+							</p>
+						)}
+					</div>
+					<BlockRow>
+						<Flow
+							wide={!typesBlock || manyTypes}
+							registered={registeredTotal}
+							droppedOut={droppedOut}
+							preRegistered={stats.preRegistered}
+							walkIns={stats.walkIns}
+							notArrived={stats.notArrived}
+							ended={ended}
+							footnote={[
+								`${stats.preRegistered} of the ${registeredCount} ${droppedOut ? 'who kept their place' : 'registered'} checked in.`,
+								walkInTickets.length > 0 && `Walk-in tickets: ${walkInRange(walkInTickets)}.`,
+								leftEarly > 0 && `${leftEarly} left early.`,
+							]
+								.filter(Boolean)
+								.join(' ')}
+						/>
+						{typesBlock}
+					</BlockRow>
+					{asks}
+				</>
+			) : (
+				<>
+					<Lead>
+						{started ? 'Nobody has checked in yet.' : 'The event hasn’t started yet.'} There {stats.total === 1 ? 'is' : 'are'} <strong>{people(stats.total)}</strong> on the list{started ? '' : ' so far'}.
+					</Lead>
+					<BlockRow>
+						{signUpsBlock}
+						{typesBlock}
+					</BlockRow>
+					{asks}
+				</>
+			),
+
+		missed: () => {
+			const droppedBlock = canEdit && (
+				<Block wide title="Dropped out" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
+					{!dropped ? (
+						<Note>Loading…</Note>
+					) : !dropsRecorded ? (
+						<>
+							<Note>
+								Not recorded yet. Importing a Luma or Humanitix CSV saves who declined, cancelled or was refunded; Bevy’s export doesn’t say. Import the attendee CSV again to add them.
+							</Note>
+							{importButton}
+						</>
+					) : (
+						<FiguresAndBars
+							wide
+							items={[
+								['Dropped out', String(dropped.droppedOut)],
+								['Of registered', dropped.registered ? `${dropped.rate}%` : '–'],
+								['Came anyway', String(dropped.cameAnyway)],
+							]}
+						>
+							{dropped.droppedOut ? dropped.byStatus.map((s) => <CheckedInRow key={s.name} {...s} />) : <Note>Nobody has dropped out, as of the last import.</Note>}
+						</FiguresAndBars>
+					)}
+				</Block>
+			);
+			if (!arrived)
+				return (
+					<>
+						{dropped && dropsRecorded && dropped.droppedOut > 0 && (
+							<Lead>
+								<strong>{dropped.droppedOut}</strong> of the {people(dropped.registered)} who registered {dropped.droppedOut === 1 ? 'has' : 'have'} dropped out.
+							</Lead>
+						)}
+						<BlockRow even>{droppedBlock}</BlockRow>
+					</>
+				);
+			return (
+				<>
+					<Lead>
+						{!ended ? (
 							<>
-							<div className="flex flex-col gap-4 md:flex-row md:items-start">
-								<ChartCard level={4} title="When people arrived" caption="Check-ins per 15 minutes" legend={series} className="flex-1">
-									<BarChart
-										label="Check-ins per 15 minutes"
-											heading="Time"
-										series={series}
-										ticks={ticks}
-										bars={bins.map((b, i) => ({
-											label: arrivalLabel(i) ? b.label : '',
-											values: [b.preRegistered, b.walkIns],
-											title: b.day ? `${b.day}, ${b.range}` : b.range,
-											lines: [`${b.preRegistered} pre-registered`, `${b.walkIns} walk-in${b.walkIns === 1 ? '' : 's'}`],
-											showValue: b === busiest ? String(b.preRegistered + b.walkIns) : undefined,
-										}))}
-									/>
-								</ChartCard>
-								<div className={`flex flex-col gap-4 ${SIDE}`}>
-									<ChartCard level={4} title="How people checked in" caption="On the attendee page or by an organiser">
-										{methods ? (
-											<>
-												<SplitBar
-													label="Check-in method"
-													parts={[
-														{ name: 'Self', value: methods.self, className: 'bg-dark-blue' },
-														{ name: 'Organiser', value: methods.staff, className: HOLLOW },
-													]}
-												/>
-												{methods.byOrganiser.length > 0 && (
-													<ul className="flex flex-col gap-1.5 border-t border-light-blue pt-3 leading-normal">
-														{methods.byOrganiser.map((o) => (
-															<li key={o.email} className="flex items-start gap-1.5">
-																<p className="min-w-0 flex-1 truncate text-sm" title={o.email}>
-																	{o.email}
-																</p>
-																<p className="shrink-0 text-xs text-med-blue">{o.count}</p>
-															</li>
-														))}
-													</ul>
-												)}
-											</>
-										) : (
-											<p className="text-xs text-med-blue">Not recorded: this event came from the old check-in app.</p>
-										)}
-									</ChartCard>
-								</div>
-							</div>
-							<ChartCard level={4} title="Arrival timing" caption={`Running total of check-ins, from ${bins[0].day ? `${bins[0].label} on ${bins[0].day}` : 'an hour before the start'}`}>
-								<dl className="grid grid-cols-3 gap-3 leading-normal">
-									<Figure label="Middle arrival" value={timing.medianMinutes === null ? '–' : formatOffset(timing.medianMinutes)} />
-									<Figure label="By the start" value={`${timing.byStart}%`} />
-									<Figure label="By 30 min after" value={`${timing.byHalfHour}%`} />
-								</dl>
-								<LineChart
-									label="Running total of check-ins, per 15 minutes"
-									heading="Time"
-									valueName="Checked in"
-									ticks={niceTicks(Math.max(1, stats.checkedIn))}
-									points={timing.cumulative.map((p, i) => ({
-										// Each point is the total at the end of its 15 minutes
-										label: timingLabel(i) ? p.until : '',
-										value: p.count,
-										title: `By ${p.until}`,
-										lines: [`${p.count} checked in · ${percent(p.count, stats.checkedIn)}% of arrivals`],
-									}))}
-								/>
-							</ChartCard>
+								<strong>{people(stats.notArrived)}</strong> on the list {stats.notArrived === 1 ? 'hasn’t' : 'haven’t'} checked in yet.
+								{droppedOut > 0 && ` Another ${droppedOut} dropped out beforehand.`}
+							</>
+						) : didntCome === 0 ? (
+							'Everyone on the list came.'
+						) : droppedOut ? (
+							<>
+								<strong>{people(didntCome)}</strong> who registered didn’t come: {droppedOut} dropped out first, and {stats.notArrived} {stats.notArrived === 1 ? 'was' : 'were'} still on the list.
 							</>
 						) : (
-							<p className="text-sm text-med-blue">{started ? 'Nobody has checked in yet. Arrivals fill in as people do.' : 'Arrivals fill in once people start checking in.'}</p>
+							<>
+								<strong>{people(didntCome)}</strong> on the list didn’t come.
+							</>
 						)}
-					</Section>
+					</Lead>
+					<BlockRow>
+						{signUpsBlock}
+						{signUps.bins.length > 0 && (
+							<Block title="Turnout by sign-up timing" caption="Checked in, by how early they registered">
+								{signUpTurnout.map((g) => (
+									<CheckedInRow key={g.name} {...g} />
+								))}
+							</Block>
+						)}
+					</BlockRow>
+					{droppedBlock && <BlockRow even ruled>{droppedBlock}</BlockRow>}
+				</>
+			);
+		},
 
-					{live && registrationsSection}
-
-					<Section level={3} title="Audience">
-						<div className="flex flex-col gap-4 md:flex-row md:items-start">
-							<ChartCard level={4} className="flex-1" title="First-timers" caption={
-									event.teamIds.length === 0 ? 'No team, so there’s no history to compare' : event.teamIds.length === 1 ? 'First event with the team' : 'First event with any of its teams'
-								}>
-								{rostersLoaded ? (
-									// Returning: came to an earlier event. Registered leaves out walk-ins; checked in counts them
-									<div className="flex flex-col gap-3">
-										{[
-											{ heading: 'Registered', counts: registeredSplit },
-											...(arrived ? [{ heading: 'Checked in', counts: split }] : []),
-										].map(({ heading, counts }) => (
-											<div key={heading} className="flex flex-col gap-1.5">
-												<p className="text-xs leading-normal font-bold">{heading}</p>
-												<SplitBar
-													label={`${heading}: first-timers and returning`}
-													parts={[
-														{ name: 'Returning', value: counts.returning, className: 'bg-dark-blue' },
-														{ name: 'First-timers', value: counts.firstTime, className: HOLLOW },
-													]}
-												/>
-											</div>
-										))}
-									</div>
-								) : (
-									<p className="text-xs text-med-blue">Loading earlier events…</p>
-								)}
-							</ChartCard>
-							{/* Only once it's over: before then there's no "next event" to have come back to */}
-							{ended && (
-							<ChartCard
-								level={4}
-								className="flex-1"
-								title="Came back"
-								caption={
-									later.length === 1
-										? 'Checked in again at the team’s next event'
-										: later.length
-											? `Checked in again at one of the team’s next ${later.length} events`
-											: 'Whether people who checked in came to a later event'
-								}
-							>
-								{event.teamIds.length === 0 ? (
-									<p className="text-xs text-med-blue">Not part of a team, so there are no later events to look at.</p>
-								) : !later.length ? (
-									<p className="text-xs text-med-blue">The team hasn’t had an event since this one.</p>
-								) : rostersLoaded && laterLoaded ? (
-									back.map((g) => <CheckedInRow key={g.name} {...g} />)
-								) : (
-									<p className="text-xs text-med-blue">Loading later events…</p>
-								)}
-							</ChartCard>
+		arrivals: () =>
+			busiest && (
+				<>
+					<Lead>
+						{timing.medianMinutes !== null && `Half of ${ended ? 'everyone' : 'those here'} had arrived ${halfBy(timing.medianMinutes)}. `}
+						The door was busiest{busiest.day ? ` on ${busiest.day}` : ''} from <strong>{busiest.range.replace('–', ' to ')}</strong>.
+					</Lead>
+					<BlockRow>
+						<Block title="When people arrived" caption={`Check-ins per 15 minutes, from ${bins[0].day ? `${bins[0].label} on ${bins[0].day}` : 'an hour before the start'}`} legend={series}>
+							<Figures
+								items={[
+									['Middle arrival', timing.medianMinutes === null ? '–' : formatOffset(timing.medianMinutes)],
+									['By the start', `${timing.byStart}%`],
+									['By 30 min after', `${timing.byHalfHour}%`],
+								]}
+							/>
+							<BarChart
+								large
+								label="Check-ins per 15 minutes"
+								heading="Time"
+								series={series}
+								extraColumn="Running total"
+								ticks={ticks}
+								bars={bins.map((b, i) => {
+									const soFar = timing.cumulative[i].count;
+									return {
+										label: arrivalLabel(i) ? b.label : '',
+										values: [b.preRegistered, b.walkIns],
+										title: b.day ? `${b.day}, ${b.range}` : b.range,
+										lines: [
+											`${b.preRegistered} pre-registered`,
+											`${b.walkIns} walk-in${b.walkIns === 1 ? '' : 's'}`,
+											`${soFar} in by ${timing.cumulative[i].until} · ${percent(soFar, stats.checkedIn)}%`,
+										],
+										extra: `${soFar} · ${percent(soFar, stats.checkedIn)}%`,
+										showValue: b === busiest ? String(b.preRegistered + b.walkIns) : undefined,
+									};
+								})}
+							/>
+						</Block>
+						<Block title="How people checked in" caption="On the attendee page or by an organiser">
+							{methods ? (
+								<>
+									<SplitBar
+										label="Check-in method"
+										parts={[
+											{ name: 'Self', value: methods.self, className: 'bg-dark-blue' },
+											{ name: 'Organiser', value: methods.staff, className: HOLLOW },
+										]}
+									/>
+									{methods.byOrganiser.length > 0 && (
+										<ul className="flex flex-col gap-1.5 border-t border-light-blue pt-3 leading-normal">
+											{methods.byOrganiser.map((o) => (
+												<li key={o.email} className="flex items-baseline gap-1.5">
+													<p className="min-w-0 flex-1 truncate text-sm" title={o.email}>
+														{o.email}
+													</p>
+													<p className="shrink-0 text-sm text-med-blue tabular-nums">{o.count}</p>
+												</li>
+											))}
+										</ul>
+									)}
+								</>
+							) : (
+								<Note>Not recorded: this event came from the old check-in app.</Note>
 							)}
-						</div>
-						{/* One domain (everyone on gmail.com) has nothing to break down */}
-						{domains.length > 1 && (
-							// Registered counts until someone arrives, rather than a column of 0% bars
-							<ChartCard level={4} title="Email domains" caption={arrived ? 'Checked in of registered, by the domain of their email' : 'Registered, by the domain of their email'}>
-								{domains.map((d) => (arrived ? <CheckedInRow key={d.name} {...d} /> : <DomainCount key={d.name} {...d} />))}
-							</ChartCard>
+						</Block>
+					</BlockRow>
+				</>
+			),
+
+		audience: () => (
+			<>
+				{teams > 0 && rostersLoaded && audienceTotal > 0 && (
+					<Lead>
+						{audience.firstTime === 0 ? (
+							`Everyone ${arrived ? 'who came' : 'registered'} has been to an event with ${withTeam} before.`
+						) : audience.firstTime === audienceTotal ? (
+							`Everyone ${arrived ? 'who came' : 'registered'} ${ended ? 'was' : 'is'} at their first event with ${withTeam}.`
+						) : (
+							<>
+								<strong>
+									{audience.firstTime} of the {audienceTotal}
+								</strong>{' '}
+								{arrived ? 'who came' : 'registered'} {audience.firstTime === 1 ? (ended ? 'was' : 'is') : ended ? 'were' : 'are'} at their first event with {withTeam}.
+							</>
 						)}
+						{ended && later.length > 0 && laterLoaded && ` ${!cameAgain ? 'Nobody' : cameAgain === audienceTotal ? 'Everyone' : `${cameAgain} of the ${audienceTotal}`} ${cameAgain > 1 && cameAgain < audienceTotal ? 'have' : 'has'} been back since.`}
+					</Lead>
+				)}
+				<BlockRow even>
+					<Block title="First-timers and returning" caption={!teams ? 'No team, so there’s no history to compare' : 'Returning people came to an earlier event'}>
+						{rostersLoaded ? (
+							// Registered leaves out walk-ins; checked in counts them
+							[{ heading: 'Registered', counts: registeredSplit }, ...(arrived ? [{ heading: 'Checked in', counts: split }] : [])].map(({ heading, counts }) => (
+								<div key={heading} className="flex flex-col gap-1.5">
+									<p className="text-sm leading-normal font-bold">{heading}</p>
+									<SplitBar
+										label={`${heading}: first-timers and returning`}
+										parts={[
+											{ name: 'Returning', value: counts.returning, className: 'bg-dark-blue' },
+											{ name: 'First-timers', value: counts.firstTime, className: HOLLOW },
+										]}
+									/>
+								</div>
+							))
+						) : (
+							<Note>Loading earlier events…</Note>
+						)}
+					</Block>
+					{/* Only once it's over: before then there's no "next event" to have come back to */}
+					{ended && (
+						<Block
+							title="Came back"
+							caption={
+								later.length === 1
+									? 'Checked in again at the team’s next event'
+									: later.length
+										? `Checked in again at one of the team’s next ${later.length} events`
+										: 'Whether people who checked in came to a later event'
+							}
+						>
+							{!teams ? (
+								<Note>Not part of a team, so there are no later events to look at.</Note>
+							) : !later.length ? (
+								<Note>The team hasn’t had an event since this one.</Note>
+							) : rostersLoaded && laterLoaded ? (
+								back.map((g) => <CheckedInRow key={g.name} {...g} />)
+							) : (
+								<Note>Loading later events…</Note>
+							)}
+						</Block>
+					)}
+				</BlockRow>
+				{(domains.length > 1 || questions.length > 0) && (
+					<BlockRow even ruled>
 						{/* The organiser's registration questions, from imports; nothing shows without them */}
 						{chartedQuestions.map((q) => (
-							<ChartCard key={q.question} level={4} title={q.question} caption={`${q.answered} answered`} legend={arrived ? registrationSeries : undefined}>
+							<Block key={q.question} title={q.question} caption={`${q.answered} answered`} legend={arrived ? registrationSeries : undefined}>
 								{q.answers.map((a) => (
 									<AnswerRow key={a.name} {...a} answered={q.answered} arrived={arrived} />
 								))}
-							</ChartCard>
+							</Block>
 						))}
+						{/* One domain (everyone on gmail.com) has nothing to break down */}
+						{domains.length > 1 && (
+							<Block title="Email domains" caption={arrived ? 'Checked in of registered, by the domain of their email' : 'Registered, by the domain of their email'}>
+								{domains.map((d) => (arrived ? <CheckedInRow key={d.name} {...d} /> : <RegisteredCount key={d.name} {...d} />))}
+							</Block>
+						)}
 						{freeTextQuestions.length > 0 && (
-							<ChartCard level={4} title="Free-text questions" caption="Too many different answers to chart. Export attendance (CSV) from the ⋮ menu to read them.">
+							<Block title="Free-text questions" caption="Too many different answers to chart. Export attendance (CSV) from the ⋮ menu to read them.">
 								<ul className="flex flex-col gap-1.5 leading-normal">
 									{freeTextQuestions.map((q) => (
-										<li key={q.question} className="flex items-start gap-3">
+										<li key={q.question} className="flex items-baseline gap-3">
 											<p className="min-w-0 flex-1 text-sm">{q.question}</p>
 											<p className="shrink-0 text-xs text-med-blue">{q.answered} answered</p>
 										</li>
 									))}
 								</ul>
-							</ChartCard>
+							</Block>
 						)}
-					</Section>
+					</BlockRow>
+				)}
+			</>
+		),
 
-					{sales && (
-						<Section level={3} title="Ticket sales">
-							<EventTicketSales sales={sales} sideClassName={SIDE} />
-						</Section>
-					)}
-				</div>
-				<SectionRail sections={[...(live ? LIVE_SECTIONS : SECTIONS), ...(sales ? ['Ticket sales'] : [])]} />
+		sales: () => sales && <EventTicketSales sales={sales} />,
+	};
+
+	return (
+		<>
+			<EventOverview event={event} />
+			<div className="px-6 pt-6 pb-7">
+				<h2 className="sr-only">Analytics</h2>
+				{loaded ? (
+					<FigureTabs label="Results" tabs={tabs} chosen={chosen} onChoose={choose}>
+						{panels[chosen]()}
+					</FigureTabs>
+				) : (
+					<p className="text-sm text-med-blue">Loading…</p>
+				)}
 			</div>
 			{importing && (
 				<Suspense fallback={null}>
@@ -518,79 +648,82 @@ export default function EventAnalyticsPage() {
 	);
 }
 
-/** The side column's width: By ticket type, sign-up timing and the Arrivals side lining up. */
-const SIDE = 'shrink-0 md:w-[285px]';
-
-const SECTIONS = ['Turnout', 'Registrations', 'Arrivals', 'Audience'];
-const LIVE_SECTIONS = ['Turnout', 'Arrivals', 'Registrations', 'Audience'];
+/** "within 33 min of the start", "by 5 min before the start" or "by the start", to go in a sentence. */
+const halfBy = (minutes: number) => (minutes > 0 ? `within ${formatOffset(minutes).replace(' after the start', '')} of the start` : minutes < 0 ? `by ${formatOffset(minutes)}` : 'by the start');
 
 /**
- * Not in Figma: how the night went in a sentence, for the organiser who opens this the morning
- * after and wants something to tell the team before reading the cards.
+ * From registering to coming, each step drawn on the same scale: the hollow part is who was lost
+ * at it. Dropping out is a step only when an import recorded it (and for organisers).
  */
-function Summary({
-	started,
+function Flow({
+	registered,
+	droppedOut,
+	preRegistered,
+	walkIns,
+	notArrived,
 	ended,
-	stats,
-	turnout,
-	versus,
-	teamName,
-	busiest,
+	footnote,
+	wide,
 }: {
-	started: boolean;
+	registered: number;
+	droppedOut: number;
+	preRegistered: number;
+	walkIns: number;
+	notArrived: number;
 	ended: boolean;
-	stats: ReturnType<typeof rosterStats>;
-	turnout: number;
-	versus: Comparison | null;
-	teamName: string | undefined;
-	busiest: ArrivalBin | null;
+	footnote: string;
+	wide: boolean;
 }) {
-	const onList = `${stats.total} ${stats.total === 1 ? 'person' : 'people'} on the list`;
-	let text: ReactNode;
-	if (!started) text = `The event hasn’t started yet. There are ${onList} so far.`;
-	else if (!stats.checkedIn) text = `Nobody has checked in yet. There are ${onList}.`;
-	else {
-		const came = stats.checkedIn === 1 ? '1 person' : `${stats.checkedIn} people`;
-		const walkIns = stats.walkIns === 0 ? '' : stats.walkIns === stats.checkedIn ? ', all walk-ins' : `, ${stats.walkIns} of them walk-in${stats.walkIns === 1 ? '' : 's'}`;
-		const against = teamName ? `${teamName}’s recent average` : 'the team’s recent average';
-		text = (
-			<>
-				{ended ? (
-					<>
-						<strong>{came}</strong> came{walkIns}:
-					</>
-				) : (
-					<>
-						So far <strong>{came}</strong> {stats.checkedIn === 1 ? 'has' : 'have'} checked in{walkIns}:
-					</>
-				)}{' '}
-				<strong>{turnout}%</strong> of the {stats.total} on the list.
-				{versus && ` ${turnoutVersus(versus, against, 'That’s')}.`}
-				{busiest && ` The door was busiest${busiest.day ? ` on ${busiest.day}` : ''} from ${busiest.range.replace('–', ' to ')}.`}
-			</>
-		);
-	}
-	return <p className="max-w-prose text-lg leading-normal text-pretty">{text}</p>;
+	const kept = preRegistered + notArrived;
+	const lost = ended ? 'didn’t come' : 'not here yet';
+	const steps = [
+		{ name: 'Registered', value: registered, notes: [], parts: [[registered, 'bg-dark-blue']] },
+		...(droppedOut ? [{ name: 'Kept their place', value: kept, notes: [`${droppedOut} dropped out`], parts: [[kept, 'bg-dark-blue'], [droppedOut, HOLLOW]] }] : []),
+		{
+			name: ended ? 'Came' : 'Checked in',
+			value: preRegistered + walkIns,
+			notes: [notArrived && `${notArrived} ${lost}`, walkIns && `${walkIns} walked in`].filter(Boolean),
+			parts: [[preRegistered, 'bg-dark-blue'], [walkIns, 'bg-med-blue'], [notArrived, HOLLOW]],
+		},
+	] as { name: string; value: number; notes: string[]; parts: [number, string][] }[];
+	// Walk-ins can take the last step past everyone who registered
+	const scale = Math.max(1, ...steps.map((s) => s.parts.reduce((n, [v]) => n + v, 0)));
+	const legend: Series[] = series.filter((s) => walkIns || s.name !== 'Walk-ins');
+	if (droppedOut || notArrived) legend.push({ name: !droppedOut ? lost.replace(/^./, (c) => c.toUpperCase()) : notArrived ? `Dropped out or ${lost}` : 'Dropped out', className: HOLLOW });
+	return (
+		<Block title="From registering to coming" wide={wide}>
+			<ol className="flex flex-col gap-4">
+				{steps.map((s) => (
+					<li key={s.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 leading-normal @2xl:grid-cols-[9rem_minmax(0,1fr)_3.5rem]">
+						<div>
+							<p className="text-sm font-bold">{s.name}</p>
+							{s.notes.map((n) => (
+								<p key={n} className="text-xs text-med-blue">
+									{n}
+								</p>
+							))}
+						</div>
+						<div aria-hidden="true" className="flex h-9 gap-0.5 @max-2xl:order-last @max-2xl:col-span-2">
+							{s.parts.map(([v, className], i) => (v > 0 ? <div key={i} className={`rounded-md ${className}`} style={{ width: `${(v / scale) * 100}%` }} /> : null))}
+						</div>
+						<p className="text-right font-display text-2xl tabular-nums">{s.value}</p>
+					</li>
+				))}
+			</ol>
+			<Legend series={legend} />
+			<Note>{footnote}</Note>
+		</Block>
+	);
 }
 
-/** Before the event, a domain's registrations alone: a check-in bar of zero would read as a result. */
-function DomainCount({ name, total }: { name: string; total: number }) {
+/** Before the event, a group's registrations alone: a check-in bar of zero would read as a result. */
+function RegisteredCount({ name, total }: { name: string; total: number }) {
 	return (
-		<div className="flex items-start gap-1.5 leading-normal">
+		<div className="flex items-baseline gap-1.5 leading-normal">
 			<p className="min-w-0 flex-1 truncate text-sm font-bold" title={name}>
 				{name}
 			</p>
 			<p className="shrink-0 text-xs text-med-blue tabular-nums">{total} registered</p>
-		</div>
-	);
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-	return (
-		// Labels wrap on narrow screens; justify-between keeps the three values on one line
-		<div className="flex min-w-0 flex-col justify-between">
-			<dt className="text-xs text-med-blue">{label}</dt>
-			<dd className="text-sm font-bold">{value}</dd>
 		</div>
 	);
 }
