@@ -11,7 +11,7 @@ Scope: one event's Analytics page (`/events/<slug>/analytics`). Mode: Operate.
 
 Audience and job: organisers and team members the morning after an event, working out how it went, where people were lost and what to tell the team; sometimes on a phone. Live and upcoming events use the same page, but the finished event sets the layout.
 
-Constraints: every figure the old page had stays somewhere. Approvals, drop-outs and ticket sales are for organisers only. The visual system (DESIGN.md) is unchanged. The all-events Analytics page shares the chart components and isn't part of this.
+Constraints: every figure the old page had stays somewhere. Approvals, drop-outs and ticket sales are for organisers only. The visual system (DESIGN.md) is unchanged. The all-events Analytics page follows the same band and panel, with its own tabs.
 
 ## Direction contract
 
