@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import clock from '../assets/clock.svg';
-import { Field } from './Field';
+import { Field, fieldRing } from './Field';
 
 // The event form's times, the date picker's partner (DatePicker.tsx): a field that reads as words
 // ("5:30pm") and opens one list of times in 15-minute steps, the chosen one navy, so a time is a
@@ -121,7 +121,7 @@ export function TimeField({ label, prompt, value, onChange, from, align = 'start
 							}
 						}}
 						// Narrow beside a start date (6rem), so the clock gives way to the time
-						className={`flex w-full items-center justify-between gap-3 rounded-lg bg-off-white px-3 py-3 text-left text-base leading-normal outline-none hover:bg-light-blue/50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-med-blue @[8rem]:px-5 ${
+						className={`${fieldRing} flex w-full items-center justify-between gap-3 rounded-lg bg-off-white px-3 py-3 text-left text-base leading-normal outline-none hover:bg-light-blue/50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-med-blue @[8rem]:px-5 ${
 							open ? 'outline-[1.5px] -outline-offset-[1.5px] outline-med-blue' : ''
 						}`}
 					>

@@ -27,8 +27,11 @@ type Size = keyof typeof sizes;
 // a field reads as a field at a glance (DESIGN.md's Quiet Edge Rule: controls keep stronger edges).
 // Placeholders are navy at 70%, like every other hint. A field with an error gets sign-in's 2px
 // error-red ring, on the box itself or round a link field's host and input.
+/** The ring, also worn by the date and time fields, which draw their own box. */
+export const fieldRing =
+	'shadow-[inset_0_0_0_1px_rgb(17_45_78/0.2)] aria-invalid:shadow-[inset_0_0_0_2px_var(--color-error)]';
 const boxBase =
-	'w-full bg-off-white leading-normal text-dark-blue shadow-[inset_0_0_0_1px_rgb(17_45_78/0.2)] outline-none placeholder:text-dark-blue/70 focus-within:outline-med-blue in-data-on-ground:bg-white aria-invalid:shadow-[inset_0_0_0_2px_var(--color-error)] has-aria-invalid:shadow-[inset_0_0_0_2px_var(--color-error)]';
+	`${fieldRing} w-full bg-off-white leading-normal text-dark-blue outline-none placeholder:text-dark-blue/70 focus-within:outline-med-blue in-data-on-ground:bg-white has-aria-invalid:shadow-[inset_0_0_0_2px_var(--color-error)]`;
 /** The filled box a field's control is drawn in, for fields built from Field directly. */
 export const box = (size: Size) => `${boxBase} ${sizes[size].box}`;
 

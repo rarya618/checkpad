@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import calendar from '../assets/calendar.svg';
 import chevron from '../assets/chevron-small.svg';
-import { Field } from './Field';
+import { Field, fieldRing } from './Field';
 
 // The event form's dates: fields that read as words ("Sat 11 May 2030") and one calendar that
 // picks a single day, or a range, start day then end day, for an event over several days.
@@ -77,7 +77,7 @@ export function DateTrigger({
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					onClick={onOpen}
-					className={`flex w-full items-center justify-between gap-3 rounded-lg bg-off-white px-3 py-3 text-left @[11rem]:px-5 text-base leading-normal outline-none hover:bg-light-blue/50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-med-blue ${
+					className={`${fieldRing} flex w-full items-center justify-between gap-3 rounded-lg bg-off-white px-3 py-3 text-left @[11rem]:px-5 text-base leading-normal outline-none hover:bg-light-blue/50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-med-blue ${
 						open ? 'outline-[1.5px] -outline-offset-[1.5px] outline-med-blue' : ''
 					}`}
 				>
