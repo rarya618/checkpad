@@ -93,7 +93,7 @@ function Answers({ answers }: { answers: Record<string, string> }) {
 
 function Numbers({ h }: { h: NonNullable<ReturnType<typeof historyOf>> }) {
 	const stats = [
-		{ label: 'Turnout', value: h.turnout === null ? '–' : `${h.turnout}%`, note: h.places ? `${h.kept} of ${h.places} places kept` : 'No places yet' },
+		{ label: 'Turnout', value: h.turnout === null ? '–' : `${h.turnout}%`, note: h.places ? `${h.kept} of ${h.places} ${h.places === 1 ? 'place' : 'places'} kept` : 'No places yet' },
 		{ label: 'Came', value: String(h.came), note: h.walkIns ? `${h.walkIns} as a walk-in` : 'events checked in to' },
 		{ label: 'No-shows', value: String(h.noShows), note: 'had a place, didn’t come' },
 		{ label: 'Cancelled', value: String(h.cancelled), note: h.missedOut ? `waitlisted ${h.missedOut} more` : 'before the event' },
