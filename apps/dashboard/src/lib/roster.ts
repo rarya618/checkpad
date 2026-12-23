@@ -223,11 +223,16 @@ export function markNotSame(event: DashboardEvent, group: RosterAttendee[]) {
  * `checkIns` checks people in at the platform's times: new people as they're added, and people
  * already on the list one by one afterwards, so anyone checked in here meanwhile stays as they are.
  * Saves everyone no longer coming apart too (declines.ts), drops their payments, and takes `leaving` off the list.
+ * Saves everyone waiting for approval for review (requests.ts), keeping decisions made here, and
+ * removes the requests of anyone the platform has since approved or declined.
  */
 export async function importAttendees(
 	event: DashboardEvent,
 	roster: RosterAttendee[],
-	plan: Pick<ImportPlan, 'source' | 'allQuestions' | 'added' | 'updated' | 'payments' | 'strippedAnswers' | 'declines' | 'undeclined' | 'leaving' | 'declinedCheckedIn'>,
+	plan: Pick<
+		ImportPlan,
+		'source' | 'allQuestions' | 'added' | 'updated' | 'payments' | 'strippedAnswers' | 'declines' | 'undeclined' | 'leaving' | 'declinedCheckedIn' | 'requests' | 'resolvedRequests'
+	>,
 	checkIns: ImportPlan['checkIns'] = [],
 	leaving: ImportPlan['leaving'] = [],
 ) {
@@ -304,6 +309,23 @@ export async function importAttendees(
 			},
 			create: !saved,
 		})),
+		// Waiting for approval: a later import keeps when they were first seen and any decision
+		...plan.requests.map(({ ticket, saved, ...row }) => ({
+			ref: doc(db, 'events', event.id, 'requests', ticket),
+			data: {
+				firstName: row.firstName,
+				lastName: row.lastName,
+				email: row.email,
+				source: plan.source,
+				importedAt: serverTimestamp(),
+				importedBy: myEmail(),
+				...(saved ? {} : { requestSeenAt: serverTimestamp() }),
+				...(row.ticketType && { ticketType: row.ticketType }),
+				...(Object.keys(row.answers).length ? { answers: row.answers } : saved && plan.allQuestions.length ? { answers: deleteField() } : {}),
+				...(row.registeredAt && { registeredAt: Timestamp.fromDate(row.registeredAt) }),
+			},
+			create: !saved,
+		})),
 		...plan.payments.map(({ ticket, payment }) => ({
 			ref: doc(db, 'events', event.id, 'payments', ids.get(ticket.toLowerCase()) ?? ticket),
 			data: { source: plan.source, ...payment, importedAt: serverTimestamp(), importedBy: myEmail() },
@@ -313,6 +335,8 @@ export async function importAttendees(
 	const deletes = [
 		// Coming again: no longer a decline
 		...plan.undeclined.map((ticket) => doc(db, 'events', event.id, 'declines', ticket)),
+		// Approved or declined on the platform: no longer waiting
+		...plan.resolvedRequests.map((ticket) => doc(db, 'events', event.id, 'requests', ticket)),
 		// No longer coming: the payment an earlier import saved isn't a sale any more (the file
 		// gives none for them), so Ticket sales doesn't count refunded or cancelled tickets
 		...plan.declines.map(({ ticket }) => doc(db, 'events', event.id, 'payments', ids.get(ticket.toLowerCase()) ?? ticket)),

@@ -94,7 +94,33 @@ describe('planFromText', () => {
 			['T1', undefined],
 			['T2', true],
 		]);
-		expect(added.skipped).toEqual(new Map([['Waiting for approval', [4]]]));
+		expect(added.skipped).toEqual(new Map());
+		expect(added.requests.map((r) => r.ticket)).toEqual(['T3']);
+	});
+
+	it('saves people waiting for approval for review, rather than adding or skipping them', () => {
+		const text = 'First name,Email,Ticket,Status,Why?\nA,a@example.com,T1,pending_approval,To learn\nB,b@example.com,T2,Pending,\nC,,T3,pending,\n';
+		const p = plan(text);
+		expect(p.added).toEqual([]);
+		expect(p.requests.map((r) => [r.ticket, r.saved])).toEqual([
+			['T1', false],
+			['T2', false],
+		]);
+		expect(p.requests[0]).toMatchObject({ firstName: 'A', email: 'a@example.com', answers: { 'Why?': 'To learn' } });
+		// Still checked like anyone else
+		expect(p.skipped).toEqual(new Map([['No email address', [4]]]));
+	});
+
+	it('updates requests already saved, and clears those approved or declined on the platform since', () => {
+		const text = 'First name,Email,Ticket,Status\nA,a@example.com,t1,pending\nB,b@example.com,T2,approved\nC,c@example.com,T3,declined\nD,d@example.com,T4,pending\n';
+		const p = plan(text, [], { savedRequests: ['T1', 'T2', 'T3', 'T9'] });
+		expect(p.requests.map((r) => [r.ticket, r.saved])).toEqual([
+			['T1', true],
+			['T4', false],
+		]);
+		expect(p.resolvedRequests).toEqual(['T2', 'T3']);
+		expect(p.added.map((r) => r.ticket)).toEqual(['T2']);
+		expect(p.declines.map((d) => d.ticket)).toEqual(['T3']);
 	});
 
 	it('takes the mark off someone given a place, and puts it back on someone waitlisted again', () => {

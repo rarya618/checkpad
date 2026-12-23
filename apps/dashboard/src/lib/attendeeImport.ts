@@ -95,6 +95,12 @@ export interface ImportDecline extends Omit<ImportRow, 'payment'> {
 	// `ticket` is the saved decline's or the list's spelling of it, when either has one
 }
 
+/** Someone the file says is waiting for approval on the platform: saved for organisers to review. */
+export interface ImportRequest extends Omit<ImportRow, 'payment' | 'waitlisted'> {
+	/** Saved by an earlier import already, so it's updated, keeping when it was first seen and any decision. */
+	saved: boolean;
+}
+
 /** Someone the file has as checked in who isn't checked in here yet, and when they arrived. */
 export interface ImportCheckIn {
 	ticket: string;
@@ -122,6 +128,10 @@ export interface ImportPlan {
 	declinedCheckedIn: string[];
 	/** Saved declines whose ticket the file has as coming again: their decline is removed. */
 	undeclined: string[];
+	/** Everyone waiting for approval on the platform, saved apart from the list for organisers to review (requests.ts). */
+	requests: ImportRequest[];
+	/** Saved requests the file no longer has as waiting: approved or declined on the platform, so their request is removed. */
+	resolvedRequests: string[];
 	/** Rows on the platform's waitlist: skipped, or added as waitlisted when `addWaitlist`. */
 	waitlist: number[];
 	/** The file has a status column, so it says who's no longer coming (Bevy's exports don't). */
@@ -153,6 +163,8 @@ export interface ImportOptions {
 	skipQuestions?: string[];
 	/** Tickets of the declines earlier imports saved for this event. */
 	savedDeclines?: string[];
+	/** Tickets of the approval requests earlier imports saved for this event. */
+	savedRequests?: string[];
 	/** Add people on the waitlist, marked as waitlisted, rather than skipping them. */
 	addWaitlist?: boolean;
 }
@@ -219,11 +231,11 @@ const notComing: Record<string, string> = {
 	onthewaitlist: 'On the waitlist',
 	waitlist: 'On the waitlist',
 	waitlisted: 'On the waitlist',
-	pendingapproval: 'Waiting for approval',
-	pending: 'Waiting for approval',
 	declined: 'Declined',
 	invited: 'Invited but not registered',
 };
+// Statuses that mean they're waiting for the organiser's approval: saved for review, not added
+const awaitingApproval = new Set(['pending', 'pendingapproval', 'awaitingapproval']);
 // Statuses that mean they registered and then stopped coming: saved, not just skipped
 const noLongerComing: Record<string, DeclineStatus> = {
 	declined: 'declined',
@@ -368,6 +380,7 @@ export function planFromText(
 
 	const byTicket = new Map(roster.filter((a) => a.ticket).map((a) => [a.ticket!.toLowerCase(), a]));
 	const savedDeclines = new Map((options.savedDeclines ?? []).map((t) => [t.toLowerCase(), t]));
+	const savedRequests = new Map((options.savedRequests ?? []).map((t) => [t.toLowerCase(), t]));
 	// One ticket per person, unless asked otherwise: people register twice (once under an account
 	// handle, say), and the counts and turnout are per person. Walk-ins count too, always, so a
 	// late list doesn't add them again.
@@ -388,6 +401,8 @@ export function planFromText(
 		unchanged: 0,
 		skipped: new Map(),
 		declines: [],
+		requests: [],
+		resolvedRequests: [],
 		leaving: [],
 		declinedCheckedIn: [],
 		undeclined: [],
@@ -409,8 +424,9 @@ export function planFromText(
 		const status = cell(index.status);
 		const declined = noLongerComing[key(status)];
 		const waitlisted = onWaitlist.has(key(status));
+		const pending = awaitingApproval.has(key(status));
 		if (waitlisted) plan.waitlist.push(rowNumber);
-		if (!coming.has(key(status)) && !declined && !(waitlisted && options.addWaitlist)) return skip(notComing[key(status)] ?? `Status is “${status}”`, rowNumber);
+		if (!coming.has(key(status)) && !declined && !pending && !(waitlisted && options.addWaitlist)) return skip(notComing[key(status)] ?? `Status is “${status}”`, rowNumber);
 
 		let firstName = cell(index.firstName);
 		let lastName = cell(index.lastName);
@@ -452,6 +468,15 @@ export function planFromText(
 		if (seen.has(row.ticket.toLowerCase())) return skip('Same ticket number as an earlier row', rowNumber);
 		seen.add(row.ticket.toLowerCase());
 		if (merged.has(row.ticket.toLowerCase()) && !byTicket.has(row.ticket.toLowerCase())) return skip('Merged with another ticket on the list', rowNumber);
+
+		// Approved or declined on the platform since the last import: no longer a request
+		const requestedAs = savedRequests.get(row.ticket.toLowerCase());
+		if (requestedAs && !pending) plan.resolvedRequests.push(requestedAs);
+		if (pending) {
+			const { payment: _, waitlisted: __, ...person } = row;
+			plan.requests.push({ ...person, ticket: requestedAs ?? row.ticket, saved: requestedAs !== undefined });
+			return;
+		}
 
 		const existing = byTicket.get(row.ticket.toLowerCase());
 		if (declined) {

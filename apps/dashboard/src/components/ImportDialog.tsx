@@ -7,6 +7,7 @@ import upload from '../assets/upload.svg';
 import x from '../assets/x.svg';
 import { importCount, planImport, skippedCount, sourceName, type ImportError, type ImportOptions, type ImportPlan } from '../lib/attendeeImport';
 import { useDeclines } from '../lib/declines';
+import { useRequests } from '../lib/requests';
 import { markDeclinesRecorded, setImportedQuestions, type DashboardEvent } from '../lib/events';
 import { useMe } from '../lib/organisers';
 import { importAttendees, useRoster } from '../lib/roster';
@@ -31,6 +32,9 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 	// Declines earlier imports saved, so this one updates them rather than saving them again
 	const declines = useDeclines(event);
 	const savedDeclines = declines?.map((d) => d.ticket);
+	// Approval requests too, so decisions made on Approvals survive the next import
+	const requests = useRequests(event);
+	const savedRequests = requests?.map((r) => r.ticket);
 	const [result, setResult] = useState<ImportPlan | ImportError | null>(done ?? null);
 	// Both off by default: an import otherwise never checks anyone in, and keeps one ticket per email
 	const [withCheckIns, setWithCheckIns] = useState(false);
@@ -72,7 +76,7 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 	const leaving = done ? done.leaving : takeOff ? (plan?.leaving ?? []) : [];
 
 	async function replan(chosen: File, options: ImportOptions) {
-		setResult(await planImport(chosen, roster, { savedDeclines, ...options }));
+		setResult(await planImport(chosen, roster, { savedDeclines, savedRequests, ...options }));
 	}
 
 	async function read(chosen: File) {
@@ -86,7 +90,7 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 	}
 
 	// A file read before the saved declines arrived is read again with them
-	const declinesLoaded = declines !== undefined;
+	const declinesLoaded = declines !== undefined && requests !== undefined;
 	useEffect(() => {
 		if (declinesLoaded && file && !done) replan(file, { keepSharedEmails, skipQuestions, addWaitlist });
 		// Only when they arrive: the choices re-read the file themselves
@@ -127,6 +131,7 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 			`Imported ${count} attendee${count === 1 ? '' : 's'}`,
 			checkIns.length ? `, ${checkIns.length} checked in` : '',
 			goes.length ? `, ${goes.length} taken off the list` : '',
+			plan.requests.length ? `, ${plan.requests.length} waiting for approval` : '',
 			skipped ? `. ${skipped} row${skipped === 1 ? '' : 's'} skipped` : '',
 		].join('');
 		// Remember this file's questions and which are kept, alongside earlier files' that this one doesn't have
@@ -137,7 +142,7 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 		const recorded = plan.tracksStatus && !event.declinesRecordedAt ? markDeclinesRecorded(event) : Promise.resolve();
 		// The list shows them straight away; the toast waits until they're saved
 		Promise.all([importAttendees(event, roster, plan, checkIns, goes), remember, recorded]).then(
-			() => showToast(message, skipped || plan.declines.length ? { label: 'Details', onClick: () => onImported?.(ran) } : undefined),
+			() => showToast(message, skipped || plan.declines.length || plan.requests.length ? { label: 'Details', onClick: () => onImported?.(ran) } : undefined),
 			() => showProblem('The import stopped partway. Import the same file again to finish it.'),
 		);
 		onClose();
@@ -161,7 +166,7 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 					) : (
 						<button
 							type="button"
-							disabled={!plan || !declinesLoaded || (count === 0 && plan.declines.length === 0)}
+							disabled={!plan || !declinesLoaded || (count === 0 && plan.declines.length === 0 && plan.requests.length === 0 && plan.resolvedRequests.length === 0)}
 							onClick={runImport}
 							className={`${buttonClass('primary')} disabled:opacity-50`}
 						>
@@ -252,6 +257,12 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 						{checkInsOnList > 0 && <Tally label="Checked in" note={`Already on the list, at the times ${platform ?? 'the file'} recorded`} count={checkInsOnList} />}
 						{plan.declines.length > 0 && <Tally label="Not coming" note="Declined, not going, cancelled or refunded: saved for Analytics" count={plan.declines.length} />}
 						{leaving.length > 0 && <Tally label="Taken off the list" note="No longer coming, and not checked in here" count={leaving.length} />}
+						{plan.requests.length > 0 && (
+							<Tally label="Waiting for approval" note={`Saved to Approvals, to review with their history${platform ? ` before you approve them on ${platform}` : ''}`} count={plan.requests.length} />
+						)}
+						{plan.resolvedRequests.length > 0 && (
+							<Tally label="Approval settled" note={`Approved or declined${platform ? ` on ${platform}` : ''} since: off Approvals`} count={plan.resolvedRequests.length} />
+						)}
 						<Skipped plan={plan} />
 					</dl>
 				</section>
