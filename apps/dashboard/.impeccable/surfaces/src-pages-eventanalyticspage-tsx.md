@@ -21,7 +21,7 @@ OWN-WORLD: The dashboard system unchanged: navy ink on off-white, one navy band 
 
 STORY: An organiser reads four numbers (came, didn't come, busiest time, first-timers) without scrolling, then presses the one they wonder about. The panel opens with a sentence they could send the team, followed by the charts behind it.
 
-FIRST VIEWPORT: The event header, then the navy band across the full width with four figures in it, each a label, a large number and a line of context. The chosen one is white and joins the white panel below, which holds the sentence and the first charts. Ticket sales add a fifth. On phones the band is a two-column grid and the panel follows it.
+FIRST VIEWPORT: The event header, then the navy band across the full width with four figures in it, each a label, a large number and a line of context. The chosen one is white and joins the white panel below, which holds the sentence and the first charts. Approvals and Ticket sales, for organisers, add a fifth and sixth. On phones the band is a two-column grid and the panel follows it.
 
 FORM: Figures as tabs over one panel, position 5 on the ordered list, dealt by the roll. seed:c7a681f73b903e56. Signature move: the white tab slides along the band to the chosen figure over 220ms on the quick ease-out while the panel fades to its contents.
 
