@@ -79,11 +79,11 @@ function Answers({ answers }: { answers: Record<string, string> }) {
 			<h3 id="person-answers" className="text-sm font-bold">
 				Their answers
 			</h3>
-			<dl className="flex flex-col gap-2 rounded-lg bg-off-white px-4 py-3 text-sm leading-normal">
+			<dl className="flex flex-col gap-3 rounded-lg bg-off-white px-4 py-3 leading-normal">
 				{Object.entries(answers).map(([q, a]) => (
 					<div key={q}>
-						<dt className="text-med-blue">{q}</dt>
-						<dd className="break-words whitespace-pre-line">{a}</dd>
+						<dt className="text-sm text-med-blue">{q}</dt>
+						<dd className="text-base break-words whitespace-pre-line">{a}</dd>
 					</div>
 				))}
 			</dl>

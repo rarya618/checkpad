@@ -496,13 +496,13 @@ function CandidateRow({
 				{(keyAnswers.length > 0 || hidden > 0) && (
 					<Fold open={!open}>
 						{keyAnswers.length > 0 && (
-							<dl className="flex flex-wrap gap-x-4 gap-y-1 pt-1.5 text-sm leading-normal">
+							<dl className="flex flex-wrap gap-x-5 gap-y-1 pt-1.5 leading-normal">
 								{keyAnswers.map(([q, a]) => (
-									<div key={q} className="flex min-w-0 max-w-full gap-1.5">
-										<dt className="max-w-48 truncate text-dark-blue/70" title={q}>
+									<div key={q} className="flex min-w-0 max-w-full items-baseline gap-2">
+										<dt className="max-w-48 truncate text-sm text-dark-blue/70" title={q}>
 											{q}
 										</dt>
-										<dd className="truncate font-semibold" title={a}>
+										<dd className="truncate text-base font-semibold" title={a}>
 											{a}
 										</dd>
 									</div>
@@ -518,11 +518,11 @@ function CandidateRow({
 				)}
 				{answers.length > 0 && (
 					<Fold open={open}>
-						<dl className="flex flex-col gap-2 pt-3 text-sm leading-normal">
+						<dl className="flex flex-col gap-3 pt-3 leading-normal">
 							{answers.map(([q, a]) => (
 								<div key={q} className="min-w-0">
-									<dt className="text-dark-blue/70">{q}</dt>
-									<dd className="line-clamp-4 break-words whitespace-pre-line" title={a}>
+									<dt className="text-sm text-dark-blue/70">{q}</dt>
+									<dd className="line-clamp-4 text-base break-words whitespace-pre-line" title={a}>
 										{a}
 									</dd>
 								</div>
