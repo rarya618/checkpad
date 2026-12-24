@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.17.0 (2026-12-24)
+
+- [organisers] People on the waitlist may be emailed a few questions about their group, their events and what they'd use Checkpad for before they're invited. No sign-in needed
+- [organisers] Super admins send the questions from Waitlist, then read the answers and invite or decline. Waitlist in the menu shows how many people are waiting for a decision
+- [organisers, attendees] The dashboard and website use fewer dividing lines, with space between things instead
+- [organisers] The privacy policy covers the waitlist questions and who sees the answers
+
 ## 1.16.4 (2026-12-24)
 
 - [organisers] The dashboard's sidebar is a little wider, with more room for event names
