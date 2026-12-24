@@ -10,12 +10,13 @@ import AnswersDialog from '../components/AnswersDialog';
 import Menu from '../components/Menu';
 import { AddOrganiserDialog } from '../components/OrganiserDialogs';
 import PageHeader from '../components/PageHeader';
+import RemoveFromWaitlistDialog from '../components/RemoveFromWaitlistDialog';
 import { downloadCsv } from '../lib/csv';
 import { useMe } from '../lib/organisers';
 import { sendQuestions, type SendQuestionsError } from '../lib/screenings';
 import { showProblem, showToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/useMediaQuery';
-import { removeFromWaitlist, useWaitlist } from '../lib/waitlist';
+import { useWaitlist } from '../lib/waitlist';
 import { waitlistCsv, type WaitlistPerson, type WaitlistStatus } from '../lib/waitlistStatus';
 import { usePageArrival } from '../lib/pageTransition';
 
@@ -27,12 +28,15 @@ export default function WaitlistPage() {
 	usePageArrival();
 	const [inviting, setInviting] = useState<string | null>(null);
 	const [reading, setReading] = useState<string | null>(null);
-	const read = useWaitlist(useMe()).people?.find((p) => p.email === reading);
+	const [removing, setRemoving] = useState<string | null>(null);
+	const { people } = useWaitlist(useMe());
+	const read = people?.find((p) => p.email === reading);
+	const removed = people?.find((p) => p.email === removing);
 	return (
 		<>
 			<PageHeader title="Waitlist" actions={<WaitlistDownload />} />
 			<div className="flex flex-col gap-5 px-6 pt-3.5 pb-7">
-				<WaitlistTable onInvite={setInviting} onRead={setReading} />
+				<WaitlistTable onInvite={setInviting} onRead={setReading} onRemove={setRemoving} />
 			</div>
 			{read?.screening?.answers && (
 				<AnswersDialog
@@ -45,6 +49,7 @@ export default function WaitlistPage() {
 				/>
 			)}
 			{inviting && <AddOrganiserDialog email={inviting} onClose={() => setInviting(null)} />}
+			{removed && <RemoveFromWaitlistDialog person={removed} onClose={() => setRemoving(null)} />}
 		</>
 	);
 }
@@ -79,9 +84,11 @@ interface RowActions {
 	onInvite: (email: string) => void;
 	/** Opens their answers. */
 	onRead: (email: string) => void;
+	/** Asks before removing them. */
+	onRemove: (email: string) => void;
 }
 
-function WaitlistTable({ onInvite, onRead }: RowActions) {
+function WaitlistTable({ onInvite, onRead, onRemove }: RowActions) {
 	const { people: waitlist, error } = useWaitlist(useMe());
 	const desktop = useIsDesktop();
 	if (error) {
@@ -150,7 +157,7 @@ function WaitlistTable({ onInvite, onRead }: RowActions) {
 									</td>
 									{desktop && <td className="py-3 pr-5">{status}</td>}
 									<td className="py-3">
-										<WaitlistMenu person={s} onInvite={onInvite} onRead={onRead} />
+										<WaitlistMenu person={s} onInvite={onInvite} onRead={onRead} onRemove={onRemove} />
 									</td>
 								</tr>
 							);
@@ -173,7 +180,7 @@ const sendProblems: Record<SendQuestionsError, (email: string) => string> = {
 	failed: (email) => `Couldn’t send questions to ${email}. Try again.`,
 };
 
-function WaitlistMenu({ person, onInvite, onRead }: { person: WaitlistPerson } & RowActions) {
+function WaitlistMenu({ person, onInvite, onRead, onRemove }: { person: WaitlistPerson } & RowActions) {
 	const { email, status, screening } = person;
 	const joined = status === 'Invited' || status === 'Organiser';
 	const send = async () => {
@@ -194,7 +201,7 @@ function WaitlistMenu({ person, onInvite, onRead }: { person: WaitlistPerson } &
 					label: 'Remove from waitlist',
 					icon: trash,
 					separated: true,
-					onSelect: () => removeFromWaitlist(person).catch(() => showProblem(`Couldn’t remove ${email}. Try again.`)),
+					onSelect: () => onRemove(email),
 				},
 			]}
 		>

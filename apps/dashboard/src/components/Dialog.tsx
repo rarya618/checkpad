@@ -43,7 +43,7 @@ export default function Dialog({ title, description, onClose, closeButton, foote
 
 	const header = (
 		<div className="flex items-start gap-3">
-			<div className="flex min-w-0 flex-1 flex-col gap-1.5">
+			<div className="flex min-w-0 flex-1 flex-col gap-1.5 break-words">
 				<h2 id="dialog-title" className="font-display text-2xl leading-tight">
 					{title}
 				</h2>
