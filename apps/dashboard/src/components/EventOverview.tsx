@@ -182,7 +182,7 @@ export default function EventOverview({ event, checkInSwitch = true }: { event: 
 							className="-my-2 flex items-center gap-1 rounded-md px-1.5 py-2 text-med-blue transition-colors hover:text-dark-blue"
 						>
 							Details
-							<img src={chevron} alt="" width={14} height={14} className={`transition-transform ${details ? 'rotate-180' : ''}`} />
+							<img src={chevron} alt="" width={18} height={18} className={`transition-transform ${details ? 'rotate-180' : ''}`} />
 						</button>
 					</div>
 					{details && (
@@ -231,7 +231,7 @@ function CheckInState({ event, canSwitch }: { event: DashboardEvent; canSwitch: 
 			]}
 		>
 			{status}
-			<img src={chevron} alt="" width={14} height={14} />
+			<img src={chevron} alt="" width={18} height={18} />
 		</Menu>
 	);
 }

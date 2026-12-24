@@ -10,7 +10,7 @@ const sizes = {
 		label: 'text-sm',
 		box: 'rounded-lg px-5 py-3 text-base focus-within:outline-[1.5px] focus-within:-outline-offset-[1.5px]',
 		note: 'text-sm',
-		chevron: { size: 15, right: 'right-[18px]', pad: 'pr-11' },
+		chevron: { size: 18, right: 'right-4', pad: 'pr-11' },
 	},
 	lg: {
 		gap: 'gap-2',
