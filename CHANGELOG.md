@@ -4,6 +4,14 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.16.3 (2026-12-24)
+
+- [organisers] Auto-decline on Approvals declines people by their answers to registration questions, now and in later imports. Move anyone back to review or approve them, and they stay that way
+- [organisers] Approvals in the menu shows how many people are waiting
+- [organisers] An event with no attendees yet opens on a place to drop your attendee list, or choose the file
+- [organisers] Get ready on Attendees lists what's left to do before the event, including trying check-in from your own phone
+- [organisers, attendees] The privacy policy covers requests declined automatically by their answers
+
 ## 1.16.2 (2026-12-23)
 
 - [organisers] The date picker marks the days your team already has events on and names them, and the date field says when the date you choose clashes
