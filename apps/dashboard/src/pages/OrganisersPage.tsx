@@ -358,13 +358,13 @@ function Group({
 			>
 				<div className={open && (settled || still) ? '' : 'overflow-hidden'}>
 					{people.length ? (
-						<ul>
+						<ul className="pb-2">
 							{people.map((o) => (
 								<Person key={o.id} organiser={o} {...actions} />
 							))}
 						</ul>
 					) : (
-						<p className="border-t border-line px-4 py-4 text-sm leading-normal text-pretty text-med-blue @2xl:px-5">
+						<p className="px-4 pt-1 pb-4 text-sm leading-normal text-pretty text-med-blue @2xl:px-5">
 							No one is in {group.name} yet. Add an admin or organiser to create its events, or a team member to check people in at them.
 						</p>
 					)}
@@ -384,7 +384,7 @@ function Person({ organiser: o, canManage, managesAnyone, onEdit, onRemove }: { 
 	const byEmail = !o.name;
 	return (
 		<li
-			className={`grid items-center gap-x-3 border-t border-line py-2.5 pl-4 @2xl:h-12 @2xl:grid-rows-1 @2xl:py-0 @2xl:pl-5 ${
+			className={`grid items-center gap-x-3 py-2.5 pl-4 @2xl:h-12 @2xl:grid-rows-1 @2xl:py-0 @2xl:pl-5 ${
 				managesAnyone
 					? 'grid-cols-[2.25rem_minmax(0,1fr)_auto_2.5rem] pr-1.5 @2xl:grid-cols-[2rem_minmax(0,14rem)_minmax(0,1fr)_7rem_2.5rem] @2xl:pr-2'
 					: 'grid-cols-[2.25rem_minmax(0,1fr)_auto] pr-4 @2xl:grid-cols-[2rem_minmax(0,14rem)_minmax(0,1fr)_7rem] @2xl:pr-5'

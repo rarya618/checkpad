@@ -60,7 +60,7 @@ export function DuplicatesDialog({ event, groups, onClose }: { event: DashboardE
 			}
 		>
 			{groups.map((group) => (
-				<section key={group.people.map((a) => a.id).join()} className="flex flex-col gap-3 border-b border-line pb-5 last:border-b-0">
+				<section key={group.people.map((a) => a.id).join()} className="flex flex-col gap-3 pb-3">
 					<div className="flex flex-col gap-0.5 leading-normal">
 						<h3 className="font-display text-lg leading-tight">{fullName(group.people[0])}</h3>
 						<p className="text-sm text-med-blue">{group.sameInbox ? 'Their emails reach the same inbox.' : 'Same name, different emails.'}</p>

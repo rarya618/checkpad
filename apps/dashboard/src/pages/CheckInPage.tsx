@@ -275,7 +275,7 @@ function Matches({
 			</h3>
 			<ul className="flex flex-col">
 				{result.attendees.map((a) => (
-					<li key={a.id} className="flex items-center gap-3 border-t border-light-blue py-3 first:border-t-0">
+					<li key={a.id} className="flex items-center gap-3 py-2.5">
 						<span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-light-blue font-display text-base max-md:hidden">
 							{initials(a)}
 						</span>
@@ -305,7 +305,7 @@ function Matches({
 					{result.more} more not shown. Type more of their name.
 				</p>
 			)}
-			<div className="flex flex-wrap items-center justify-between gap-3 border-t border-light-blue pt-3">
+			<div className="flex flex-wrap items-center justify-between gap-3 pt-2">
 				<p className="text-sm leading-normal text-med-blue">Not one of them? They’ll get ticket {ticket}.</p>
 				<button type="button" onClick={() => addWalkIn(result.query)} className={buttonClass('secondary')}>
 					Add as walk-in

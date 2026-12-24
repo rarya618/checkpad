@@ -51,7 +51,7 @@ export default function FilterQuestionsDialog({ event, stats, onClose }: { event
 				<fieldset className="flex flex-col">
 					<legend className="sr-only">Questions to filter by</legend>
 					{all.map((s) => (
-						<label key={s.question} className="flex cursor-pointer items-start gap-3 border-b border-light-blue py-3 last:border-b-0">
+						<label key={s.question} className="flex cursor-pointer items-start gap-3 py-2.5">
 							<input
 								type="checkbox"
 								checked={chosen.has(s.question)}

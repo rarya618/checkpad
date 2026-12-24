@@ -43,7 +43,7 @@ export function EventTicketSales({ sales }: { sales: TicketSales }) {
 				<Block title="All the money" caption="Every amount the platform reported, added up across tickets">
 					<dl className="flex flex-col text-sm leading-normal">
 						{AMOUNTS.filter((a) => sales.totals[a.key]).map((a) => (
-							<div key={a.key} className="flex items-baseline gap-3 border-light-blue py-1.5 not-first:border-t">
+							<div key={a.key} className="flex items-baseline gap-3 py-1.5">
 								<dt className={`min-w-0 flex-1 ${a.key === sales.earnedKey ? 'font-bold' : ''}`}>{a.label}</dt>
 								<dd className={`shrink-0 tabular-nums ${a.key === sales.earnedKey ? 'font-bold' : ''}`}>{money(sales.totals[a.key])}</dd>
 							</div>
@@ -52,7 +52,7 @@ export function EventTicketSales({ sales }: { sales: TicketSales }) {
 				</Block>
 			</BlockRow>
 			{sales.codes.length > 0 && (
-				<BlockRow ruled>
+				<BlockRow>
 					<Block wide title="Discount and access codes" caption="Tickets that used each code, what it took off, and how many of them came">
 						<Folding count={sales.codes.length} noun="codes">
 							{(shown) => (

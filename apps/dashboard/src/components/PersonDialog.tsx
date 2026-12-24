@@ -133,7 +133,7 @@ function Visits({ visits }: { visits: Visit[] }) {
 			</h3>
 			<ul className="flex flex-col rounded-lg border border-line">
 				{visits.map((v) => (
-					<li key={v.event.id} className="flex items-center gap-3 px-4 py-2.5 not-first:border-t not-first:border-light-blue">
+					<li key={v.event.id} className="flex items-center gap-3 px-4 py-2.5">
 						<span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${dot[v.outcome]}`} />
 						<span className="flex min-w-0 flex-1 flex-col leading-normal">
 							<span className="truncate text-sm font-semibold">{v.event.name}</span>

@@ -123,7 +123,7 @@ export function FigureTabs({ label, tabs, chosen, onChoose, children }: { label:
 				aria-labelledby={`${id}-${chosen}`}
 				className={`mt-3 rounded-2xl border border-line bg-white px-5 py-6 @2xl:px-8 @2xl:py-8 ${size.panel}`}
 			>
-				<div className={`flex flex-col gap-8 ${fill?.slides ? 'animate-panel-in' : ''}`}>{children}</div>
+				<div className={`flex flex-col gap-10 ${fill?.slides ? 'animate-panel-in' : ''}`}>{children}</div>
 			</div>
 		</div>
 	);
@@ -134,10 +134,10 @@ export function Lead({ children }: { children: ReactNode }) {
 	return <p className="max-w-prose text-lg leading-normal text-pretty">{children}</p>;
 }
 
-/** Blocks side by side where there's room: the first takes the wider share unless they're `even`. A rule parts the row from the one above. */
-export function BlockRow({ even = false, ruled = false, children }: { even?: boolean; ruled?: boolean; children: ReactNode }) {
+/** Blocks side by side where there's room: the first takes the wider share unless they're `even`. */
+export function BlockRow({ even = false, children }: { even?: boolean; children: ReactNode }) {
 	return (
-		<div className={`grid gap-x-12 gap-y-8 ${even ? '@3xl:grid-cols-2' : '@3xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]'} ${ruled ? 'border-t border-line pt-8' : ''}`}>{children}</div>
+		<div className={`grid gap-x-12 gap-y-8 ${even ? '@3xl:grid-cols-2' : '@3xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]'}`}>{children}</div>
 	);
 }
 

@@ -351,7 +351,7 @@ export function RangeCalendar({ mode, start, end, events, onPick, onClose }: Cal
 			</table>
 
 			{/* The days' own labels name their events to a screen reader */}
-			<div aria-hidden="true" className="border-t border-light-blue pt-2">
+			<div aria-hidden="true" className="pt-1">
 				<div className={`flex flex-col overflow-hidden px-1 text-sm leading-normal ${list.height}`}>
 					{rows.map((event, i) => (
 						<p key={event.id} className="flex h-8 shrink-0 items-center gap-2">

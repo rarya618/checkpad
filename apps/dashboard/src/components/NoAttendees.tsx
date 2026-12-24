@@ -57,9 +57,9 @@ export default function NoAttendees({ onFile }: { onFile: (file: File) => void }
 				<h3 id="find-csv" className="font-display text-lg">
 					Where to find the CSV
 				</h3>
-				<dl className="flex flex-col divide-y divide-light-blue border-y border-light-blue">
+				<dl className="flex flex-col gap-4">
 					{exportSteps.map(({ platform, steps }) => (
-						<div key={platform} className="flex flex-col gap-0.5 py-3">
+						<div key={platform} className="flex flex-col gap-0.5">
 							<dt className="font-bold">{platform}</dt>
 							<dd className="text-med-blue">{steps}</dd>
 						</div>

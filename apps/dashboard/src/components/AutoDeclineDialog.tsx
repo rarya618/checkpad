@@ -77,7 +77,7 @@ export default function AutoDeclineDialog({ event, requests, onClose }: { event:
 			) : (
 				<>
 					{questions.map(({ question, options }) => (
-						<fieldset key={question} className="min-w-0 border-b border-light-blue pb-4 last:border-b-0">
+						<fieldset key={question} className="min-w-0 pb-2">
 							<legend className="pb-1 text-base leading-normal font-semibold break-words">{question}</legend>
 							{options.map((o) => (
 								<label key={o.value} className="flex cursor-pointer items-start gap-3 py-1.5 max-md:min-h-11 max-md:items-center">

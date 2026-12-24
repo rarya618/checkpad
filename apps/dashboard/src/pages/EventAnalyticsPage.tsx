@@ -296,7 +296,7 @@ export default function EventAnalyticsPage() {
 	);
 
 	const waitlistBlock = waitlist.total > 0 && (
-		<BlockRow ruled>
+		<BlockRow>
 			<Block title="From the waitlist" caption="Added by an import: counted as registered only if they checked in">
 				<Figures
 					items={[
@@ -431,7 +431,7 @@ export default function EventAnalyticsPage() {
 							</Block>
 						)}
 					</BlockRow>
-					{droppedBlock && <BlockRow even ruled>{droppedBlock}</BlockRow>}
+					{droppedBlock && <BlockRow even>{droppedBlock}</BlockRow>}
 				</>
 			);
 		},
@@ -487,7 +487,7 @@ export default function EventAnalyticsPage() {
 										]}
 									/>
 									{methods.byOrganiser.length > 0 && (
-										<ul className="flex flex-col gap-1.5 border-t border-light-blue pt-3 leading-normal">
+										<ul className="flex flex-col gap-1.5 pt-1 leading-normal">
 											{methods.byOrganiser.map((o) => (
 												<li key={o.email} className="flex items-baseline gap-1.5">
 													<p className="min-w-0 flex-1 truncate text-sm" title={o.email}>
@@ -571,7 +571,7 @@ export default function EventAnalyticsPage() {
 					)}
 				</BlockRow>
 				{(domains.length > 1 || questions.length > 0) && (
-					<BlockRow even ruled>
+					<BlockRow even>
 						{/* The organiser's registration questions, from imports; nothing shows without them */}
 						{chartedQuestions.map((q) => (
 							<Block key={q.question} title={q.question} caption={`${q.answered} answered`} legend={arrived ? registrationSeries : undefined}>

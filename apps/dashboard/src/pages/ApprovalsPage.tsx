@@ -339,7 +339,7 @@ export default function ApprovalsPage() {
 								</p>
 							)}
 							{shown.length > 0 && (
-								<div className="flex min-h-11 flex-wrap items-center gap-3 border-b border-light-blue pb-2.5">
+								<div className="flex min-h-11 flex-wrap items-center gap-3 pb-1">
 									<label className="flex cursor-pointer items-center gap-2.5 text-sm">
 										<input type="checkbox" checked={allChosen} onChange={(e) => setSelected(e.target.checked ? new Set(shown.map((c) => c.key)) : new Set())} className="size-4 accent-dark-blue" />
 										{chosen.length ? `${chosen.length} chosen` : `Choose all ${shown.length}`}

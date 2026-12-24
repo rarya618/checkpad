@@ -134,7 +134,7 @@ export default function EventOverview({ event, checkInSwitch = true }: { event: 
 		// That puts it under the section header below, which sticks at z-10: while its ⋮ menu is
 		// open it rises above, so the menu isn't hidden behind the header (only then, so the header
 		// still scrolls over it).
-		<section style={{ viewTransitionName: 'event-overview' }} className="relative mx-6 flex flex-col gap-2 border-b border-line pt-3 pb-5 has-[[role=menu]]:z-20 md:pt-8">
+		<section style={{ viewTransitionName: 'event-overview' }} className="relative mx-6 flex flex-col gap-2 pt-3 pb-2 has-[[role=menu]]:z-20 md:pt-8">
 			{desktop ? (
 				<div className="flex flex-wrap items-start gap-x-6 gap-y-4">
 					{/* The back arrow leads the name like part of the heading, at its weight, and the line

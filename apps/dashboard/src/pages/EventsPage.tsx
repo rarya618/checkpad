@@ -165,7 +165,7 @@ export default function EventsPage() {
 									</ul>
 								) : (
 									// One list, scanned by date. Not overflow-hidden, so row menus can open past its edge.
-									<ul className="divide-y divide-light-blue rounded-xl border border-line bg-white">
+									<ul className="rounded-xl border border-line bg-white">
 										{shown.map((summary, i) => (
 											<li key={summary.event.slug}>
 												<EventRow
@@ -178,7 +178,7 @@ export default function EventsPage() {
 										))}
 										{extra.length > 0 && (
 											// Opens to the rows' height (index.css). Inert while folded, so its rows
-											// can't be tabbed to; no divider of its own, its first row brings one.
+											// can't be tabbed to.
 											<li
 												data-expander
 												data-open={allPast || undefined}
@@ -186,11 +186,10 @@ export default function EventsPage() {
 												onTransitionEnd={(e) => {
 													if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows') setPastSettled(allPast);
 												}}
-												className="border-t-0!"
 											>
-												<ul className={`divide-y divide-light-blue ${pastSettled && allPast ? '' : 'overflow-hidden'}`}>
+												<ul className={pastSettled && allPast ? '' : 'overflow-hidden'}>
 													{extra.map((summary, i) => (
-														<li key={summary.event.slug} className={i === 0 ? 'border-t border-light-blue' : ''}>
+														<li key={summary.event.slug}>
 															<EventRow summary={summary} team={team(summary)} first={false} last={i === extra.length - 1} />
 														</li>
 													))}

@@ -317,12 +317,12 @@ export default function AnalyticsPage() {
 						/>
 					</Block>
 				</BlockRow>
-				<BlockRow ruled>
+				<BlockRow>
 					<EventTable results={results} wide={wide} date={date} />
 				</BlockRow>
 				{/* A single ticket type ("Other" when the import had none) has nothing to break down */}
 				{(!loaded || ticketTypes.length > 1) && (
-					<BlockRow ruled>
+					<BlockRow>
 						<Block wide title="By ticket type" caption="Checked in of registered, across these events">
 							{!loaded ? <Loading /> : <TicketTypeRows types={ticketTypes} />}
 						</Block>
@@ -381,7 +381,7 @@ export default function AnalyticsPage() {
 						{!loaded ? <Loading /> : signUpTurnout.length ? signUpTurnout.map((g) => <CheckedInRow key={g.name} {...g} />) : <Note>No registration dates yet.</Note>}
 					</Block>
 				</BlockRow>
-				<BlockRow ruled>
+				<BlockRow>
 					{canEdit && (
 						<Block title="Dropped out by event" caption="Registered, then declined, cancelled or refunded on the platform, and didn’t come">
 							{!dropsLoaded ? (
@@ -497,7 +497,7 @@ export default function AnalyticsPage() {
 						)}
 					</Block>
 				</BlockRow>
-				<BlockRow even ruled>
+				<BlockRow even>
 					<Block title="Regulars" caption="Came to two or more of these events">
 						{loaded ? <PeopleList list={regularList} count={(p) => `${p.attended} of ${included.length} events`} empty="No one has come twice yet." /> : <Loading />}
 					</Block>
@@ -509,7 +509,7 @@ export default function AnalyticsPage() {
 				</BlockRow>
 				{/* The organiser's registration questions, asked at two or more of these events: who people are, as on the event page */}
 				{loaded && repeatedQuestions.length > 0 && (
-					<BlockRow even ruled>
+					<BlockRow even>
 						{repeatedQuestions.map((q) => (
 							<Block key={q.question} title={q.question} caption={`${q.answered} answers across ${q.events} events`} legend={answerSeries}>
 								{q.answers.map((a) => (
@@ -840,7 +840,7 @@ function PeopleList({ list, count, empty }: { list: Person[]; count: (p: Person)
 	return (
 		<ul className="flex flex-col leading-normal">
 			{list.slice(0, LIST_LENGTH).map((p) => (
-				<li key={p.email} className="flex items-start gap-3 border-t border-light-blue py-2 first:border-t-0 first:pt-0">
+				<li key={p.email} className="flex items-start gap-3 py-1.5 first:pt-0">
 					<div className="min-w-0 flex-1">
 						{/* Names only, as an organiser might share their screen; the email stands in for a missing name */}
 						<p className="truncate text-sm font-bold">{p.name || p.email}</p>
@@ -848,7 +848,7 @@ function PeopleList({ list, count, empty }: { list: Person[]; count: (p: Person)
 					<p className="shrink-0 text-xs text-med-blue">{count(p)}</p>
 				</li>
 			))}
-			{list.length > LIST_LENGTH && <li className="border-t border-light-blue pt-2 text-xs text-med-blue">and {list.length - LIST_LENGTH} more</li>}
+			{list.length > LIST_LENGTH && <li className="pt-1.5 text-xs text-med-blue">and {list.length - LIST_LENGTH} more</li>}
 		</ul>
 	);
 }

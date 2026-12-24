@@ -80,7 +80,7 @@ function Details({ me, team }: { me: Organiser; team: string | null }) {
 				</div>
 				<p className="text-sm leading-normal text-med-blue">Other organisers see it on the Organisers page.</p>
 			</form>
-			<dl className="flex flex-col gap-4 border-t border-light-blue pt-4 leading-normal">
+			<dl className="flex flex-col gap-4 pt-2 leading-normal">
 				<div className="flex flex-col gap-0.5">
 					<dt className="text-sm text-dark-blue">Email</dt>
 					<dd className="flex flex-col gap-0.5">

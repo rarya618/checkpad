@@ -95,7 +95,7 @@ function WaitlistTable({ onInvite }: { onInvite: (email: string) => void }) {
 								</span>
 							);
 							return (
-								<tr key={s.email} className="border-t border-light-blue">
+								<tr key={s.email}>
 									<td className="py-3 pr-5">
 										{/* Phones: Figma "Organisers (mobile)"'s 48px avatar, level with the name */}
 										<div className="flex items-start gap-4 md:items-center md:gap-3">

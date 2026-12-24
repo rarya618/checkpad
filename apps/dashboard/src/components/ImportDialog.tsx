@@ -370,7 +370,7 @@ function QuestionPicker({ plan, newQuestions, onToggle }: { plan: ImportPlan; ne
 	const kept = plan.questions.length;
 	const left = plan.allQuestions.filter((q) => !plan.questions.includes(q));
 	return (
-		<li className="not-first:border-t not-first:border-light-blue">
+		<li>
 			<details open={newQuestions.length > 0 || undefined} className="group">
 				<summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 hover:bg-off-white [&::-webkit-details-marker]:hidden">
 					<span className="min-w-0 flex-1">
@@ -414,7 +414,7 @@ function QuestionPicker({ plan, newQuestions, onToggle }: { plan: ImportPlan; ne
 /** Something else the import keeps: what, then the detail. */
 function Saved({ lead, rest }: { lead: string; rest: string }) {
 	return (
-		<li className="px-4 py-2.5 not-first:border-t not-first:border-light-blue">
+		<li className="px-4 py-2.5">
 			<span className="font-bold">{lead}</span>
 			<span className="text-med-blue">: {rest}</span>
 		</li>
@@ -424,7 +424,7 @@ function Saved({ lead, rest }: { lead: string; rest: string }) {
 /** One line of the tally: what, a short note, and how many, the counts lined up on the right. */
 function Tally({ label, note, count }: { label: string; note: ReactNode; count: number }) {
 	return (
-		<div className="flex items-baseline gap-4 px-4 py-2.5 not-first:border-t not-first:border-light-blue">
+		<div className="flex items-baseline gap-4 px-4 py-2.5">
 			<dt className="flex min-w-0 flex-1 flex-col leading-normal sm:flex-row sm:items-baseline sm:gap-2">
 				<span className="shrink-0 text-sm font-bold">{label}</span>
 				<span className="min-w-0 text-sm text-med-blue">{note}</span>
@@ -445,7 +445,7 @@ function Skipped({ plan }: { plan: ImportPlan }) {
 	if (total === 0) return <Tally label="Skipped" note="None: every row has what it needs" count={0} />;
 	const reasons = [...plan.skipped];
 	return (
-		<details className="group not-first:border-t not-first:border-light-blue">
+		<details className="group">
 			<summary className="flex cursor-pointer list-none items-baseline gap-4 px-4 py-2.5 hover:bg-off-white [&::-webkit-details-marker]:hidden">
 				<span className="flex min-w-0 flex-1 flex-col leading-normal sm:flex-row sm:items-baseline sm:gap-2">
 					<span className="shrink-0 text-sm font-bold">Skipped</span>
