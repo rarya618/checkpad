@@ -105,7 +105,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 					'Humanitix: download the event’s attendee report as a CSV.',
 				],
 			},
-			'In the dashboard, open the event, choose the options menu, then Import attendees, and pick the file. Before anything is saved you’ll see how many people are new, updated, unchanged or skipped, and why any rows were skipped.',
+			'In the dashboard, open the event and drop the file on its empty Attendees page, or press Choose CSV there. Once there’s a list, choose Import attendees from the options menu instead. Before anything is saved you’ll see how many people are new, updated, unchanged or skipped, and why any rows were skipped.',
 			'People are matched by ticket number (guest ID in Luma), so you can import the same list again as more people register. Nobody is added twice, and anyone already checked in stays checked in.',
 			{ tip: 'The file needs columns for first name, email and a ticket number or guest ID. Upload it as a CSV, not an Excel file.' },
 		],
