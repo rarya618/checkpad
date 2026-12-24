@@ -13,6 +13,8 @@ import Sidebar, { type SidebarItem, type SidebarProps } from './components/Sideb
 import Toaster from './components/Toaster';
 import { useSession } from './lib/auth';
 import { useEvent, useEventsFor, useRenamedSlug } from './lib/events';
+import { waitingCount } from './lib/getReady';
+import { useRequests } from './lib/requests';
 import { useRosterLoading } from './lib/roster';
 import { needsTeam, useCanEditEvents, useCurrentOrganiser, useMe } from './lib/organisers';
 import { useTeams } from './lib/teams';
@@ -127,6 +129,7 @@ function EventLayout() {
 	// Every page here lists or counts the attendees: load them first, so none shows an empty list
 	const roster = useRosterLoading(slug ?? '');
 	const canEdit = useCanEditEvents();
+	const requests = useRequests(event, canEdit);
 	if (!event) {
 		if (moved === undefined) return <Loading />;
 		return <Navigate to={moved ? pathname.replace(`/events/${slug}`, `/events/${moved}`) : '/events'} replace />;
@@ -139,8 +142,10 @@ function EventLayout() {
 	const checkIn = { to: `${base}/check-in`, label: 'Check in', icon: checkCircle, transition: true };
 	const analytics = { to: `${base}/analytics`, label: 'Analytics', icon: chart, transition: true, preload: EventAnalyticsPage.preload };
 	const settings = { to: `${base}/settings`, label: 'Settings', icon: sliders, transition: true, preload: EventSettingsRoute.preload };
-	// Who's waiting to get in, with their records: organisers only, like the data behind it (firestore.rules)
-	const approvals = { to: `${base}/approvals`, label: 'Approvals', icon: shield, transition: true, preload: ApprovalsPage.preload };
+	// Who's waiting to get in, with their records: organisers only, like the data behind it
+	// (firestore.rules). Its badge counts who still needs a decision, until the event ends and it's too late
+	const waiting = new Date(event.endsAt) > new Date() ? waitingCount(requests ?? []) : 0;
+	const approvals = { to: `${base}/approvals`, label: 'Approvals', icon: shield, badge: waiting, transition: true, preload: ApprovalsPage.preload };
 	const items = [attendees, checkIn, ...(canEdit ? [approvals] : []), analytics, ...(canEdit ? [settings] : [])];
 	// The phones' tab bar has room for four: Approvals goes in its menu there
 	const tabs = items.filter((i) => i !== approvals);
@@ -160,7 +165,7 @@ function EventLayout() {
 				event,
 				title: event.name,
 				items: tabs,
-				extras: [...(canEdit ? [{ to: approvals.to, label: 'Approvals' }] : []), ...screens.map((x) => ({ ...x, label: `Open ${x.label.toLowerCase()}` }))],
+				extras: [...(canEdit ? [{ to: approvals.to, label: approvals.label, badge: approvals.badge }] : []), ...screens.map((x) => ({ ...x, label: `Open ${x.label.toLowerCase()}` }))],
 			}}
 		/>
 	);

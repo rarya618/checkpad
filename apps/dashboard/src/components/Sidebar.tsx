@@ -13,6 +13,7 @@ import { signOut, useSession } from '../lib/auth';
 import { eventPhase, groupOf, nowStatus } from '../lib/eventPhase';
 import { useEventSummaries, type DashboardEvent, type EventSummary } from '../lib/events';
 import { initialsOf, roleLabel, useCurrentOrganiser } from '../lib/organisers';
+import CountBadge from './CountBadge';
 import Menu, { type MenuItem } from './Menu';
 import StatusBadge from './StatusBadge';
 import { eventNameBack, useTransitionLink, useTransitionLinks } from '../lib/pageTransition';
@@ -24,6 +25,8 @@ export interface SidebarItem {
 	end?: boolean;
 	/** Beside the label in the sidebar, and above it in the phones' tab bar. */
 	icon?: string;
+	/** How many things there are waiting for someone; none shows no badge. */
+	badge?: number;
 	/** Opens inside a view transition (pageTransition): only for a page that calls usePageArrival. */
 	transition?: boolean;
 	/** Fetches a lazily loaded page's file when the item is pointed at, focused or pressed. */
@@ -93,6 +96,7 @@ export default function Sidebar({ items, back, screens, event }: SidebarProps) {
 								>
 									{item.icon && <img src={item.icon} alt="" width={18} height={18} className="shrink-0" />}
 									{item.label}
+									<CountBadge count={item.badge} className="ml-auto" />
 								</NavLink>
 							</li>
 						))}

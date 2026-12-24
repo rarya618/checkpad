@@ -10,6 +10,7 @@ import { roleLabel, useCurrentOrganiser } from '../lib/organisers';
 import calendar from '../assets/calendar.svg';
 import chevron from '../assets/chevron-down.svg';
 import type { DashboardEvent } from '../lib/events';
+import CountBadge from './CountBadge';
 import Menu from './Menu';
 import { useEventSwitchItems, type BackLink, type SidebarItem } from './Sidebar';
 import { eventNameBack, useTransitionLink, useTransitionLinks, useTransitionNavigate } from '../lib/pageTransition';
@@ -23,7 +24,7 @@ export interface MobileNavConfig {
 	 * In the More sheet, above Sign out: links out of this section, or actions not built yet.
 	 * `href` opens in a new tab: a full-screen display for the venue's projector.
 	 */
-	extras: { label: string; to?: string; href?: string; disabled?: boolean; onSelect?: () => void }[];
+	extras: { label: string; badge?: number; to?: string; href?: string; disabled?: boolean; onSelect?: () => void }[];
 	/** In the top bar, opposite the logo: a way out of this section. */
 	back?: BackLink;
 	/** Inside an event, the way out becomes a menu that also switches to another event. */
@@ -76,7 +77,8 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 	useEffect(() => setOpen(false), [pathname]);
 
 	// The sidebar's text sizes, with slightly taller rows to tap
-	const item = 'block rounded-lg px-5 py-2 text-base leading-normal tracking-[0.01em] hover:bg-light-blue/60';
+	const itemStyle = 'rounded-lg px-5 py-2 text-base leading-normal tracking-[0.01em] hover:bg-light-blue/60';
+	const item = `block ${itemStyle}`;
 	const tab = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5';
 
 	return (
@@ -133,7 +135,8 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 					</NavLink>
 				))}
 				<button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={tab}>
-					<Tab icon={moreIcon} label="More" active={open} />
+					{/* What's waiting on the pages inside it */}
+					<Tab icon={moreIcon} label="More" active={open} badge={extras.reduce((sum, x) => sum + (x.badge ?? 0), 0)} />
 				</button>
 			</nav>
 			<dialog
@@ -165,8 +168,9 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 										{x.label}
 									</a>
 								) : x.to && !x.disabled ? (
-									<NavLink to={x.to} end className={item}>
+									<NavLink to={x.to} end className={`flex ${itemStyle} items-center justify-between gap-3`}>
 										{x.label}
+										<CountBadge count={x.badge} />
 									</NavLink>
 								) : (
 									<button
@@ -206,11 +210,12 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 
 // An icon in a pill over a label. The current page's pill is dark with a white icon, like
 // the sidebar's selected item.
-function Tab({ icon, label, active }: { icon?: string; label: string; active: boolean }) {
+function Tab({ icon, label, active, badge }: { icon?: string; label: string; active: boolean; badge?: number }) {
 	return (
 		<>
-			<span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active ? 'bg-dark-blue' : ''}`}>
+			<span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active ? 'bg-dark-blue' : ''}`}>
 				{icon && <img src={icon} alt="" width={22} height={22} className={active ? 'brightness-0 invert' : ''} />}
+				<CountBadge count={badge} className="absolute -top-1 left-8 ring-2 ring-off-white" />
 			</span>
 			<span className={`max-w-full truncate text-xs leading-normal tracking-[0.01em] ${active ? 'font-display' : ''}`}>{label}</span>
 		</>

@@ -52,8 +52,8 @@ const store = liveStore<ApprovalRequest[]>((eventId, emit, fail) =>
 );
 
 /** One event's approval requests, for organisers (the rules show them nobody else); undefined while they load or for anyone else. */
-export function useRequests(event: DashboardEvent, organiser = true) {
-	return store.use(organiser ? event.id : null);
+export function useRequests(event: DashboardEvent | undefined, organiser = true) {
+	return store.use(organiser && event ? event.id : null);
 }
 
 /** Approves or declines someone as the signed-in organiser, or undoes it with null. */
