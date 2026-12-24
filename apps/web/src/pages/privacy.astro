@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, OPERATOR } from '../lib/config';
 // Not in Figma. Keep it true to the code: what each part of Checkpad stores is in
 // firestore.rules, and analytics is in components/marketing/Analytics.astro. Update the date
 // whenever the substance changes. "privacy" is a reserved event link (RESERVED_SLUGS).
-const updated = '23 December 2026';
+const updated = '24 December 2026';
 const email = CONTACT_EMAIL;
 const operator = OPERATOR;
 
@@ -37,7 +37,7 @@ const sections: { title: string; body: Block[] }[] = [
 			'While the event’s check-in is open, anyone with its link can search the list by name to check in. A search shows first names, last initials and whether that person has checked in, never email addresses. Checking in from a search shows that person’s full name.',
 			'The event’s organisers and volunteers can see this. They use it to check people in, count who came, run the prize draw, report attendance back to their registration platform and, for paid events, see how ticket sales went.',
 			'If you decline, cancel or are refunded on the platform, the same details from that list are kept apart from the attendee list, so the event’s organisers can see how many people dropped out. Only its organisers can see them, not its volunteers.',
-			'If the event needs the organiser’s approval and you’re waiting for it, the same details from that list are kept apart from the attendee list until the platform approves or declines you, so the organisers can decide. They can record a decision in Checkpad, but you get your place on the platform. After that, only your ticket number and whether you were approved are kept from the request, so organisers can count approvals.',
+			'If the event needs the organiser’s approval and you’re waiting for it, the same details from that list are kept apart from the attendee list until the platform approves or declines you, so the organisers can decide. They can record a decision in Checkpad, or choose answers to their registration questions that mark a request as declined automatically, which they can change for anyone. You get your place on the platform. After that, only your ticket number and whether you were approved are kept from the request, so organisers can count approvals.',
 			'The organisers of a team can see your record at that team’s events: which ones you registered for, whether you came, left early, cancelled or were on the waitlist. They use it to review approvals and the waitlist, and Checkpad points out patterns such as repeatedly not coming. They can also keep a short note about you, and flag you, for their team. Notes and flags are seen only by that team’s organisers, never by volunteers, other teams or other attendees, and are deleted with the team or when an organiser removes them. You can ask the organiser what they keep about you.',
 			'The organiser decides how long their event stays in Checkpad. Deleting an event deletes its attendee list and those details. For questions about a particular event, contact its organiser.',
 		],
