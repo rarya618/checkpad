@@ -3,6 +3,7 @@ import copy from '../assets/copy.svg';
 import x from '../assets/x.svg';
 import { checkInUrl } from '../lib/config';
 import type { DashboardEvent } from '../lib/events';
+import { setMark } from '../lib/getReady';
 import { showToast } from '../lib/toast';
 import Dialog from './Dialog';
 import QrCode, { downloadQrCode } from './QrCode';
@@ -11,7 +12,13 @@ import MiddleTruncate from './MiddleTruncate';
 // Figma "Attendees – share" at 75% scale. On phones the QR code goes above the link and buttons.
 export default function ShareDialog({ event, onClose }: { event: DashboardEvent; onClose: () => void }) {
 	const url = checkInUrl(event.slug);
-	const copyLink = () => navigator.clipboard.writeText(url).then(() => showToast('Check-in link copied'));
+	// Ticks off the last step of Get ready; the venue display does the same as it opens
+	const shared = () => setMark(event.id, 'shared');
+	const copyLink = () =>
+		navigator.clipboard.writeText(url).then(() => {
+			showToast('Check-in link copied');
+			shared();
+		});
 
 	return (
 		<Dialog
@@ -39,7 +46,7 @@ export default function ShareDialog({ event, onClose }: { event: DashboardEvent;
 					<button type="button" onClick={copyLink} className={`w-full ${buttonClass('primary')}`} data-autofocus>
 						Copy link
 					</button>
-					<button type="button" onClick={() => downloadQrCode(url, `${event.slug}-qr.png`)} className={`w-full ${buttonClass('secondary')}`}>
+					<button type="button" onClick={() => downloadQrCode(url, `${event.slug}-qr.png`).then(shared)} className={`w-full ${buttonClass('secondary')}`}>
 						Download QR code
 					</button>
 					<a href={`/events/${event.slug}/display`} target="_blank" rel="noreferrer" className={`w-full ${buttonClass('secondary')}`}>

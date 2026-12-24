@@ -1,10 +1,12 @@
 import { checkInStatus, type CheckInStatus } from '@checkpad/shared/events';
 import { formatSchedule } from '@checkpad/shared/format';
 import logo from '@checkpad/shared/checkpad-logo.svg';
+import { useEffect } from 'react';
 import { Navigate, useParams } from 'react-router';
 import QrCode from '../components/QrCode';
 import { checkInUrl, WEB_HOST } from '../lib/config';
 import { useEvent } from '../lib/events';
+import { setMark } from '../lib/getReady';
 import { useWakeLock } from '../lib/useWakeLock';
 
 // What the screen asks people to do. The QR code stays up whatever the status, so a display
@@ -24,6 +26,11 @@ export default function VenueDisplayPage() {
 	const { slug } = useParams();
 	const event = useEvent(slug);
 	useWakeLock();
+	// The QR code's up on a screen: ticks off Share on the Get ready checklist
+	const eventId = event?.id;
+	useEffect(() => {
+		if (eventId) setMark(eventId, 'shared');
+	}, [eventId]);
 	if (!event) return <Navigate to="/events" replace />;
 	const url = checkInUrl(event.slug);
 	const prompt =

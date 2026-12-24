@@ -14,6 +14,7 @@ import type { ImportPlan } from '../lib/attendeeImport';
 import { ownsEvent, setSelfCheckIn, type DashboardEvent } from '../lib/events';
 import { useSession } from '../lib/auth';
 import { checkInStatus } from '../lib/eventPhase';
+import { setMark } from '../lib/getReady';
 import { showProblem, showToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/useMediaQuery';
 import StatusBadge from './StatusBadge';
@@ -61,7 +62,7 @@ export default function EventOverview({ event, checkInSwitch = true }: { event: 
 			<a href={url} target="_blank" rel="noreferrer" title={url} className="flex min-w-0 underline underline-offset-2 hover:text-dark-blue">
 				<MiddleTruncate text={url.replace(/^https?:\/\//, '')} className="underline underline-offset-2" />
 			</a>
-			<CopyLink url={url} label="Copy check-in link" />
+			<CopyLink url={url} label="Copy check-in link" onCopy={() => setMark(event.id, 'shared')} />
 		</span>
 	);
 

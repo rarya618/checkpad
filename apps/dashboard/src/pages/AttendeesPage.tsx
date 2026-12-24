@@ -1,13 +1,13 @@
 import { buttonClass } from '@checkpad/shared/button';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
-import close from '../assets/close.svg';
 import magnifyingGlass from '../assets/magnifying-glass.svg';
 import searchEmpty from '../assets/search-empty.svg';
 import AttendeeTable from '../components/AttendeeTable';
 import EmptyState from '../components/EmptyState';
 import EventOverview from '../components/EventOverview';
 import FilterSelect from '../components/FilterSelect';
+import GetReady from '../components/GetReady';
 import NoAttendees, { NoAttendeesForTeam } from '../components/NoAttendees';
 import PersonDialog, { type PersonRef } from '../components/PersonDialog';
 import PageHeader from '../components/PageHeader';
@@ -17,7 +17,7 @@ import { DuplicatesDialog, DuplicatesNotice } from '../components/Duplicates';
 import { WalkInDialog } from '../components/WalkIn';
 import { possibleDuplicates } from '../lib/duplicates';
 import type { ImportPlan } from '../lib/attendeeImport';
-import { useEvent, type DashboardEvent } from '../lib/events';
+import { useEvent } from '../lib/events';
 import { flagInfo, flagsOf, historyOf, type FlagId } from '../lib/history';
 import { useCanEditEvents, useMe } from '../lib/organisers';
 import { usePageArrival } from '../lib/pageTransition';
@@ -144,8 +144,8 @@ export default function AttendeesPage() {
 					canEdit ? <NoAttendees onFile={(file) => setImporting({ file })} /> : <NoAttendeesForTeam />
 				) : (
 					<>
-						{/* Before the night only: once the event starts, the door needs the list, not the tip */}
-						{upcoming && <RehearsalNote event={event} canEdit={canEdit} checkedIn={stats.checkedIn} />}
+						{/* Before the night only: once the event starts, the door needs the list, not the checklist */}
+						{upcoming && <GetReady key={event.id} event={event} roster={roster} canEdit={canEdit} onImport={() => setImporting({})} />}
 						{/* Before the night it's a list being built, so registrations; then the check-in count */}
 						{upcoming ? <RegistrationsCard event={event} roster={roster} stats={stats} /> : <StatsCard stats={stats} />}
 						{duplicates.length > 0 && <DuplicatesNotice groups={duplicates} onReview={() => setReviewing(true)} />}
@@ -211,57 +211,5 @@ export default function AttendeesPage() {
 				</Suspense>
 			)}
 		</>
-	);
-}
-
-// Not in Figma: shown until the first check-in or the start, so organisers try the attendee side before the
-// night. Only organisers can remove a self walk-in (firestore.rules), so team members are told
-// who to ask. A check-in puts it away for good, even once it's undone as the steps say, and so does
-// dismissing it; both are remembered on this device only.
-function RehearsalNote({ event, canEdit, checkedIn }: { event: DashboardEvent; canEdit: boolean; checkedIn: number }) {
-	const key = `rehearsal-dismissed:${event.id}`;
-	const [dismissed, setDismissed] = useState(() => {
-		try {
-			return localStorage.getItem(key) === '1';
-		} catch {
-			return false;
-		}
-	});
-	const tried = checkedIn > 0;
-	useEffect(() => {
-		if (tried) dismiss();
-	}, [tried]);
-	if (dismissed || tried) return null;
-	function dismiss() {
-		setDismissed(true);
-		try {
-			localStorage.setItem(key, '1');
-		} catch {
-			// Storage blocked: it comes back next visit
-		}
-	}
-	return (
-		<aside aria-label="Try check-in" className="flex items-start gap-3 rounded-lg bg-light-blue py-4 pr-4 pl-5 leading-normal">
-			<div className="flex min-w-0 flex-1 flex-col gap-1">
-				<p className="text-sm font-bold">Try it before the night</p>
-				{/* Steps in the order they're done, rather than one paragraph to hold in your head */}
-				<ol className="flex list-decimal flex-col gap-1 pl-5 text-sm marker:font-bold">
-					{!event.selfCheckInOpen && (
-						<li>{canEdit ? 'Open self check-in from the status at the top of the page.' : 'Ask an organiser to open self check-in.'}</li>
-					)}
-					<li>Scan the QR code from Share with your own phone.</li>
-					<li>Check in as someone on this list.</li>
-					<li>Undo it in the table below, so it doesn’t count.</li>
-				</ol>
-				<p className="text-sm text-dark-blue/80">
-					{canEdit
-						? 'Used an email that isn’t on the list? Remove the walk-in it adds from its ⋮ menu.'
-						: 'Used an email that isn’t on the list? An organiser will need to remove the walk-in it adds.'}
-				</p>
-			</div>
-			<button type="button" aria-label="Dismiss" onClick={dismiss} className="shrink-0 rounded p-0.5 hover:bg-white/60">
-				<img src={close} alt="" width={18} height={18} />
-			</button>
-		</aside>
 	);
 }
