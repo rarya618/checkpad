@@ -229,6 +229,9 @@ teams/{teamId}                       name, slug, walkInTicketPrefix, country?, c
                                      globalAccess
 teams/{teamId}/people/{email}        note, flagged, updatedAt, updatedBy (the team's organisers only:
                                      their note about one attendee, shown on Approvals and the profile)
+screenings/{email}                   token, sentAt, sentBy, answers?, answeredAt?, declinedAt?, declinedBy?
+                                     (the questions sent to someone on the waitlist; the emailed
+                                     link carries the token, and only super admins read these)
 rateLimits/{hash}                    count, expireAt (check-in and sign-in attempts; a TTL policy deletes them)
 signInCodes/{hash of email}          hash, wrongTries, expireAt (the latest emailed sign-in code, hashed;
                                      deleted when used, after five wrong tries, or by a TTL policy)

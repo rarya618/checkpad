@@ -70,7 +70,7 @@ PATH=/opt/homebrew/opt/openjdk@25/bin:$PATH npx -y firebase-tools@latest emulato
 
 `demo-checkpad` is an emulator-only project, so tests never touch production.
 
-Emails (dashboard sign-in links and organiser invites) go through Resend from `noreply@checkpad.app`. Their templates are in `functions/emails/`, published to Resend and sent by ID (`functions/src/email.ts` says how to update one). Production reads a sending-only key from the `RESEND_API_KEY` secret; the emulators never send, and record each email in the `emulatorOutbox` collection instead.
+Emails (dashboard sign-in links, organiser invites and waitlist questions) go through Resend from `noreply@checkpad.app`. Their templates are in `functions/emails/`, published to Resend and sent by ID (`functions/src/email.ts` says how to update one). Production reads a sending-only key from the `RESEND_API_KEY` secret; the emulators never send, and record each email in the `emulatorOutbox` collection instead.
 
 ## Versions
 

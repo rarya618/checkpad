@@ -28,7 +28,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 		id: 'getting-started',
 		title: 'Getting started',
 		body: [
-			'Checkpad isn’t open to new organisers yet. Join the waitlist on the home page and we’ll email you when you can set up your first event.',
+			'Checkpad isn’t open to new organisers yet. Join the waitlist on the home page and we’ll email you when you can set up your first event. We may ask you a few questions about your group first.',
 			'If someone already on Checkpad adds you as an organiser, you’ll get an invite by email. Its button opens the dashboard’s sign-in with your address filled in: sign in with Google or with a code we email you.',
 			{ tip: 'If you were invited to start a new team, the dashboard asks you to name it and say where it meets the first time you sign in. New events start in that place’s time zone.' },
 		],

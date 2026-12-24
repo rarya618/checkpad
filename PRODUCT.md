@@ -17,7 +17,7 @@ web
 
 Checkpad lets attendees check themselves in at a meetup, so nobody queues at a staffed door, and gives organisers a live view of who's arrived. The point is that anyone can walk in easily, registered or not, and their details are recorded. Walk-ins are a core path, not an exception, and they count as attendees everywhere, including in turnout. Success on the night is a door that doesn't bottleneck and counts the organiser trusts; afterwards it's knowing how the night went and how it compares with past events.
 
-Checkpad replaces gdg-check-in, an older app on a different Firebase project (see `docs/migration-plan.md`). It isn't open to new organisers yet: the marketing site collects a waitlist, and super admins invite people from it.
+Checkpad replaces gdg-check-in, an older app on a different Firebase project (see `docs/migration-plan.md`). It isn't open to new organisers yet: the marketing site collects a waitlist, and super admins invite people from it. They can email someone seven fixed questions first (their group, their events, and what they'd use Checkpad for), then read the answers and invite or decline them; declining emails nobody.
 
 ## Positioning
 
@@ -39,7 +39,7 @@ Built for meetup night by volunteer organisers, not as a ticketing platform's af
 
 ## Capabilities and Constraints
 
-- Built: self check-in, staff check-in and walk-ins, live attendee table with undo, events with settings and an open/closed switch, share dialog and venue QR display, Bevy and Luma CSV import, Bevy and attendance exports, teams and team links, organiser invites by email, prize draw, event and cross-event analytics, and the waitlist.
+- Built: self check-in, staff check-in and walk-ins, live attendee table with undo, events with settings and an open/closed switch, share dialog and venue QR display, Bevy and Luma CSV import, Bevy and attendance exports, teams and team links, organiser invites by email, prize draw, event and cross-event analytics, and the waitlist with its questions.
 - Supported import platforms: Bevy, Luma and Humanitix. Eventbrite, Meetup and generic CSV are planned and must stay marked as planned until they ship.
 - Privacy: attendees type their email to check in, and attendee records hold names, emails, job titles, companies and tickets. Never show one attendee's details to another, don't autofill from past events, and keep public screens (venue display, prize draw) to names only. Error reports exclude request bodies and user details.
 - Terminology: "organiser", "team member", "walk-in", "check in" (verb) and "check-in" (noun), "event link", "team link". Walk-in tickets use a per-team prefix, e.g. `CPWALKIN0005`.
