@@ -44,6 +44,7 @@ export function answerRows(a: ScreeningAnswers) {
 		name: a.name ?? '',
 		group: a.group,
 		groupUrl: a.groupUrl ?? '',
+		description: a.description ?? '',
 		size: choiceLabel(EVENT_SIZES, a.size),
 		frequency: choiceLabel(EVENT_FREQUENCIES, a.frequency),
 		platform: a.platformOther ?? choiceLabel(REGISTRATION_PLATFORMS, a.platform),
@@ -55,11 +56,11 @@ export function answerRows(a: ScreeningAnswers) {
 /** The list as a CSV, answers and all. */
 export function waitlistCsv(people: WaitlistPerson[]): string[][] {
 	return [
-		['Email', 'Signed up', 'Status', 'Name', 'Group', 'Group page', 'Usual size', 'How often', 'Registration', 'Next event', 'Would use Checkpad for'],
+		['Email', 'Signed up', 'Status', 'Name', 'Group', 'Group page', 'Description', 'Usual size', 'How often', 'Registration', 'Next event', 'Would use Checkpad for'],
 		...people.map((p) => {
 			const a = p.screening?.answers;
 			const row = a && answerRows(a);
-			return [p.email, p.signedUpAt, p.status, ...(row ? [row.name, row.group, row.groupUrl, row.size, row.frequency, row.platform, a.nextEvent ?? '', row.uses.join('; ')] : Array<string>(8).fill(''))];
+			return [p.email, p.signedUpAt, p.status, ...(row ? [row.name, row.group, row.groupUrl, row.description, row.size, row.frequency, row.platform, a.nextEvent ?? '', row.uses.join('; ')] : Array<string>(9).fill(''))];
 		}),
 	];
 }

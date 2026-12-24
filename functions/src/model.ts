@@ -190,6 +190,7 @@ export interface ScreeningDoc {
 		name?: string;
 		group: string;
 		groupUrl?: string;
+		description?: string;
 		size: string;
 		frequency: string;
 		platform: string;

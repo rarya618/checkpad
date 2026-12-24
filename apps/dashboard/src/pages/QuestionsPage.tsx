@@ -1,11 +1,11 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { cleanTicketUrl } from '@checkpad/shared/events';
-import { CHECKPAD_USES, EVENT_FREQUENCIES, EVENT_SIZES, REGISTRATION_PLATFORMS, type ScreeningAnswers } from '@checkpad/shared/screening';
+import { CHECKPAD_USES, DESCRIPTION_LIMIT, EVENT_FREQUENCIES, EVENT_SIZES, REGISTRATION_PLATFORMS, type ScreeningAnswers } from '@checkpad/shared/screening';
 import { Spinner } from '@checkpad/shared/spinner';
 import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { DateField, today } from '../components/DatePicker';
-import { SelectField, TextField } from '../components/Field';
+import { SelectField, TextAreaField, TextField } from '../components/Field';
 import Loading from '../components/Loading';
 import { WEB_URL } from '../lib/config';
 import { openQuestions, sendAnswers, type QuestionsState } from '../lib/questions';
@@ -65,6 +65,7 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 	const [name, setName] = useState('');
 	const [group, setGroup] = useState('');
 	const [groupUrl, setGroupUrl] = useState('');
+	const [description, setDescription] = useState('');
 	const [size, setSize] = useState('');
 	const [frequency, setFrequency] = useState('');
 	const [platform, setPlatform] = useState('');
@@ -92,7 +93,7 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 	const shown = (problem: string | null) => (attempted ? problem : null);
 
 	return (
-		<AuthLayout title="Tell us about your events" description="Eight questions about you, your group and how you’d use Checkpad. We read every answer before we invite anyone.">
+		<AuthLayout title="Tell us about your events" description="Nine questions about you, your group and how you’d use Checkpad. We read every answer before we invite anyone.">
 			<form
 				ref={ref}
 				noValidate
@@ -107,6 +108,7 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 						name: name.trim(),
 						group: group.trim(),
 						...(url && { groupUrl: url }),
+						...(description.trim() && { description: description.trim() }),
 						size: size as ScreeningAnswers['size'],
 						frequency: frequency as ScreeningAnswers['frequency'],
 						platform: platform as ScreeningAnswers['platform'],
@@ -135,6 +137,13 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 					maxLength={500}
 					hint="Its website, or its page on Meetup, Luma or anywhere else."
 					error={shown(problems.groupUrl)}
+				/>
+				<TextAreaField
+					label="What are your events like? (optional)"
+					value={description}
+					onChange={(e) => setDescription(e.target.value)}
+					maxLength={DESCRIPTION_LIMIT}
+					hint="What happens at them, and who they’re for."
 				/>
 				<SelectField label="How many people usually come?" value={size} onChange={(e) => setSize(e.target.value)} error={shown(problems.size)} required>
 					{options(EVENT_SIZES, size)}

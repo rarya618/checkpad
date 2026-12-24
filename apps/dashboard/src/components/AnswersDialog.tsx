@@ -75,6 +75,11 @@ export default function AnswersDialog({ person, onInvite, onClose }: { person: W
 						'None given'
 					)}
 				</Answer>
+				{a.description && (
+					<Answer question="What their events are like">
+						<span className="whitespace-pre-line">{a.description}</span>
+					</Answer>
+				)}
 				<div className="grid gap-4 sm:grid-cols-2">
 					<Answer question="People who usually come">{a.size}</Answer>
 					<Answer question="How often">{a.frequency}</Answer>

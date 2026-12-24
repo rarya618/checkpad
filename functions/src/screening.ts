@@ -20,6 +20,9 @@ export const CHOICES = {
 	uses: ['self-check-in', 'staff-check-in', 'walk-ins', 'approvals', 'prize-draw', 'analytics', 'export'],
 };
 
+/** The longest description, as in packages/shared/src/screening.ts (the same test). */
+export const DESCRIPTION_LIMIT = 1000;
+
 /** Emails to one address in ten minutes, so nobody's inbox can be flooded from the dashboard. */
 const SEND_LIMIT = 3;
 
@@ -132,11 +135,13 @@ export function parseAnswers(body: Record<string, unknown>): NonNullable<Screeni
 	if (!Array.isArray(body.uses) || !body.uses.length) throw invalid();
 	const picked = new Set(body.uses.map((u) => choice(u, CHOICES.uses)));
 	const groupUrl = webAddress(body.groupUrl);
+	const description = text(body.description, DESCRIPTION_LIMIT);
 	const nextEvent = day(body.nextEvent);
 	return {
 		name,
 		group,
 		...(groupUrl && { groupUrl }),
+		...(description && { description }),
 		size: choice(body.size, CHOICES.size),
 		frequency: choice(body.frequency, CHOICES.frequency),
 		platform,

@@ -3,6 +3,9 @@
 // answers against their own copy of the choices (functions/src/screening.ts), which a test keeps
 // the same as this one. Answers are saved by ID, so a label can be reworded without losing any.
 
+/** The longest description, in characters; the functions keep the same limit. */
+export const DESCRIPTION_LIMIT = 1000;
+
 type Choice = { id: string; label: string };
 
 /** How many people usually come. */
@@ -49,6 +52,8 @@ export interface ScreeningAnswers {
 	group: string;
 	/** Its page, as a full web address; left out if it doesn't have one. */
 	groupUrl?: string;
+	/** What its events are like, in their words; left out if they skipped it. */
+	description?: string;
 	size: (typeof EVENT_SIZES)[number]['id'];
 	frequency: (typeof EVENT_FREQUENCIES)[number]['id'];
 	platform: (typeof REGISTRATION_PLATFORMS)[number]['id'];

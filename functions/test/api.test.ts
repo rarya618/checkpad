@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
-import { CHECKPAD_USES, EVENT_FREQUENCIES, EVENT_SIZES, REGISTRATION_PLATFORMS } from '../../packages/shared/src/screening.ts';
+import { CHECKPAD_USES, DESCRIPTION_LIMIT as FORM_DESCRIPTION_LIMIT, EVENT_FREQUENCIES, EVENT_SIZES, REGISTRATION_PLATFORMS } from '../../packages/shared/src/screening.ts';
 import { onDashboardDomain } from '../lib/organisers.js';
-import { CHOICES } from '../lib/screening.js';
+import { CHOICES, DESCRIPTION_LIMIT } from '../lib/screening.js';
 import { clearFirestore } from '../scripts/emulator.ts';
 
 const PROJECT = 'demo-checkpad';
@@ -915,7 +915,7 @@ describe('POST /admin/organisers/:email/invite', () => {
 });
 
 describe('the waitlist’s questions', () => {
-	const answers = { name: ' Devi Nair ', group: ' Rust Sydney ', groupUrl: 'meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['walk-ins', 'self-check-in', 'walk-ins'] };
+	const answers = { name: ' Devi Nair ', group: ' Rust Sydney ', groupUrl: 'meetup.com/rust-sydney', description: ' Two talks.\nThen pizza. ', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['walk-ins', 'self-check-in', 'walk-ins'] };
 	async function send(email: string, token?: string) {
 		const res = await fetch(`${API}/admin/waitlist/${encodeURIComponent(email)}/questions`, { method: 'POST', headers: { ...(token && { authorization: `Bearer ${token}` }) } });
 		return { status: res.status, body: await res.json() };
@@ -939,6 +939,7 @@ describe('the waitlist’s questions', () => {
 	test('the choices match the form’s', () => {
 		const ids = (choices: readonly { id: string }[]) => choices.map((c) => c.id);
 		assert.deepEqual(CHOICES, { size: ids(EVENT_SIZES), frequency: ids(EVENT_FREQUENCIES), platform: ids(REGISTRATION_PLATFORMS), uses: ids(CHECKPAD_USES) });
+		assert.equal(DESCRIPTION_LIMIT, FORM_DESCRIPTION_LIMIT);
 	});
 
 	test('a super admin emails them, and the link opens and saves the answers without giving access', async () => {
@@ -950,7 +951,7 @@ describe('the waitlist’s questions', () => {
 		assert.deepEqual(await call('/questions/open', { token }), { status: 200, body: { answered: false }, cache: 'no-store' });
 		assert.equal((await call('/questions/answer', { token, ...answers })).status, 200);
 		const doc = await saved();
-		assert.deepEqual(doc?.answers, { name: 'Devi Nair', group: 'Rust Sydney', groupUrl: 'https://meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['self-check-in', 'walk-ins'] });
+		assert.deepEqual(doc?.answers, { name: 'Devi Nair', group: 'Rust Sydney', groupUrl: 'https://meetup.com/rust-sydney', description: 'Two talks.\nThen pizza.', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['self-check-in', 'walk-ins'] });
 		assert.ok(doc?.answeredAt);
 		assert.equal((await db.doc('admins/casey@example.com').get()).exists, false);
 	});
@@ -997,11 +998,12 @@ describe('the waitlist’s questions', () => {
 		const token = await sent();
 		for (const wrong of [
 			{ name: ' ' }, { name: undefined }, { name: 'x'.repeat(101) }, { group: ' ' }, { group: 'x'.repeat(101) }, { size: 'huge' }, { frequency: undefined }, { platform: 'other' }, { uses: [] }, { uses: ['mining'] }, { uses: 'walk-ins' },
-			{ groupUrl: 'javascript:alert(1)' }, { groupUrl: 'not a link' }, { nextEvent: '2027-02-31' }, { nextEvent: 'soon' },
+			{ groupUrl: 'javascript:alert(1)' }, { groupUrl: 'not a link' }, { description: 'x'.repeat(1001) }, { description: 5 }, { nextEvent: '2027-02-31' }, { nextEvent: 'soon' },
 		]) assert.equal((await call('/questions/answer', { token, ...answers, ...wrong })).status, 400, JSON.stringify(wrong));
 		assert.equal((await saved())?.answers, undefined);
-		const { groupUrl, nextEvent, ...needed } = answers;
+		const { groupUrl, nextEvent, description, ...needed } = answers;
 		assert.equal((await call('/questions/answer', { token, ...needed, platform: 'other', platformOther: 'TryBooking' })).status, 200);
 		assert.equal((await saved())?.answers.platformOther, 'TryBooking');
+		assert.ok(!('description' in (await saved())!.answers));
 	});
 });

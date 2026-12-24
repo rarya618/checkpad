@@ -85,6 +85,7 @@ batch.set(db.doc('screenings/devi@example.com'), {
 		name: 'Devi Nair',
 		group: 'Rust Sydney',
 		groupUrl: 'https://www.meetup.com/rust-sydney/',
+		description: 'Two short talks and pizza, then a hack hour.\nMostly working developers, plus a few students.',
 		size: '31-100',
 		frequency: 'monthly',
 		platform: 'meetup',
