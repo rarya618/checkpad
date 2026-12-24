@@ -79,7 +79,7 @@ export function DateTrigger({
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					onClick={onOpen}
-					className={`${fieldRing} flex w-full items-center justify-between gap-3 rounded-lg bg-off-white px-3 py-3 text-left @[11rem]:px-5 text-base leading-normal outline-none hover:bg-light-blue/50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-med-blue ${
+					className={`${fieldRing} flex w-full items-center justify-between gap-3 rounded-lg bg-off-white in-data-on-ground:bg-white px-3 py-3 text-left @[11rem]:px-5 text-base leading-normal outline-none hover:bg-light-blue/50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-med-blue ${
 						open ? 'outline-[1.5px] -outline-offset-[1.5px] outline-med-blue' : ''
 					}`}
 				>
@@ -100,6 +100,73 @@ export function DateTrigger({
 		</Field>
 	);
 }
+
+/**
+ * One date on its own, for a form that isn't an event's (EventFields has those, which work
+ * together). The calendar opens under it; a date that's been picked can be cleared.
+ */
+export function DateField({ label, value, onChange, hint, error }: { label: string; value: string; onChange: (date: string) => void; hint?: string; error?: string | null }) {
+	const [open, setOpen] = useState(false);
+	const area = useRef<HTMLDivElement>(null);
+	const button = useRef<HTMLButtonElement>(null);
+	const popover = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (!open) return;
+		popover.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+		// A click anywhere else closes it, leaving focus where the click put it
+		const onDown = (e: PointerEvent) => {
+			if (!area.current?.contains(e.target as Node)) setOpen(false);
+		};
+		document.addEventListener('pointerdown', onDown);
+		return () => document.removeEventListener('pointerdown', onDown);
+	}, [open]);
+	const close = () => {
+		setOpen(false);
+		button.current?.focus();
+	};
+	return (
+		<div className="flex flex-col items-start gap-1.5">
+			<div ref={area} className="relative w-full">
+				<DateTrigger ref={button} label={label} value={value} open={open} onOpen={() => setOpen(!open)} hint={value ? undefined : hint} error={error} />
+				{open && (
+					<div
+						ref={popover}
+						data-side="below"
+						onBlur={(e) => {
+							const to = e.relatedTarget;
+							if (to && !e.currentTarget.contains(to) && to !== button.current) setOpen(false);
+						}}
+						className="absolute top-full left-0 z-30 mt-2 w-full max-w-md scroll-my-6"
+					>
+						<RangeCalendar
+							mode="single"
+							start={value}
+							end={value}
+							onPick={(date) => {
+								onChange(date);
+								close();
+							}}
+							onClose={close}
+						/>
+					</div>
+				)}
+			</div>
+			{value && (
+				<button
+					type="button"
+					onClick={() => {
+						onChange('');
+						button.current?.focus();
+					}}
+					className="text-sm leading-normal font-semibold text-med-blue underline max-md:min-h-11"
+				>
+					Clear date
+				</button>
+			)}
+		</div>
+	);
+}
+const noEvents = new Map<string, DayEvent[]>();
 
 const prompts = { single: 'date', start: 'start date', end: 'end date' };
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -122,8 +189,8 @@ interface CalendarProps {
 	mode: 'single' | 'start' | 'end';
 	start: string;
 	end: string;
-	/** The team's events by day (eventDays), marked and named. */
-	events: Map<string, DayEvent[]>;
+	/** The team's events by day (eventDays), marked and named. Left out, there's no list under the weeks. */
+	events?: Map<string, DayEvent[]>;
 	onPick: (date: string) => void;
 	onClose: () => void;
 }
@@ -138,7 +205,8 @@ interface CalendarProps {
  * Arrow keys move by day and week, Page Up and Down by month (with Shift, a year), Home and End to
  * the week's ends, Enter picks, Escape closes.
  */
-export function RangeCalendar({ mode, start, end, events, onPick, onClose }: CalendarProps) {
+export function RangeCalendar({ mode, start, end, events: teamEvents, onPick, onClose }: CalendarProps) {
+	const events = teamEvents ?? noEvents;
 	const [focused, setFocused] = useState(() => (mode === 'end' ? end || start : start) || today());
 	const [hovered, setHovered] = useState<string | null>(null);
 	// Whether the arrow keys chose the focused day, which then counts as pointed at
@@ -351,22 +419,24 @@ export function RangeCalendar({ mode, start, end, events, onPick, onClose }: Cal
 			</table>
 
 			{/* The days' own labels name their events to a screen reader */}
-			<div aria-hidden="true" className="pt-1">
-				<div className={`flex flex-col overflow-hidden px-1 text-sm leading-normal ${list.height}`}>
-					{rows.map((event, i) => (
-						<p key={event.id} className="flex h-8 shrink-0 items-center gap-2">
-							<span className="h-1 w-3 shrink-0 rounded-full bg-med-blue" />
-							<span className="shrink-0 text-med-blue tabular-nums">
-								{format(dayOf(event), { day: 'numeric' })} {format(dayOf(event), { month: 'short' }).slice(0, 3)}
-								{dayOf(event).slice(0, 4) !== month.slice(0, 4) && ` ${dayOf(event).slice(0, 4)}`}
-							</span>
-							<span className="min-w-0 truncate">{event.name}</span>
-							{i === rows.length - 1 && named.length > rows.length && <span className="ml-auto shrink-0 text-med-blue">+{named.length - rows.length} more</span>}
-						</p>
-					))}
-					{!rows.length && <p className="my-auto text-center text-med-blue">No team events from here on</p>}
+			{teamEvents && (
+				<div aria-hidden="true" className="pt-1">
+					<div className={`flex flex-col overflow-hidden px-1 text-sm leading-normal ${list.height}`}>
+						{rows.map((event, i) => (
+							<p key={event.id} className="flex h-8 shrink-0 items-center gap-2">
+								<span className="h-1 w-3 shrink-0 rounded-full bg-med-blue" />
+								<span className="shrink-0 text-med-blue tabular-nums">
+									{format(dayOf(event), { day: 'numeric' })} {format(dayOf(event), { month: 'short' }).slice(0, 3)}
+									{dayOf(event).slice(0, 4) !== month.slice(0, 4) && ` ${dayOf(event).slice(0, 4)}`}
+								</span>
+								<span className="min-w-0 truncate">{event.name}</span>
+								{i === rows.length - 1 && named.length > rows.length && <span className="ml-auto shrink-0 text-med-blue">+{named.length - rows.length} more</span>}
+							</p>
+						))}
+						{!rows.length && <p className="my-auto text-center text-med-blue">No team events from here on</p>}
+					</div>
 				</div>
-			</div>
+			)}
 		</div>
 	);
 }
