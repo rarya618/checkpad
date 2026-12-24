@@ -1,5 +1,3 @@
-Questions for {{{ADDRESS}}} · from {{{INVITER}}}
-
 Thanks for joining the waitlist
 
 Hi there, it’s great to have you here.
@@ -18,7 +16,7 @@ We read every answer ourselves. If Checkpad is a good fit for your group, we’l
 
 Thanks again, and we’re looking forward to hearing about your events.
 
-{{{INVITER}}}
+Russ
 Checkpad
 
 Checkpad helps community groups check people in at their events. Real Checkpad emails come from noreply@checkpad.app and only link to manage.checkpad.app. Didn’t join the waitlist? You can ignore this email.
