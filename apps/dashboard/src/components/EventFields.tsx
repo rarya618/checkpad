@@ -302,23 +302,26 @@ export function CheckInScheduleFields({ form, update, now = new Date() }: { form
 					? 'That time has passed: close it yourself'
 					: `Closes by itself at ${formatTime(closesAt, form.timeZone)}`;
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<SelectField label="Open self check-in" value={form.autoOpen} onChange={(e) => update('autoOpen', e.target.value)} hint={openHint}>
-				<option value="">With the switch</option>
-				{AUTO_OPEN_MINUTES.map((m) => (
-					<option key={m} value={String(m)} data-detail={at(times?.start, -m)}>
-						{m === 0 ? 'At the start' : `${duration(m)} before`}
-					</option>
-				))}
-			</SelectField>
-			<SelectField label="Close self check-in" value={form.autoClose} onChange={(e) => update('autoClose', e.target.value)} hint={closeHint}>
-				<option value="">With the switch</option>
-				{AUTO_CLOSE_MINUTES.map((m) => (
-					<option key={m} value={String(m)} data-detail={at(times?.end, m)}>
-						{m === 0 ? 'At the end' : `${duration(m)} after`}
-					</option>
-				))}
-			</SelectField>
+		// Side by side only where the longest option fits: beside the sidebar, the window's width doesn't say
+		<div className="@container">
+			<div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
+				<SelectField label="Open self check-in" value={form.autoOpen} onChange={(e) => update('autoOpen', e.target.value)} hint={openHint}>
+					<option value="">With the switch</option>
+					{AUTO_OPEN_MINUTES.map((m) => (
+						<option key={m} value={String(m)} data-detail={at(times?.start, -m)}>
+							{m === 0 ? 'At the start' : `${duration(m)} before`}
+						</option>
+					))}
+				</SelectField>
+				<SelectField label="Close self check-in" value={form.autoClose} onChange={(e) => update('autoClose', e.target.value)} hint={closeHint}>
+					<option value="">With the switch</option>
+					{AUTO_CLOSE_MINUTES.map((m) => (
+						<option key={m} value={String(m)} data-detail={at(times?.end, m)}>
+							{m === 0 ? 'At the end' : `${duration(m)} after`}
+						</option>
+					))}
+				</SelectField>
+			</div>
 		</div>
 	);
 }
