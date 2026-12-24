@@ -1,13 +1,13 @@
 Questions for {{{ADDRESS}}} · from {{{INVITER}}}
 
-Tell us about your events
+Thanks for joining the waitlist
 
-You joined the Checkpad waitlist. Before we invite you, we’d like to know about you, your group, how your events run and what you’d use Checkpad for.
+We’d love to hear about your group: the events you run, how many people come along, and what you’d like Checkpad to help with.
 
 Answer the questions:
 
 {{{LINK}}}
 
-There are eight, and you don’t need to sign in. We read every answer, and if Checkpad suits your group we’ll email you an invite.
+It’s eight quick questions, with no need to sign in. We read every answer, and we’ll email you an invite if Checkpad is a good fit.
 
-Checkpad checks people in at events. Real Checkpad emails come from noreply@checkpad.app and only link to manage.checkpad.app. Didn’t join the waitlist? You can ignore this.
+Checkpad helps community groups check people in at their events. Real Checkpad emails come from noreply@checkpad.app and only link to manage.checkpad.app. Didn’t join the waitlist? You can ignore this email.
