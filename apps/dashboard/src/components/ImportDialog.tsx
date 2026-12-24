@@ -1,5 +1,5 @@
 import { buttonClass } from '@checkpad/shared/button';
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import alert from '../assets/alert.svg';
 import chevron from '../assets/chevron-small.svg';
 import fileIcon from '../assets/file.svg';
@@ -7,6 +7,7 @@ import upload from '../assets/upload.svg';
 import x from '../assets/x.svg';
 import { importCount, planImport, skippedCount, sourceName, type ImportError, type ImportOptions, type ImportPlan } from '../lib/attendeeImport';
 import { useDeclines } from '../lib/declines';
+import { useDrop, useStrayDropGuard } from '../lib/fileDrop';
 import { useRequests } from '../lib/requests';
 import { markDeclinesRecorded, setImportedQuestions, type DashboardEvent } from '../lib/events';
 import { useMe } from '../lib/organisers';
@@ -25,9 +26,11 @@ interface Props {
 	/** Called after importing, so the toast's Details can reopen the summary. */
 	onImported?: (plan: ImportPlan) => void;
 	done?: ImportPlan;
+	/** Already chosen or dropped on the page behind (the empty list), so it's read straight away. */
+	file?: File;
 }
 
-export default function ImportDialog({ event, onClose, onImported, done }: Props) {
+export default function ImportDialog({ event, onClose, onImported, done, file: chosenBefore }: Props) {
 	const roster = useRoster(event.slug);
 	// Declines earlier imports saved, so this one updates them rather than saving them again
 	const declines = useDeclines(event);
@@ -48,20 +51,11 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 	// Questions whose answers aren't imported, starting from what this event's earlier imports chose
 	const leftOutBefore = Object.keys(event.importedQuestions).filter((q) => !event.importedQuestions[q]);
 	const [skipQuestions, setSkip] = useState<string[]>(leftOutBefore);
-	const [file, setFile] = useState<File | null>(null);
+	const [file, setFile] = useState<File | null>(chosenBefore ?? null);
 	const input = useRef<HTMLInputElement>(null);
 	const choose = () => input.current?.click();
 
-	// A file dropped beside the drop targets would otherwise open in the tab, leaving the dashboard
-	useEffect(() => {
-		const stop = (e: globalThis.DragEvent) => e.dataTransfer?.types.includes('Files') && e.preventDefault();
-		window.addEventListener('dragover', stop);
-		window.addEventListener('drop', stop);
-		return () => {
-			window.removeEventListener('dragover', stop);
-			window.removeEventListener('drop', stop);
-		};
-	}, []);
+	useStrayDropGuard();
 
 	const plan = result && 'added' in result ? result : null;
 	const error = result && 'kind' in result ? result : null;
@@ -88,6 +82,12 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 		setSkip(leftOutBefore);
 		await replan(chosen, { skipQuestions: leftOutBefore, addWaitlist: addWaitlistByDefault });
 	}
+
+	useEffect(() => {
+		if (chosenBefore) read(chosenBefore);
+		// Once, as it opens
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	// A file read before the saved declines arrived is read again with them
 	const declinesLoaded = declines !== undefined && requests !== undefined;
@@ -210,6 +210,8 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 					onChoose={done ? undefined : choose}
 					onDrop={done ? undefined : read}
 				/>
+			) : file ? (
+				<FileRow name={file.name} detail="Reading the file…" />
 			) : (
 				<DropZone onChoose={choose} onDrop={read} />
 			)}
@@ -287,32 +289,6 @@ export default function ImportDialog({ event, onClose, onImported, done }: Props
 			)}
 		</Dialog>
 	);
-}
-
-/** Drag and drop for the picker and the chosen file's row: dropping a CSV reads it. */
-function useDrop(onDrop?: (file: File) => void) {
-	const [over, setOver] = useState(false);
-	if (!onDrop) return { over: false, handlers: {} };
-	return {
-		over,
-		handlers: {
-			onDragOver: (e: DragEvent) => {
-				if (![...e.dataTransfer.types].includes('Files')) return;
-				e.preventDefault();
-				e.dataTransfer.dropEffect = 'copy';
-				setOver(true);
-			},
-			onDragLeave: (e: DragEvent) => {
-				if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-			},
-			onDrop: (e: DragEvent) => {
-				e.preventDefault();
-				setOver(false);
-				const dropped = e.dataTransfer.files[0];
-				if (dropped) onDrop(dropped);
-			},
-		},
-	};
 }
 
 /** Before a file is chosen: the whole box picks one, and takes a dropped file. */
