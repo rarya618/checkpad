@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { CHECKPAD_USES, EVENT_FREQUENCIES, EVENT_SIZES, REGISTRATION_PLATFORMS } from '../../packages/shared/src/screening.ts';
 import { onDashboardDomain } from '../lib/organisers.js';
+import { CHOICES } from '../lib/screening.js';
 import { clearFirestore } from '../scripts/emulator.ts';
 
 const PROJECT = 'demo-checkpad';
@@ -909,5 +911,97 @@ describe('POST /admin/organisers/:email/invite', () => {
 		assert.equal((await resend('new@example.com')).status, 401);
 		assert.equal((await resend('new@example.com', await tokenFor('priya@example.com'))).status, 403);
 		assert.equal((await resend('mel@example.com', await tokenFor('ada@example.com'))).status, 403);
+	});
+});
+
+describe('the waitlist’s questions', () => {
+	const answers = { group: ' Rust Sydney ', groupUrl: 'meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['walk-ins', 'self-check-in', 'walk-ins'] };
+	async function send(email: string, token?: string) {
+		const res = await fetch(`${API}/admin/waitlist/${encodeURIComponent(email)}/questions`, { method: 'POST', headers: { ...(token && { authorization: `Bearer ${token}` }) } });
+		return { status: res.status, body: await res.json() };
+	}
+	const saved = async (email = 'casey@example.com') => (await db.doc(`screenings/${email}`).get()).data();
+	const emails = async (email = 'casey@example.com') => (await db.collection('emulatorOutbox').where('to', '==', email).get()).docs.map((d) => d.data()).filter((d) => d.template === 'questions');
+	/** Sends Casey the questions; resolves with the token in the emailed link. */
+	async function sent() {
+		assert.equal((await send('casey@example.com', await tokenFor('boss@example.com'))).status, 200);
+		return new URL((await emails())[0].variables.LINK).searchParams.get('t')!;
+	}
+
+	beforeEach(async () => {
+		assert.ok(AUTH, 'Run with the Auth emulator so FIREBASE_AUTH_EMULATOR_HOST is set');
+		await fetch(`http://${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+		await db.doc('admins/boss@example.com').set({ role: 'super-admin', teamId: null, invitedAt: at(0), name: 'Boss', lastSignInAt: at(0) });
+		await db.doc('admins/priya@example.com').set({ role: 'organiser', teamId: 'team-test', invitedAt: at(0), name: 'Priya', lastSignInAt: at(0) });
+		for (const email of ['casey@example.com', 'priya@example.com']) await db.collection('waitlist').add({ email, createdAt: at(0) });
+	});
+
+	test('the choices match the form’s', () => {
+		const ids = (choices: readonly { id: string }[]) => choices.map((c) => c.id);
+		assert.deepEqual(CHOICES, { size: ids(EVENT_SIZES), frequency: ids(EVENT_FREQUENCIES), platform: ids(REGISTRATION_PLATFORMS), uses: ids(CHECKPAD_USES) });
+	});
+
+	test('a super admin emails them, and the link opens and saves the answers without giving access', async () => {
+		const token = await sent();
+		const [email] = await emails();
+		assert.match(email.variables.LINK, /^https:\/\/manage\.checkpad\.app\/questions\?t=/);
+		assert.equal(email.variables.INVITER, 'Boss');
+		assert.ok((await saved())?.sentAt);
+		assert.deepEqual(await call('/questions/open', { token }), { status: 200, body: { answered: false }, cache: 'no-store' });
+		assert.equal((await call('/questions/answer', { token, ...answers })).status, 200);
+		const doc = await saved();
+		assert.deepEqual(doc?.answers, { group: 'Rust Sydney', groupUrl: 'https://meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['self-check-in', 'walk-ins'] });
+		assert.ok(doc?.answeredAt);
+		assert.equal((await db.doc('admins/casey@example.com').get()).exists, false);
+	});
+
+	test('answers are saved once, and the questions aren’t sent again after that', async () => {
+		const token = await sent();
+		await call('/questions/answer', { token, ...answers });
+		assert.deepEqual((await call('/questions/open', { token })).body, { answered: true });
+		const again = await call('/questions/answer', { token, ...answers, group: 'Changed' });
+		assert.deepEqual([again.status, again.body], [409, { error: 'already-answered' }]);
+		assert.equal((await saved())?.answers.group, 'Rust Sydney');
+	});
+
+	test('sending again uses the same link, three times in ten minutes at most, and not once it’s answered', async () => {
+		const boss = await tokenFor('boss@example.com');
+		for (let i = 0; i < 3; i++) assert.equal((await send('casey@example.com', boss)).status, 200);
+		assert.equal((await send('casey@example.com', boss)).status, 429);
+		const links = (await emails()).map((e) => e.variables.LINK);
+		assert.equal(links.length, 3);
+		assert.equal(new Set(links).size, 1);
+		await db.collection('waitlist').add({ email: 'done@example.com', createdAt: at(0) });
+		await db.doc('screenings/done@example.com').set({ token: 'x'.repeat(32), sentAt: at(0), sentBy: 'boss@example.com', answers });
+		assert.deepEqual(await send('done@example.com', boss), { status: 409, body: { error: 'already-answered' } });
+	});
+
+	test('only a super admin sends them, and only to someone waiting', async () => {
+		assert.equal((await send('casey@example.com')).status, 401);
+		assert.equal((await send('casey@example.com', await tokenFor('priya@example.com'))).status, 403);
+		const boss = await tokenFor('boss@example.com');
+		assert.deepEqual(await send('stranger@example.com', boss), { status: 404, body: { error: 'not-found' } });
+		assert.deepEqual(await send('priya@example.com', boss), { status: 409, body: { error: 'already-joined' } });
+		assert.equal(await saved(), undefined);
+	});
+
+	test('a link that’s wrong, or whose person has been removed, does nothing', async () => {
+		const token = await sent();
+		for (const bad of [undefined, '', 'nope', 'x'.repeat(32), { x: 1 }]) assert.equal((await call('/questions/open', { token: bad })).status, 404);
+		await db.doc('screenings/casey@example.com').delete();
+		assert.equal((await call('/questions/answer', { token, ...answers })).status, 404);
+		assert.equal(await saved(), undefined);
+	});
+
+	test('refuses missing or made-up answers', async () => {
+		const token = await sent();
+		for (const wrong of [
+			{ group: ' ' }, { group: 'x'.repeat(101) }, { size: 'huge' }, { frequency: undefined }, { platform: 'other' }, { uses: [] }, { uses: ['mining'] }, { uses: 'walk-ins' },
+			{ groupUrl: 'javascript:alert(1)' }, { groupUrl: 'not a link' }, { nextEvent: '2027-02-31' }, { nextEvent: 'soon' },
+		]) assert.equal((await call('/questions/answer', { token, ...answers, ...wrong })).status, 400, JSON.stringify(wrong));
+		assert.equal((await saved())?.answers, undefined);
+		const { groupUrl, nextEvent, ...needed } = answers;
+		assert.equal((await call('/questions/answer', { token, ...needed, platform: 'other', platformOther: 'TryBooking' })).status, 200);
+		assert.equal((await saved())?.answers.platformOther, 'TryBooking');
 	});
 });

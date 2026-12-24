@@ -1,5 +1,6 @@
 // Routes for the check-in API, the dashboard's sign-in emails and codes (organisers.ts), deleting
-// and setting up teams (teams.ts), and changing, removing and re-inviting organisers (admins.ts).
+// and setting up teams (teams.ts), changing, removing and re-inviting organisers (admins.ts), and
+// the questions people on the waitlist answer (screening.ts).
 // Both sites reach it at /api/... through a Hosting rewrite (firebase.json), so requests arrive
 // with the /api prefix; called directly (or in the emulator) they don't. Both work.
 import type { ApiError } from '@checkpad/shared/api';
@@ -13,6 +14,7 @@ import type { Mailer } from './email.js';
 import { reportError } from './monitoring.js';
 import { sendSignInLink, signInWithCode } from './organisers.js';
 import { allowAttempt, DAY_MS, searchRateLimit } from './rateLimit.js';
+import { answerQuestions, openQuestions, sendQuestions } from './screening.js';
 import { deleteTeam, setUpTeam } from './teams.js';
 
 const SLUG = '([a-z0-9-]+)';
@@ -25,6 +27,8 @@ const SIGN_IN_CODE_ROUTE = /^\/auth\/sign-in-code\/?$/;
 const ADMIN_TEAM_ROUTE = /^\/admin\/teams\/([A-Za-z0-9_-]+)\/?$/;
 const ONBOARDING_TEAM_ROUTE = /^\/onboarding\/team\/?$/;
 const ADMIN_INVITE_ROUTE = /^\/admin\/organisers\/([^/]+)\/invite\/?$/;
+const ADMIN_QUESTIONS_ROUTE = /^\/admin\/waitlist\/([^/]+)\/questions\/?$/;
+const QUESTIONS_ROUTE = /^\/questions\/(open|answer)\/?$/;
 const ADMIN_ORGANISER_ROUTE = /^\/admin\/organisers\/([^/]+)\/?$/;
 
 // Sign-in emails per network and per address in ten minutes: plenty for organisers who mistype
@@ -38,6 +42,10 @@ const SIGN_IN_LIMIT_PER_EMAIL = 5;
 const CODE_LIMIT_PER_IP = 30;
 const CODE_LIMIT_PER_EMAIL = 10;
 const CODE_LIMIT_PER_EMAIL_PER_DAY = 30;
+
+// Opening and answering the waitlist's questions, per network in ten minutes. The links can't be
+// guessed; this keeps a script from running up database reads
+const QUESTIONS_LIMIT_PER_IP = 60;
 
 /** The attendee's address: Hosting's CDN passes it on; otherwise the first forwarded hop. */
 function clientIp(req: Request) {
@@ -120,6 +128,19 @@ export function createHandler(db: Firestore, auth: Auth, mail: () => Mailer) {
 				if (req.method === 'PATCH') return void res.json(await editOrganiser(db, auth, req.headers.authorization, id, (req.body ?? {}) as Record<string, unknown>));
 				if (req.method === 'DELETE') return void res.json(await removeOrganiser(db, auth, req.headers.authorization, id));
 				return fail(res, 405, 'invalid');
+			}
+			if ((match = path.match(ADMIN_QUESTIONS_ROUTE))) {
+				if (req.method !== 'POST') return fail(res, 405, 'invalid');
+				res.set('Cache-Control', 'no-store');
+				return void res.json(await sendQuestions(db, auth, mail, req.headers.authorization, decodeURIComponent(match[1])));
+			}
+			// POSTs, so the link's token stays out of the request logs
+			if ((match = path.match(QUESTIONS_ROUTE))) {
+				if (req.method !== 'POST') return fail(res, 405, 'invalid');
+				res.set('Cache-Control', 'no-store');
+				if (!(await allowAttempt(db, clientIp(req), 'questions', Date.now(), QUESTIONS_LIMIT_PER_IP))) return fail(res, 429, 'rate-limited');
+				const run = match[1] === 'open' ? openQuestions : answerQuestions;
+				return void res.json(await run(db, (req.body ?? {}) as Record<string, unknown>));
 			}
 			if (ONBOARDING_TEAM_ROUTE.test(path)) {
 				if (req.method !== 'POST') return fail(res, 405, 'invalid');

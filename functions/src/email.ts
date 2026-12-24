@@ -19,6 +19,8 @@ export const resendApiKey = defineSecret('RESEND_API_KEY');
 const TEMPLATE_IDS = {
 	'sign-in': '55f20e5c-39dc-4f6d-b441-5dfb0a533835',
 	invite: '429a2401-57d7-4ad2-91e6-0eef0d6e8ee2',
+	// Not in Resend yet: create and publish it, then put its ID here before deploying
+	questions: '',
 };
 
 interface TemplateVariables {
@@ -26,6 +28,8 @@ interface TemplateVariables {
 	'sign-in': { ADDRESS: string; CODE: string; LINK: string; SENT_AT: string };
 	/** functions/emails/invite.html */
 	invite: { SUBJECT: string; INVITER: string; JOINED: string; ACCESS: string; NEXT: string; ADDRESS: string; LINK: string };
+	/** functions/emails/questions.html */
+	questions: { INVITER: string; ADDRESS: string; LINK: string };
 }
 
 export type TemplateName = keyof TemplateVariables;
@@ -50,6 +54,7 @@ const RETRIES = 3;
 function resendMailer(apiKey: string): Mailer {
 	const resend = new Resend(apiKey);
 	return async ({ to, template, variables, idempotencyKey }) => {
+		if (!TEMPLATE_IDS[template]) throw new Error(`The ${template} email isn’t in Resend yet (TEMPLATE_IDS)`);
 		for (let attempt = 0; ; attempt++) {
 			const { data, error } = await resend.emails.send(
 				{ to, template: { id: TEMPLATE_IDS[template], variables: { ...variables } } },

@@ -95,6 +95,7 @@ beforeEach(async () => {
 		await setDoc(doc(db, 'events/mel/attendees/GOOGA101'), { firstName: 'Ana', lastName: 'Ruiz', email: 'ana@example.com', source: 'bevy', checkedInAt: null });
 		await setDoc(doc(db, 'rateLimits/abc'), { count: 1 });
 		await setDoc(doc(db, 'signInCodes/abc'), { wrongTries: 0 });
+		await setDoc(doc(db, 'screenings/casey@example.com'), { token: 'abc', sentAt: Timestamp.now(), sentBy: 'boss@example.com', answers: { group: 'Rust Sydney' } });
 		await setDoc(doc(db, 'waitlist/w1'), { email: 'someone@example.com', createdAt: Timestamp.now() });
 	});
 });
@@ -107,7 +108,7 @@ const tom = () => as('tom@example.com');
 const mel = () => as('mel@example.com');
 const ada = () => as('ada@example.com');
 
-const LOCKED = ['events/syd', 'events/syd/attendees/GOOGA001', 'events/syd/draw/GOOGA002', 'admins/priya@example.com', 'teams/sydney', 'slugs/sydney-meetup', 'rateLimits/abc', 'signInCodes/abc'];
+const LOCKED = ['events/syd', 'events/syd/attendees/GOOGA001', 'events/syd/draw/GOOGA002', 'admins/priya@example.com', 'teams/sydney', 'slugs/sydney-meetup', 'rateLimits/abc', 'signInCodes/abc', 'screenings/casey@example.com'];
 
 const outsiders: [string, () => Firestore][] = [
 	['a visitor', visitor],
@@ -1025,5 +1026,31 @@ describe('joining the waitlist', () => {
 		for (const db of [visitor, boss]) {
 			await assertFails(updateDoc(doc(db(), 'waitlist/w1'), { email: 'other@example.com' }));
 		}
+	});
+});
+
+describe('the waitlist’s questions', () => {
+	const ref = (db: Firestore) => doc(db, 'screenings/casey@example.com');
+	const declined = { declinedAt: serverTimestamp(), declinedBy: 'boss@example.com' };
+
+	test('only super admins see and delete the answers', async () => {
+		for (const db of [ada, priya, tom]) {
+			await assertFails(getDoc(ref(db())));
+			await assertFails(getDocs(collection(db(), 'screenings')));
+			await assertFails(updateDoc(ref(db()), declined));
+			await assertFails(deleteDoc(ref(db())));
+		}
+		await assertSucceeds(getDocs(collection(boss(), 'screenings')));
+		await assertSucceeds(deleteDoc(ref(boss())));
+	});
+
+	test('a super admin declines someone and takes it back, as themselves, and changes nothing else', async () => {
+		await assertSucceeds(updateDoc(ref(boss()), declined));
+		await assertSucceeds(updateDoc(ref(boss()), { declinedAt: deleteField(), declinedBy: deleteField() }));
+		await assertFails(updateDoc(ref(boss()), { ...declined, declinedBy: 'priya@example.com' }));
+		await assertFails(updateDoc(ref(boss()), { declinedAt: serverTimestamp() }));
+		await assertFails(updateDoc(ref(boss()), { answers: { group: 'Other' } }));
+		await assertFails(updateDoc(ref(boss()), { token: 'def' }));
+		await assertFails(setDoc(doc(boss(), 'screenings/new@example.com'), { token: 'abc' }));
 	});
 });

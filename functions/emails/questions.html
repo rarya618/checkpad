@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>A few questions about your events</title>
+<!-- Sent when a super admin sends someone on the waitlist the questions (functions/src/screening.ts).
+     Subject (set in Resend with --subject): A few questions about your events. Variables: INVITER,
+     ADDRESS, LINK. Matches invite.html, dark styles and all. -->
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .page { background: #112d4e !important; }
+  .top { border-top-color: #3f72af !important; }
+  .rule { border-color: #1c3d65 !important; }
+  .ink { color: #f9f7f7 !important; }
+  .soft { color: #dbe2ef !important; }
+  .panel { background: #1c3d65 !important; color: #f9f7f7 !important; }
+  .button { background: #dbe2ef !important; }
+  .button a { color: #112d4e !important; }
+  .logo-light { display: none !important; }
+  .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }
+}
+</style>
+<!-- Plus Jakarta Sans where the client loads web fonts (Apple Mail, Thunderbird, Samsung Mail),
+     the system stack elsewhere. One variable file for every weight here (400–800), self-hosted
+     beside the logo so opening the email tells no one else. Desktop Outlook skips the stack and
+     falls back to Times New Roman, so it gets Arial instead. -->
+<style>
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('https://checkpad.app/email/plus-jakarta-sans.woff2') format('woff2'); }
+</style>
+<!--[if mso]><style>* { font-family: Arial, sans-serif !important; }</style><![endif]-->
+<!-- Outlook's own dark mode: the light logo. Its own block, so a client that drops it keeps the rest -->
+<style>
+[data-ogsc] .logo-light { display: none !important; }
+[data-ogsc] .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }
+</style>
+<!-- iOS Mail turns addresses into links: keep them looking like the text around them -->
+<style>
+a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font: inherit !important; }
+</style>
+</head>
+<body class="page" style="margin:0;padding:0;background:#ffffff;">
+<!-- The inbox preview: who, and what to do next -->
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">You joined the Checkpad waitlist. Tell us about your group before we invite you.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" class="page top" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-top:4px solid #112d4e;">
+<tr><td align="center" style="padding:0 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+<!-- Letterhead: who it's from and who it's for. Addresses sit in an anchor with no href so Gmail
+     doesn't turn them into blue links. -->
+<tr><td class="rule" style="padding:28px 16px 20px;border-bottom:1px solid #dbe2ef;">
+<img class="logo-light" src="https://checkpad.app/email/checkpad-logo.png" width="146" height="32" alt="checkpad" style="display:block;border:0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:24px;line-height:32px;font-weight:800;color:#112d4e;">
+<img class="logo-dark" src="https://checkpad.app/email/checkpad-logo-light.png" width="146" height="32" alt="checkpad" style="display:none;max-height:0;overflow:hidden;border:0;">
+<p class="soft" style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#3f72af;">Questions for <a class="ink" style="font-weight:600;color:#112d4e;text-decoration:none;">{{{ADDRESS}}}</a> <span style="white-space:nowrap;">· from {{{INVITER}}}</span></p>
+</td></tr>
+
+<tr><td style="padding:28px 16px 32px;">
+<h1 class="ink" style="margin:0;font-size:24px;line-height:1.25;font-weight:800;color:#112d4e;">Tell us about your events</h1>
+<p class="ink" style="margin:8px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">You joined the Checkpad waitlist. Before we invite you, we’d like to know about your group, how your events run and what you’d use Checkpad for.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;"><tr>
+<td class="button" align="center" style="background:#112d4e;border-radius:8px;"><a href="{{{LINK}}}" style="display:block;padding:12px 24px;font-size:16px;font-weight:700;line-height:1.5;color:#f9f7f7;text-decoration:none;border-radius:8px;">Answer the questions</a></td>
+</tr></table>
+<p class="soft" style="margin:12px 0 0;font-size:16px;line-height:1.5;color:#3f72af;">There are seven, and you don’t need to sign in. We read every answer, and if Checkpad suits your group we’ll email you an invite.</p>
+</td></tr>
+
+<!-- What Checkpad is, and how to tell a real Checkpad email -->
+<tr><td class="rule soft" style="padding:16px 16px 40px;border-top:1px solid #dbe2ef;font-size:14px;line-height:1.5;color:#3f72af;">
+Checkpad checks people in at events. Real Checkpad emails come from <a class="soft" style="color:#3f72af;text-decoration:none;">noreply@checkpad.app</a> and only link to <a class="soft" href="https://manage.checkpad.app" style="color:#3f72af;text-decoration:underline;">manage.checkpad.app</a>. Didn’t join the waitlist? You can ignore this.
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -9,6 +9,7 @@
     "./events": "./src/events.ts",
     "./countries": "./src/countries.ts",
     "./attendees": "./src/attendees.ts",
+    "./screening": "./src/screening.ts",
     "./format": "./src/format.ts",
     "./checkpad-logo.svg": "./assets/checkpad-logo.svg",
     "./checkpad-logo-light.svg": "./assets/checkpad-logo-light.svg",

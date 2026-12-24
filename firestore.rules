@@ -591,5 +591,17 @@ service cloud.firestore {
       allow create: if isValidWaitlistEntry();
       allow read, delete: if isSuperAdmin();
     }
+
+    // screenings/{email}: the questions sent to someone on the waitlist, and their answers. The
+    // functions write them (functions/src/screening.ts), since whoever answers isn't signed in;
+    // a super admin only declines someone, or takes that back, and deletes it with their entry.
+
+    match /screenings/{email} {
+      allow read, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin()
+        && changes().hasOnly(['declinedAt', 'declinedBy'])
+        && (!request.resource.data.keys().hasAny(['declinedAt', 'declinedBy'])
+          || (request.resource.data.declinedAt == request.time && request.resource.data.declinedBy == myEmail()));
+    }
   }
 }

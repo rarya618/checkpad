@@ -174,6 +174,34 @@ export interface AdminDoc {
 	addWaitlistOnImport?: boolean;
 }
 
+/**
+ * screenings/{email}: the questions sent to someone on the waitlist, and their answers
+ * (screening.ts). Only super admins read it.
+ */
+export interface ScreeningDoc {
+	/** In the emailed link: whoever has it can answer, once. */
+	token: string;
+	/** When the latest email went out; null until the first has. */
+	sentAt: Timestamp | null;
+	sentBy: string;
+	/** IDs from packages/shared/src/screening.ts. */
+	answers?: {
+		group: string;
+		groupUrl?: string;
+		size: string;
+		frequency: string;
+		platform: string;
+		platformOther?: string;
+		/** "2027-02-18" */
+		nextEvent?: string;
+		uses: string[];
+	};
+	answeredAt?: Timestamp;
+	/** Set when a super admin declines them, from the dashboard; nobody is told. */
+	declinedAt?: Timestamp;
+	declinedBy?: string;
+}
+
 /** slugs/{slug}: claims an event link (firestore.rules). */
 export interface SlugDoc {
 	eventId: string;
