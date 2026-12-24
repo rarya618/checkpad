@@ -43,6 +43,8 @@ export const CHECKPAD_USES = [
 ] as const satisfies Choice[];
 
 export interface ScreeningAnswers {
+	/** The person's own name. The form always asks; only answers from 1.17.0 can lack it. */
+	name?: string;
 	/** The meetup or community's name. */
 	group: string;
 	/** Its page, as a full web address; left out if it doesn't have one. */

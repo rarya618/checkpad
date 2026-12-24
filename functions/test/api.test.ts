@@ -915,7 +915,7 @@ describe('POST /admin/organisers/:email/invite', () => {
 });
 
 describe('the waitlist’s questions', () => {
-	const answers = { group: ' Rust Sydney ', groupUrl: 'meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['walk-ins', 'self-check-in', 'walk-ins'] };
+	const answers = { name: ' Devi Nair ', group: ' Rust Sydney ', groupUrl: 'meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['walk-ins', 'self-check-in', 'walk-ins'] };
 	async function send(email: string, token?: string) {
 		const res = await fetch(`${API}/admin/waitlist/${encodeURIComponent(email)}/questions`, { method: 'POST', headers: { ...(token && { authorization: `Bearer ${token}` }) } });
 		return { status: res.status, body: await res.json() };
@@ -950,7 +950,7 @@ describe('the waitlist’s questions', () => {
 		assert.deepEqual(await call('/questions/open', { token }), { status: 200, body: { answered: false }, cache: 'no-store' });
 		assert.equal((await call('/questions/answer', { token, ...answers })).status, 200);
 		const doc = await saved();
-		assert.deepEqual(doc?.answers, { group: 'Rust Sydney', groupUrl: 'https://meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['self-check-in', 'walk-ins'] });
+		assert.deepEqual(doc?.answers, { name: 'Devi Nair', group: 'Rust Sydney', groupUrl: 'https://meetup.com/rust-sydney', size: '31-100', frequency: 'monthly', platform: 'meetup', nextEvent: '2027-02-18', uses: ['self-check-in', 'walk-ins'] });
 		assert.ok(doc?.answeredAt);
 		assert.equal((await db.doc('admins/casey@example.com').get()).exists, false);
 	});
@@ -996,7 +996,7 @@ describe('the waitlist’s questions', () => {
 	test('refuses missing or made-up answers', async () => {
 		const token = await sent();
 		for (const wrong of [
-			{ group: ' ' }, { group: 'x'.repeat(101) }, { size: 'huge' }, { frequency: undefined }, { platform: 'other' }, { uses: [] }, { uses: ['mining'] }, { uses: 'walk-ins' },
+			{ name: ' ' }, { name: undefined }, { name: 'x'.repeat(101) }, { group: ' ' }, { group: 'x'.repeat(101) }, { size: 'huge' }, { frequency: undefined }, { platform: 'other' }, { uses: [] }, { uses: ['mining'] }, { uses: 'walk-ins' },
 			{ groupUrl: 'javascript:alert(1)' }, { groupUrl: 'not a link' }, { nextEvent: '2027-02-31' }, { nextEvent: 'soon' },
 		]) assert.equal((await call('/questions/answer', { token, ...answers, ...wrong })).status, 400, JSON.stringify(wrong));
 		assert.equal((await saved())?.answers, undefined);

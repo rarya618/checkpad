@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, OPERATOR } from '../lib/config';
 // Not in Figma. Keep it true to the code: what each part of Checkpad stores is in
 // firestore.rules, and analytics is in components/marketing/Analytics.astro. Update the date
 // whenever the substance changes. "privacy" is a reserved event link (RESERVED_SLUGS).
-const updated = '24 December 2026';
+const updated = '25 December 2026';
 const email = CONTACT_EMAIL;
 const operator = OPERATOR;
 
@@ -19,7 +19,7 @@ const sections: { title: string; body: Block[] }[] = [
 		title: 'If you join the waitlist',
 		body: [
 			'We store your email address and when you signed up. We only use it to contact you about setting up your first event.',
-			'We may email you a few questions first: your group’s name and page, how big and how often your events are, where people register, when the next one is and what you’d use Checkpad for. We store your answers with your email address, and only the people who run Checkpad see them. We use them to decide who to invite.',
+			'We may email you a few questions first: your name, your group’s name and page, how big and how often your events are, where people register, when the next one is and what you’d use Checkpad for. We store your answers with your email address, and only the people who run Checkpad see them. We use them to decide who to invite.',
 			'Your email address and answers stay on the list until you ask us to remove them.',
 		],
 	},

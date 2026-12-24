@@ -137,6 +137,8 @@ function WaitlistTable({ onInvite, onRead }: RowActions) {
 												{s.email.slice(0, 2).toUpperCase()}
 											</span>
 											<div className="flex min-w-0 flex-col gap-0.5 leading-normal">
+												{/* Known once they've answered the questions */}
+												{s.screening?.answers?.name && <p className="truncate text-sm font-semibold text-dark-blue">{s.screening.answers.name}</p>}
 												<p className="truncate text-sm text-dark-blue">{s.email}</p>
 												<p className="truncate text-sm text-med-blue">
 													Signed up {formatDate(new Date(s.signedUpAt), SYDNEY)}

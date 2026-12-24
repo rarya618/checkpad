@@ -82,6 +82,7 @@ batch.set(db.doc('screenings/devi@example.com'), {
 	sentAt: now,
 	sentBy: 'russal@example.com',
 	answers: {
+		name: 'Devi Nair',
 		group: 'Rust Sydney',
 		groupUrl: 'https://www.meetup.com/rust-sydney/',
 		size: '31-100',

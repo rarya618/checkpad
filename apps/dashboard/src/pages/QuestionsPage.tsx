@@ -62,6 +62,7 @@ type Uses = ScreeningAnswers['uses'];
 
 function Questions({ token, onDone }: { token: string; onDone: (state: QuestionsState | 'sent') => void }) {
 	const usesId = useId();
+	const [name, setName] = useState('');
 	const [group, setGroup] = useState('');
 	const [groupUrl, setGroupUrl] = useState('');
 	const [size, setSize] = useState('');
@@ -77,6 +78,7 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 	const url = groupUrl.trim() ? cleanTicketUrl(groupUrl) : '';
 	const past = nextEvent !== '' && nextEvent < today();
 	const problems = {
+		name: name.trim() ? null : 'Enter your name.',
 		group: group.trim() ? null : 'Enter your group’s name.',
 		groupUrl: url === null ? 'Enter a full web address, like meetup.com/your-group.' : null,
 		size: size ? null : 'Choose how many people usually come.',
@@ -90,7 +92,7 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 	const shown = (problem: string | null) => (attempted ? problem : null);
 
 	return (
-		<AuthLayout title="Tell us about your events" description="Seven questions about your group and how you’d use Checkpad. We read every answer before we invite anyone.">
+		<AuthLayout title="Tell us about your events" description="Eight questions about you, your group and how you’d use Checkpad. We read every answer before we invite anyone.">
 			<form
 				ref={ref}
 				noValidate
@@ -102,6 +104,7 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 					setFailed(false);
 					setBusy(true);
 					const problem = await sendAnswers(token, {
+						name: name.trim(),
 						group: group.trim(),
 						...(url && { groupUrl: url }),
 						size: size as ScreeningAnswers['size'],
@@ -118,6 +121,7 @@ function Questions({ token, onDone }: { token: string; onDone: (state: Questions
 					window.scrollTo(0, 0);
 				}}
 			>
+				<TextField label="What’s your name?" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={100} error={shown(problems.name)} />
 				<TextField label="What’s your group called?" value={group} onChange={(e) => setGroup(e.target.value)} placeholder="Tech Meetup" autoComplete="organization" maxLength={100} error={shown(problems.group)} />
 				<TextField
 					label="Where can we read about it? (optional)"

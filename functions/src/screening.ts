@@ -123,8 +123,9 @@ function day(value: unknown) {
 }
 
 export function parseAnswers(body: Record<string, unknown>): NonNullable<ScreeningDoc['answers']> {
+	const name = text(body.name, 100);
 	const group = text(body.group, 100);
-	if (!group) throw invalid();
+	if (!name || !group) throw invalid();
 	const platform = choice(body.platform, CHOICES.platform);
 	const platformOther = platform === 'other' ? text(body.platformOther, 100) : '';
 	if (platform === 'other' && !platformOther) throw invalid();
@@ -133,6 +134,7 @@ export function parseAnswers(body: Record<string, unknown>): NonNullable<Screeni
 	const groupUrl = webAddress(body.groupUrl);
 	const nextEvent = day(body.nextEvent);
 	return {
+		name,
 		group,
 		...(groupUrl && { groupUrl }),
 		size: choice(body.size, CHOICES.size),

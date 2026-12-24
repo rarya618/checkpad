@@ -186,6 +186,8 @@ export interface ScreeningDoc {
 	sentBy: string;
 	/** IDs from packages/shared/src/screening.ts. */
 	answers?: {
+		/** Missing only from answers sent to 1.17.0, which didn't ask. */
+		name?: string;
 		group: string;
 		groupUrl?: string;
 		size: string;

@@ -36,6 +36,7 @@ export default function AnswersDialog({ person, onInvite, onClose }: { person: W
 			title={a.group}
 			description={
 				<span className="break-words">
+					{a.name && `${a.name} · `}
 					{person.email}
 					{answeredAt && ` · Answered ${formatDate(answeredAt, 'Australia/Sydney')}`}
 				</span>

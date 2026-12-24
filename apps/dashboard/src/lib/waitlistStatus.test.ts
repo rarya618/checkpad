@@ -2,7 +2,7 @@ import type { ScreeningAnswers } from '@checkpad/shared/screening';
 import { describe, expect, it } from 'vitest';
 import { answerRows, waitlistCsv, waitlistPeople, type Screening } from './waitlistStatus';
 
-const answers: ScreeningAnswers = { group: 'Rust Sydney', size: '31-100', frequency: 'monthly', platform: 'other', platformOther: 'TryBooking', nextEvent: '2027-02-18', uses: ['self-check-in', 'walk-ins'] };
+const answers: ScreeningAnswers = { name: 'Devi Nair', group: 'Rust Sydney', size: '31-100', frequency: 'monthly', platform: 'other', platformOther: 'TryBooking', nextEvent: '2027-02-18', uses: ['self-check-in', 'walk-ins'] };
 const signup = (email: string) => ({ email, signedUpAt: '2026-12-20T00:00:00.000Z', entryIds: ['1'] });
 const screening = (s: Partial<Screening> = {}): Screening => ({ sentAt: new Date(), answeredAt: null, declined: false, ...s });
 
@@ -24,9 +24,10 @@ describe('waitlistPeople', () => {
 
 describe('answers in words', () => {
 	it('names their own platform and the day', () => expect(answerRows(answers)).toMatchObject({ size: '31 to 100', platform: 'TryBooking', nextEvent: 'Thu 18 February 2027', groupUrl: '' }));
+	it('leaves the name blank for answers from before the form asked', () => expect(answerRows({ ...answers, name: undefined }).name).toBe(''));
 	it('fills a CSV row for everyone, answered or not', () => {
 		const [head, ...rows] = waitlistCsv(waitlistPeople([signup('a'), signup('b')], new Map([['a', screening({ answers })]]), []));
 		expect(rows.map((r) => r.length)).toEqual([head.length, head.length]);
-		expect(rows[0].slice(2)).toEqual(['Answered', 'Rust Sydney', '', '31 to 100', 'About once a month', 'TryBooking', '2027-02-18', 'Attendees checking themselves in with a QR code; Adding people who turn up without registering']);
+		expect(rows[0].slice(2)).toEqual(['Answered', 'Devi Nair', 'Rust Sydney', '', '31 to 100', 'About once a month', 'TryBooking', '2027-02-18', 'Attendees checking themselves in with a QR code; Adding people who turn up without registering']);
 	});
 });
