@@ -11,6 +11,7 @@ import sliders from '../assets/sliders.svg';
 import undo from '../assets/undo.svg';
 import users from '../assets/users.svg';
 import { useCheckerNames } from '../components/AttendeeTable';
+import AutoDeclineDialog from '../components/AutoDeclineDialog';
 import EmptyState from '../components/EmptyState';
 import EventOverview from '../components/EventOverview';
 import FilterQuestionsDialog from '../components/FilterQuestionsDialog';
@@ -20,6 +21,7 @@ import PersonDialog, { type PersonRef } from '../components/PersonDialog';
 import PersonFlags from '../components/PersonFlags';
 import { answerOptions, decodeAnswerFilters, encodeAnswerFilter, matchesAnswers, NO_ANSWER, questionStats } from '../lib/answerFilters';
 import { sourceName } from '../lib/attendeeImport';
+import { autoDeclineMatch, type AutoDeclineMatch } from '../lib/autoDecline';
 import { downloadCsv } from '../lib/csv';
 import { useEvent, type DashboardEvent } from '../lib/events';
 import { flagInfo, flagsOf, historyOf, reliability, summaryOf, type Flag, type FlagId, type History } from '../lib/history';
@@ -56,6 +58,8 @@ interface Candidate {
 	ticketType?: string;
 	decision?: Decision;
 	decidedBy?: string;
+	/** The answer that declined them, when no organiser did. */
+	autoDeclined?: AutoDeclineMatch;
 	history: History | null;
 	note: PersonNote | null;
 	flags: Flag[];
@@ -96,6 +100,7 @@ export default function ApprovalsPage() {
 				...(r.answers && { answers: r.answers }),
 				...(r.ticketType && { ticketType: r.ticketType }),
 				...(r.decision && { decision: r.decision, decidedBy: r.decidedBy }),
+				...(r.autoDeclined && { autoDeclined: r.autoDeclined }),
 				...known([r.email], name),
 			};
 		});
@@ -148,6 +153,7 @@ export default function ApprovalsPage() {
 	const sort = (params.get('sort') ?? 'reliable') as Sort;
 	const [query, setQuery] = useState('');
 	const [choosingQuestions, setChoosingQuestions] = useState(false);
+	const [choosingDeclines, setChoosingDeclines] = useState(false);
 	// Entries fold to who, their record and the filter questions' answers; Expand all is remembered on this device
 	const [expandAll, setExpandAll] = useState(() => localStorage.getItem(EXPAND_KEY) === '1');
 	const [flipped, setFlipped] = useState<Set<string>>(new Set());
@@ -200,7 +206,9 @@ export default function ApprovalsPage() {
 
 	async function decideAll(list: Candidate[], decision: Decision | null) {
 		setSelected(new Set());
-		const results = await Promise.allSettled(list.map((c) => decide(event, c.ticket, decision)));
+		// Back to review stays there, even for someone their answers decline
+		const save = (c: Candidate) => decide(event, c.ticket, decision ?? (autoDeclineMatch(c.answers, event.autoDecline) ? 'review' : null));
+		const results = await Promise.allSettled(list.map(save));
 		const failed = results.filter((r) => r.status === 'rejected').length;
 		if (failed) return showProblem(`Couldn’t save ${failed === list.length ? 'that' : `${failed} of them`}. Check the connection and try again.`);
 		const who = list.length === 1 ? list[0].name || list[0].email : `${list.length} people`;
@@ -282,14 +290,23 @@ export default function ApprovalsPage() {
 										<span className="text-xs text-med-blue tabular-nums group-aria-pressed:text-dark-blue">{counts[v]}</span>
 									</button>
 								))}
-								<button
-									type="button"
-									onClick={() => setChoosingQuestions(true)}
-									className="ml-auto flex items-center gap-2 rounded-lg px-3 py-2 text-sm leading-normal font-semibold hover:bg-light-blue/50 max-md:min-h-11"
-								>
-									<img src={sliders} alt="" width={16} height={16} />
-									{event.filterQuestions.length ? 'Edit answer filters' : 'Filter by answers'}
-								</button>
+								<div className="flex flex-wrap items-center gap-1 md:ml-auto">
+									<button
+										type="button"
+										onClick={() => setChoosingDeclines(true)}
+										className="rounded-lg px-3 py-2 text-sm leading-normal font-semibold hover:bg-light-blue/50 max-md:min-h-11"
+									>
+										{Object.keys(event.autoDecline).length ? 'Edit auto-decline' : 'Auto-decline'}
+									</button>
+									<button
+										type="button"
+										onClick={() => setChoosingQuestions(true)}
+										className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm leading-normal font-semibold hover:bg-light-blue/50 max-md:min-h-11"
+									>
+										<img src={sliders} alt="" width={16} height={16} />
+										{event.filterQuestions.length ? 'Edit answer filters' : 'Filter by answers'}
+									</button>
+								</div>
 							</div>
 							{event.filterQuestions.length > 0 && (
 								<div className="flex flex-wrap items-end gap-3 pb-4">
@@ -414,6 +431,7 @@ export default function ApprovalsPage() {
 				)}
 			</div>
 			{choosingQuestions && <FilterQuestionsDialog event={event} stats={questionStats(candidates.map((c) => c.answers))} onClose={() => setChoosingQuestions(false)} />}
+			{choosingDeclines && <AutoDeclineDialog event={event} requests={requests ?? []} onClose={() => setChoosingDeclines(false)} />}
 			{person && <PersonDialog person={person} team={team} onClose={() => setPerson(null)} />}
 		</>
 	);
@@ -448,8 +466,8 @@ function CandidateRow({
 	const [record, ...more] = c.history ? summaryOf(c.history, day).split(' · ') : [];
 	// The event's filter questions first, as the ones the organisers decide on
 	const answers = Object.entries(c.answers ?? {}).sort(([a], [b]) => rank(event, a) - rank(event, b));
-	// Folded, only the filter questions' answers show, one short line each
-	const keyAnswers = answers.filter(([q]) => event.filterQuestions.includes(q));
+	// Folded, only the filter questions' answers show, one short line each, and the one that declined them
+	const keyAnswers = answers.filter(([q]) => event.filterQuestions.includes(q) || q === c.autoDeclined?.question);
 	const hidden = answers.length - keyAnswers.length;
 	const details = `details-${c.key}`;
 	return (
@@ -547,6 +565,7 @@ function CandidateRow({
 							{c.decision === 'approve' ? <CheckIcon /> : <CrossIcon />}
 							{c.decision === 'approve' ? 'Approved' : 'Declined'}
 						</span>
+						{c.autoDeclined && <span className="text-sm text-med-blue">by their answer</span>}
 						{c.decidedBy && <span className="text-sm text-med-blue">by {checkerName(c.decidedBy)}</span>}
 						<button type="button" aria-label={`Move ${label} back to review`} title="Back to review" onClick={() => onDecide(null)} className="rounded-lg p-1.5 hover:bg-light-blue/60">
 							<img src={undo} alt="" width={20} height={20} />

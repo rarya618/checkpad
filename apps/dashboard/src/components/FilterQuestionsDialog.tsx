@@ -1,6 +1,6 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { useState } from 'react';
-import type { QuestionStats } from '../lib/answerFilters';
+import { mostlyWrittenIn, type QuestionStats } from '../lib/answerFilters';
 import { MAX_FILTER_QUESTIONS, setFilterQuestions, type DashboardEvent } from '../lib/events';
 import { showProblem, showToast } from '../lib/toast';
 import Dialog from './Dialog';
@@ -73,7 +73,6 @@ export default function FilterQuestionsDialog({ event, stats, onClose }: { event
 function describe(s: QuestionStats) {
 	if (!s.answered) return 'Nobody waiting has answered it';
 	const answers = `${s.distinct} different answer${s.distinct === 1 ? '' : 's'}`;
-	// Most people writing something of their own: free text
-	if (s.distinct > 8 && s.distinct > s.answered / 2) return `${answers}, mostly written in: better searched than filtered`;
+	if (mostlyWrittenIn(s)) return `${answers}, mostly written in: better searched than filtered`;
 	return answers;
 }

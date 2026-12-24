@@ -8,7 +8,8 @@ type Answers = Record<string, string> | undefined;
 /** The value a filter takes for people who left the question blank. */
 export const NO_ANSWER = '';
 
-const key = (answer: string) => answer.trim().toLowerCase();
+/** Answers that differ only in case or the spaces around them are the same answer. */
+export const answerKey = (answer: string) => answer.trim().toLowerCase();
 
 export interface QuestionStats {
 	question: string;
@@ -26,12 +27,15 @@ export function questionStats(people: Answers[]): QuestionStats[] {
 			if (!answer.trim()) continue;
 			const s = seen.get(question) ?? { answered: 0, answers: new Set() };
 			s.answered++;
-			s.answers.add(key(answer));
+			s.answers.add(answerKey(answer));
 			seen.set(question, s);
 		}
 	}
 	return [...seen].map(([question, s]) => ({ question, answered: s.answered, distinct: s.answers.size }));
 }
+
+/** Most people wrote something of their own: free text. */
+export const mostlyWrittenIn = (s: QuestionStats) => s.distinct > 8 && s.distinct > s.answered / 2;
 
 export interface AnswerOption {
 	/** The answer as most people wrote it; NO_ANSWER for blank. */
@@ -49,9 +53,9 @@ export function answerOptions(people: Answers[], question: string): AnswerOption
 			blank++;
 			continue;
 		}
-		const spellings = groups.get(key(answer)) ?? new Map<string, number>();
+		const spellings = groups.get(answerKey(answer)) ?? new Map<string, number>();
 		spellings.set(answer, (spellings.get(answer) ?? 0) + 1);
-		groups.set(key(answer), spellings);
+		groups.set(answerKey(answer), spellings);
 	}
 	const options = [...groups.values()].map((spellings) => {
 		const [value] = [...spellings].sort((a, b) => b[1] - a[1])[0];
@@ -64,7 +68,7 @@ export function answerOptions(people: Answers[], question: string): AnswerOption
 /** Whether someone's answers pass every chosen filter (question → answer). */
 export function matchesAnswers(answers: Answers, filters: Map<string, string>) {
 	for (const [question, wanted] of filters) {
-		if (key(answers?.[question] ?? '') !== key(wanted)) return false;
+		if (answerKey(answers?.[question] ?? '') !== answerKey(wanted)) return false;
 	}
 	return true;
 }

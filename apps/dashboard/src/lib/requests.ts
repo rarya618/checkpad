@@ -5,8 +5,10 @@
 // import that finds them approved or declined there deletes the request, keeping only the outcome
 // for Analytics (approvals.ts). Organisers only (firestore.rules).
 import { collection, deleteField, doc, onSnapshot, serverTimestamp, updateDoc, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { useMemo } from 'react';
 import type { ImportSource } from './attendeeImport';
 import { myEmail } from './auth';
+import { withAutoDecline, type AutoDeclineMatch } from './autoDecline';
 import type { DashboardEvent } from './events';
 import { db } from './firebase';
 import { liveStore } from './live';
@@ -29,6 +31,10 @@ export interface ApprovalRequest {
 	decision?: Decision;
 	decidedAt?: Date;
 	decidedBy?: string;
+	/** The answer that declined them, when no organiser did (autoDecline.ts). */
+	autoDeclined?: AutoDeclineMatch;
+	/** An organiser put them back to review, so their answers don't decline them again. */
+	keptInReview?: boolean;
 }
 
 export function toRequest(d: QueryDocumentSnapshot): ApprovalRequest {
@@ -43,7 +49,8 @@ export function toRequest(d: QueryDocumentSnapshot): ApprovalRequest {
 		...(data.answers && { answers: data.answers }),
 		...(data.registeredAt && { registeredAt: data.registeredAt.toDate() }),
 		requestSeenAt: data.requestSeenAt.toDate(),
-		...(data.decision && { decision: data.decision, decidedAt: data.decidedAt?.toDate(), decidedBy: data.decidedBy }),
+		...(data.decision === 'review' && { keptInReview: true }),
+		...(data.decision && data.decision !== 'review' && { decision: data.decision, decidedAt: data.decidedAt?.toDate(), decidedBy: data.decidedBy }),
 	};
 }
 
@@ -51,13 +58,15 @@ const store = liveStore<ApprovalRequest[]>((eventId, emit, fail) =>
 	onSnapshot(collection(db, 'events', eventId, 'requests'), (snap) => emit(snap.docs.map(toRequest)), fail),
 );
 
-/** One event's approval requests, for organisers (the rules show them nobody else); undefined while they load or for anyone else. */
+/** One event's approval requests, with those its answers decline marked so, for organisers (the rules show them nobody else); undefined while they load or for anyone else. */
 export function useRequests(event: DashboardEvent | undefined, organiser = true) {
-	return store.use(organiser && event ? event.id : null);
+	const requests = store.use(organiser && event ? event.id : null);
+	const rule = event?.autoDecline;
+	return useMemo(() => requests && rule && withAutoDecline(requests, rule), [requests, rule]);
 }
 
-/** Approves or declines someone as the signed-in organiser, or undoes it with null. */
-export function decide(event: DashboardEvent, ticket: string, decision: Decision | null) {
+/** Approves or declines someone as the signed-in organiser, or undoes it with null; 'review' also stops their answers declining them. */
+export function decide(event: DashboardEvent, ticket: string, decision: Decision | 'review' | null) {
 	const ref = doc(db, 'events', event.id, 'requests', ticket);
 	return updateDoc(
 		ref,

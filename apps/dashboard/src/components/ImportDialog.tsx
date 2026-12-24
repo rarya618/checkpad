@@ -8,6 +8,7 @@ import x from '../assets/x.svg';
 import { importCount, planImport, skippedCount, sourceName, type ImportError, type ImportOptions, type ImportPlan } from '../lib/attendeeImport';
 import { useDeclines } from '../lib/declines';
 import { useDrop, useStrayDropGuard } from '../lib/fileDrop';
+import { answersDecide, autoDeclineMatch } from '../lib/autoDecline';
 import { useRequests } from '../lib/requests';
 import { markDeclinesRecorded, setImportedQuestions, type DashboardEvent } from '../lib/events';
 import { useMe } from '../lib/organisers';
@@ -119,6 +120,12 @@ export default function ImportDialog({ event, onClose, onImported, done, file: c
 	const known = new Set([...Object.keys(event.importedQuestions), ...roster.flatMap((a) => Object.keys(a.answers ?? {}))]);
 	const unseen = plan ? plan.allQuestions.filter((q) => !known.has(q)) : [];
 	const newQuestions = plan && unseen.length < plan.allQuestions.length ? unseen : [];
+
+	// Of the people waiting, those their answers decline (autoDecline.ts), unless an organiser has decided
+	const autoDeclined = (plan?.requests ?? []).filter((row) => {
+		const saved = requests?.find((r) => r.ticket === row.ticket);
+		return (!saved || answersDecide(saved)) && autoDeclineMatch(row.answers, event.autoDecline);
+	}).length;
 
 	function runImport() {
 		if (!plan) return;
@@ -260,7 +267,7 @@ export default function ImportDialog({ event, onClose, onImported, done, file: c
 						{plan.declines.length > 0 && <Tally label="Not coming" note="Declined, not going, cancelled or refunded: saved for Analytics" count={plan.declines.length} />}
 						{leaving.length > 0 && <Tally label="Taken off the list" note="No longer coming, and not checked in here" count={leaving.length} />}
 						{plan.requests.length > 0 && (
-							<Tally label="Waiting for approval" note={`Saved to Approvals, to review with their history${platform ? ` before you approve them on ${platform}` : ''}`} count={plan.requests.length} />
+							<Tally label="Waiting for approval" note={`Saved to Approvals, to review with their history${platform ? ` before you approve them on ${platform}` : ''}${autoDeclined ? `. Auto-decline declines ${autoDeclined}` : ''}`} count={plan.requests.length} />
 						)}
 						{plan.resolvedRequests.length > 0 && (
 							<Tally label="Approval settled" note={`Approved or declined${platform ? ` on ${platform}` : ''} since: off Approvals`} count={plan.resolvedRequests.length} />

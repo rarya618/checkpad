@@ -19,6 +19,7 @@ import {
 	type DocumentSnapshot,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import type { AutoDecline } from './autoDecline';
 import { db } from './firebase';
 import { liveStore } from './live';
 import { useMe, type Organiser } from './organisers';
@@ -60,6 +61,8 @@ export interface DashboardEvent extends CheckpadEvent {
 	declinesRecordedAt: string | null;
 	/** Registration questions Approvals offers as filters, chosen by the organisers. */
 	filterQuestions: string[];
+	/** Answers that decline someone on Approvals, by registration question (autoDecline.ts); empty for none. */
+	autoDecline: AutoDecline;
 }
 
 /** What New event and Event settings edit. */
@@ -101,6 +104,7 @@ function toEvent(snap: DocumentSnapshot): DashboardEvent {
 		migrated: Boolean(data.legacyId),
 		importedQuestions: data.importedQuestions ?? {},
 		filterQuestions: data.filterQuestions ?? [],
+		autoDecline: data.autoDecline ?? {},
 		declinesRecordedAt: iso(data.declinesRecordedAt),
 	};
 }
@@ -280,6 +284,11 @@ export function setImportedQuestions(event: DashboardEvent, questions: Record<st
 /** Chooses the registration questions Approvals filters by (at most MAX_FILTER_QUESTIONS, as firestore.rules allows). */
 export function setFilterQuestions(event: DashboardEvent, questions: string[]) {
 	return updateDoc(doc(db, 'events', event.id), { filterQuestions: questions.slice(0, MAX_FILTER_QUESTIONS) });
+}
+
+/** Chooses the answers that decline someone on Approvals (to at most MAX_FILTER_QUESTIONS questions, as firestore.rules allows). */
+export function setAutoDecline(event: DashboardEvent, autoDecline: AutoDecline) {
+	return updateDoc(doc(db, 'events', event.id), { autoDecline });
 }
 
 export const MAX_FILTER_QUESTIONS = 20;

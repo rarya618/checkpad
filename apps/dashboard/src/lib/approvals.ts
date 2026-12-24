@@ -3,7 +3,9 @@
 // on the platform deletes it and leaves only the ticket and the outcome here, no name or email; the
 // ticket finds them on the attendee list, for whether they came. Organisers only (firestore.rules).
 import { collection, onSnapshot } from 'firebase/firestore';
+import { useMemo } from 'react';
 import type { ApprovalOutcome } from './attendeeImport';
+import { withAutoDecline } from './autoDecline';
 import type { DashboardEvent } from './events';
 import { db } from './firebase';
 import { liveStore } from './live';
@@ -51,7 +53,8 @@ const store = liveStore<Record<string, Approvals>>((key, emit, fail) => {
 
 /** One event's approvals, for organisers; undefined while they load or for anyone else. */
 export function useApprovals(event: DashboardEvent, organiser: boolean) {
-	return store.use(organiser ? event.id : null)?.[event.id];
+	const approvals = store.use(organiser ? event.id : null)?.[event.id];
+	return useMemo(() => approvals && { ...approvals, waiting: withAutoDecline(approvals.waiting, event.autoDecline) }, [approvals, event.autoDecline]);
 }
 
 /**
