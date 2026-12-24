@@ -9,13 +9,12 @@
 <!-- Sent when a super admin sends someone on the waitlist the questions (functions/src/screening.ts).
      Subject (set in Resend with --subject): We’d love to hear about your events. Variables:
      INVITER, ADDRESS, LINK. Only LINK is shown; the other two stay declared because the API sends them.
-     Signed by Russ whoever sends it. Matches invite.html, dark styles and all. -->
+     Signed by Russ whoever sends it. Matches invite.html, dark styles and all, but roomier and with no dividers. -->
 <style>
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
 @media (prefers-color-scheme: dark) {
   .page { background: #112d4e !important; }
   .top { border-top-color: #3f72af !important; }
-  .rule { border-color: #1c3d65 !important; }
   .ink { color: #f9f7f7 !important; }
   .soft { color: #dbe2ef !important; }
   .panel { background: #1c3d65 !important; color: #f9f7f7 !important; }
@@ -51,27 +50,27 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 
 <!-- Letterhead: only the logo, since the letter is signed -->
-<tr><td class="rule" style="padding:28px 16px 20px;border-bottom:1px solid #dbe2ef;">
+<tr><td style="padding:40px 16px 0;">
 <img class="logo-light" src="https://checkpad.app/email/checkpad-logo.png" width="146" height="32" alt="checkpad" style="display:block;border:0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:24px;line-height:32px;font-weight:800;color:#112d4e;">
 <img class="logo-dark" src="https://checkpad.app/email/checkpad-logo-light.png" width="146" height="32" alt="checkpad" style="display:none;max-height:0;overflow:hidden;border:0;">
 </td></tr>
 
-<tr><td style="padding:28px 16px 32px;">
+<tr><td style="padding:48px 16px 0;">
 <h1 class="ink" style="margin:0;font-size:24px;line-height:1.25;font-weight:800;color:#112d4e;">Thanks for joining the waitlist</h1>
-<p class="ink" style="margin:8px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Hi there, it’s great to have you here.</p>
-<p class="ink" style="margin:16px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Checkpad makes arrivals easy. People scan a QR code and check themselves in, and you watch the room fill up from your laptop or phone.</p>
-<p class="ink" style="margin:16px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Every group runs its events a little differently, so we’d love to hear about yours: what you run, how many people come along, and what you’d like Checkpad to help with.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;"><tr>
+<p class="ink" style="margin:16px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Hi there, it’s great to have you here.</p>
+<p class="ink" style="margin:20px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Checkpad makes arrivals easy. People scan a QR code and check themselves in, and you watch the room fill up from your laptop or phone.</p>
+<p class="ink" style="margin:20px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Every group runs its events a little differently, so we’d love to hear about yours: what you run, how many people come along, and what you’d like Checkpad to help with.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:32px;"><tr>
 <td class="button" align="center" style="background:#112d4e;border-radius:8px;"><a href="{{{LINK}}}" style="display:block;padding:12px 24px;font-size:16px;font-weight:700;line-height:1.5;color:#f9f7f7;text-decoration:none;border-radius:8px;">Answer the questions</a></td>
 </tr></table>
-<p class="soft" style="margin:12px 0 0;font-size:16px;line-height:1.5;color:#3f72af;">It’s eight quick questions, with no need to sign in. If you’re not sure about one, your best guess is fine.</p>
-<p class="ink" style="margin:24px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">We read every answer ourselves. If Checkpad is a good fit for your group, we’ll email you an invite to get started.</p>
-<p class="ink" style="margin:16px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Thanks again, and we’re looking forward to hearing about your events.</p>
-<p class="ink" style="margin:16px 0 0;font-size:16px;line-height:1.5;color:#112d4e;"><a class="ink" style="font-weight:600;color:#112d4e;text-decoration:none;">Russ</a><br>Checkpad</p>
+<p class="soft" style="margin:16px 0 0;font-size:16px;line-height:1.5;color:#3f72af;">It’s eight quick questions, with no need to sign in. If you’re not sure about one, your best guess is fine.</p>
+<p class="ink" style="margin:32px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">We read every answer ourselves. If Checkpad is a good fit for your group, we’ll email you an invite to get started.</p>
+<p class="ink" style="margin:20px 0 0;font-size:16px;line-height:1.5;color:#112d4e;">Thanks again, and we’re looking forward to hearing about your events.</p>
+<p class="ink" style="margin:32px 0 0;font-size:16px;line-height:1.5;color:#112d4e;"><a class="ink" style="font-weight:600;color:#112d4e;text-decoration:none;">Russ</a><br>Checkpad</p>
 </td></tr>
 
 <!-- What Checkpad is, and how to tell a real Checkpad email -->
-<tr><td class="rule soft" style="padding:16px 16px 40px;border-top:1px solid #dbe2ef;font-size:14px;line-height:1.5;color:#3f72af;">
+<tr><td class="soft" style="padding:56px 16px 56px;font-size:14px;line-height:1.5;color:#3f72af;">
 Checkpad helps community groups check people in at their events. Real Checkpad emails come from <a class="soft" style="color:#3f72af;text-decoration:none;">noreply@checkpad.app</a> and only link to <a class="soft" href="https://manage.checkpad.app" style="color:#3f72af;text-decoration:underline;">manage.checkpad.app</a>. Didn’t join the waitlist? You can ignore this email.
 </td></tr>
 
