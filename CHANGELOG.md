@@ -4,6 +4,12 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.16.4 (2026-12-24)
+
+- [organisers] The dashboard's sidebar is a little wider, with more room for event names
+- [organisers] Dropdown arrows are larger, and the same size everywhere
+- [organisers] The dropdowns for opening and closing self check-in stack when there isn't room for them side by side, so their text is no longer cut off
+
 ## 1.16.3 (2026-12-24)
 
 - [organisers] Auto-decline on Approvals declines people by their answers to registration questions, now and in later imports. Move anyone back to review or approve them, and they stay that way
