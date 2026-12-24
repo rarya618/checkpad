@@ -5,7 +5,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { demoEvents, demoTeams } from './demo-events.ts';
-import type { AdminDoc, AttendeeDoc, EventDoc, SlugDoc, TeamDoc } from '../src/model.ts';
+import type { AdminDoc, AttendeeDoc, EventDoc, ScreeningDoc, SlugDoc, TeamDoc } from '../src/model.ts';
 
 // A demo- project with the emulator host always set, so this can never write to production.
 const PROJECT = 'demo-checkpad';
@@ -54,7 +54,8 @@ const notes: [string, { note: string; flagged: boolean }][] = [
 	['riley@example.com', { note: 'Messaged the speakers to recruit them, ahead of their first event', flagged: true }],
 ];
 
-// The marketing site's waitlist, which super admins see on the Organisers page. Alex signed up twice.
+// The marketing site's waitlist, which super admins see on the Waitlist page. Alex signed up twice.
+// Casey has been sent the questions and Devi has answered them.
 const waitlist = ['alex@example.com', 'casey@example.com', 'alex@example.com', 'devi@example.com'];
 
 // Triggers stay off while the data is wiped and written back. The wipe would otherwise run
@@ -75,6 +76,22 @@ for (const team of demoTeams) {
 batch.set(db.doc('teams/gdg-melbourne'), { name: 'GDG Melbourne', slug: 'gdg-melbourne', walkInTicketPrefix: 'CPWALKIN' } satisfies TeamDoc);
 const now = Timestamp.now();
 waitlist.forEach((email, i) => batch.set(db.collection('waitlist').doc(), { email, createdAt: Timestamp.fromMillis(now.toMillis() - (waitlist.length - i) * 86_400_000) }));
+batch.set(db.doc('screenings/casey@example.com'), { token: 'demo-questions-casey'.padEnd(32, '0'), sentAt: now, sentBy: 'russal@example.com' } satisfies ScreeningDoc);
+batch.set(db.doc('screenings/devi@example.com'), {
+	token: 'demo-questions-devi'.padEnd(32, '0'),
+	sentAt: now,
+	sentBy: 'russal@example.com',
+	answers: {
+		group: 'Rust Sydney',
+		groupUrl: 'https://www.meetup.com/rust-sydney/',
+		size: '31-100',
+		frequency: 'monthly',
+		platform: 'meetup',
+		nextEvent: new Date(now.toMillis() + 30 * 86_400_000).toISOString().slice(0, 10),
+		uses: ['self-check-in', 'walk-ins', 'analytics'],
+	},
+	answeredAt: now,
+} satisfies ScreeningDoc);
 for (const [email, { name, ...access }] of admins) {
 	// Sam and Nina are still "Invited": no name or sign-in yet
 	const doc: AdminDoc = { ...access, invitedAt: now, invitedBy: 'russal@example.com', ...(name && { name, lastSignInAt: now }) };
@@ -139,4 +156,5 @@ await fetch(`http://${HUB}/functions/enableBackgroundTriggers`, { method: 'PUT' 
 console.log(`Seeded ${demoEvents.length} events, ${demoTeams.length + 1} teams, ${admins.length} organisers and ${waitlist.length} waitlist signups into ${PROJECT}. Try:`);
 for (const event of demoEvents) console.log(`  http://localhost:4321/${event.slug}  (${event.selfCheckInOpen ? 'open' : 'closed'})`);
 for (const team of demoTeams) console.log(`  http://localhost:4321/team/${team.slug}`);
+console.log(`Waitlist questions: http://localhost:5173/questions?t=${'demo-questions-casey'.padEnd(32, '0')}`);
 console.log(`Dashboard (npm run dev:emulators -w @checkpad/dashboard): sign in as ${admins.map(([email]) => email).join(', ')}`);
