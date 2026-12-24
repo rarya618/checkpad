@@ -13,6 +13,7 @@ import Sidebar, { type SidebarItem, type SidebarProps } from './components/Sideb
 import Toaster from './components/Toaster';
 import { useSession } from './lib/auth';
 import { useEvent, useEventsFor, useRenamedSlug } from './lib/events';
+import { useWaitlist } from './lib/waitlist';
 import { waitingCount } from './lib/getReady';
 import { useRequests } from './lib/requests';
 import { useRosterLoading } from './lib/roster';
@@ -64,6 +65,7 @@ const EventSettingsRoute = lazyPage(() => import('./pages/EventSettingsPage'));
 const NewEventPage = lazyPage(() => import('./pages/NewEventPage'));
 const OnboardingPage = lazyPage(() => import('./pages/OnboardingPage'));
 const OrganisersPage = lazyPage(() => import('./pages/OrganisersPage'));
+const QuestionsPage = lazyPage(() => import('./pages/QuestionsPage'));
 const PrizeDrawPage = lazyPage(() => import('./pages/PrizeDrawPage'));
 const VenueDisplayPage = lazyPage(() => import('./pages/VenueDisplayPage'));
 const WaitlistPage = lazyPage(() => import('./pages/WaitlistPage'));
@@ -76,10 +78,7 @@ const mainItems: SidebarItem[] = [
 	{ to: '/organisers', label: 'Organisers', icon: users, transition: true, preload: OrganisersPage.preload },
 	{ to: '/analytics', label: 'Analytics', icon: chart, transition: true, preload: AnalyticsPage.preload },
 ];
-const adminItems: SidebarItem[] = [
-	...mainItems,
-	{ to: '/waitlist', label: 'Waitlist', icon: list, transition: true, preload: WaitlistPage.preload },
-];
+const waitlistItem: SidebarItem = { to: '/waitlist', label: 'Waitlist', icon: list, transition: true, preload: WaitlistPage.preload };
 
 // The page inside the layout is its own layer in a view transition, so one page can fade out
 // and the next in while the sidebar and tab bar stay put (index.css)
@@ -171,10 +170,13 @@ function EventLayout() {
 	);
 }
 
-// The main menu, with the waitlist for super admins. The main menu on phones isn't designed;
+// The main menu, with the waitlist for super admins, whose badge counts who has answered the
+// questions and needs a decision. The main menu on phones isn't designed;
 // it reuses the sidebar's items.
 function MainLayout() {
-	const items = useMe().role === 'super-admin' ? adminItems : mainItems;
+	const me = useMe();
+	const answered = useWaitlist(me).people?.filter((p) => p.status === 'Answered').length;
+	const items = me.role === 'super-admin' ? [...mainItems, { ...waitlistItem, badge: answered }] : mainItems;
 	return <DashboardLayout items={items} mobile={{ title: 'More', items, extras: [] }} />;
 }
 
@@ -224,6 +226,8 @@ export default function App() {
 			<Route path="sign-in/check-email" element={<CheckEmailPage />} />
 			<Route path="sign-in/link" element={<SignInLinkPage />} />
 			<Route path="no-access" element={<NoAccessPage />} />
+			{/* Emailed to people on the waitlist, who have no access yet */}
+			<Route path="questions" element={<QuestionsPage />} />
 			<Route element={<RequireOrganiser />}>
 				<Route element={<MainLayout />}>
 					<Route index element={<Navigate to="/events" replace />} />

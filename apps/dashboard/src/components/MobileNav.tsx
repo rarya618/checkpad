@@ -131,7 +131,7 @@ export default function MobileNav({ title, items, extras, back, event }: MobileN
 						onPointerDown={i.preload}
 						className={tab}
 					>
-						{({ isActive }) => <Tab icon={i.icon} label={i.label} active={isActive} />}
+						{({ isActive }) => <Tab icon={i.icon} label={i.label} active={isActive} badge={i.badge} />}
 					</NavLink>
 				))}
 				<button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={tab}>
