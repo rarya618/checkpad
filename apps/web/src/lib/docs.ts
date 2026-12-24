@@ -206,6 +206,7 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 				],
 			},
 			'The venue display updates itself: it says “Check-in opens soon” before you open check-in and “Check-in has closed” after you close it.',
+			{ tip: 'Before the event, Get ready on Attendees lists what’s left to do, including trying check-in from your own phone.' },
 		],
 	},
 	{
