@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-// Figma "Empty state" (Events – empty, Attendees – empty, Attendees – no search results),
+// Figma "Empty state" (Events – empty, Attendees – no search results),
 // at 75% scale.
 export default function EmptyState({
 	icon,

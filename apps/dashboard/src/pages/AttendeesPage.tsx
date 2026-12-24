@@ -4,11 +4,11 @@ import { useParams } from 'react-router';
 import close from '../assets/close.svg';
 import magnifyingGlass from '../assets/magnifying-glass.svg';
 import searchEmpty from '../assets/search-empty.svg';
-import users from '../assets/users.svg';
 import AttendeeTable from '../components/AttendeeTable';
 import EmptyState from '../components/EmptyState';
 import EventOverview from '../components/EventOverview';
 import FilterSelect from '../components/FilterSelect';
+import NoAttendees, { NoAttendeesForTeam } from '../components/NoAttendees';
 import PersonDialog, { type PersonRef } from '../components/PersonDialog';
 import PageHeader from '../components/PageHeader';
 import RegistrationsCard from '../components/RegistrationsCard';
@@ -38,7 +38,7 @@ export default function AttendeesPage() {
 	const [query, setQuery] = useState('');
 	// The walk-in dialog, prefilled with the search when it came from "no search results"
 	const [walkIn, setWalkIn] = useState<string | null>(null);
-	const [importing, setImporting] = useState<{ done?: ImportPlan } | null>(null);
+	const [importing, setImporting] = useState<{ done?: ImportPlan; file?: File } | null>(null);
 	const canEdit = useCanEditEvents();
 	// Only organisers can merge (firestore.rules), so only they're told
 	const duplicates = useMemo(() => (canEdit ? possibleDuplicates(roster) : []), [canEdit, roster]);
@@ -89,27 +89,31 @@ export default function AttendeesPage() {
 		<>
 			<EventOverview event={event} />
 			<PageHeader
-				actionsRowOnPhones
+				// Without the search box, Add attendee fits beside the title
+				actionsRowOnPhones={roster.length > 0}
 				level={2}
 				title="Attendees"
 				// 24px below the event details' hairline; sticks with 24px left, like the page headers
 				className="top-0 pt-6 pb-4"
 				actions={
-					<div className="flex w-full items-center gap-4 md:w-auto md:flex-wrap">
-						<label className="flex h-9 min-w-0 flex-1 items-center md:w-[230px] md:flex-initial gap-4 rounded-lg border border-dark-blue/32 px-4 focus-within:outline-2 focus-within:outline-med-blue">
-							<img src={magnifyingGlass} alt="" width={15} height={15} />
-							<span className="sr-only">Search attendees</span>
-							<input
-								type="search"
-								value={query}
-								onChange={(e) => setQuery(e.target.value)}
-								placeholder="Search"
-								className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/70"
-							/>
-						</label>
+					<div className={`flex items-center gap-4 md:w-auto md:flex-wrap ${roster.length > 0 ? 'w-full' : ''}`}>
+						{/* Nothing to search until there's a list */}
+						{roster.length > 0 && (
+							<label className="flex h-9 min-w-0 flex-1 items-center md:w-[230px] md:flex-initial gap-4 rounded-lg border border-dark-blue/32 px-4 focus-within:outline-2 focus-within:outline-med-blue">
+								<img src={magnifyingGlass} alt="" width={15} height={15} />
+								<span className="sr-only">Search attendees</span>
+								<input
+									type="search"
+									value={query}
+									onChange={(e) => setQuery(e.target.value)}
+									placeholder="Search"
+									className="min-w-0 flex-1 bg-transparent text-base tracking-tight outline-none placeholder:text-dark-blue/70"
+								/>
+							</label>
+						)}
 						{/* Before the event, importing (again, for late registrations) is the main job, so it's on view
 						    beside Add attendee on wide screens; afterwards, and on phones, it's in the event's ⋮ menu.
-						    The empty state has its own button */}
+						    An empty list is its own import (NoAttendees) */}
 						{canEdit && roster.length > 0 && (
 							<div className="shrink-0 max-md:hidden">
 								<FilterSelect small label="Filter by record" value={flag} onChange={chooseFlag}>
@@ -128,8 +132,8 @@ export default function AttendeesPage() {
 								Import
 							</button>
 						)}
-						{/* Figma "Attendees – add walk-in" */}
-						<button type="button" onClick={() => setWalkIn('')} className={`${buttonClass('primary')} shrink-0`}>
+						{/* Figma "Attendees – add walk-in". Second to the import while an organiser's list is empty */}
+						<button type="button" onClick={() => setWalkIn('')} className={`${buttonClass(canEdit && roster.length === 0 ? 'secondary' : 'primary')} shrink-0`}>
 							Add attendee
 						</button>
 					</div>
@@ -137,28 +141,7 @@ export default function AttendeesPage() {
 			/>
 			<div className="flex flex-col gap-4 px-6 pb-7">
 				{roster.length === 0 ? (
-					// Figma "Attendees – empty"
-					<EmptyState
-						icon={users}
-						title="No attendees yet"
-						description={
-							canEdit
-								? 'Import the attendee list from your registration platform, or add walk-ins as people arrive.'
-								: 'Add walk-ins as people arrive. Your team’s organisers import the attendee list.'
-						}
-						actions={
-							<>
-								<button type="button" onClick={() => setWalkIn('')} className={buttonClass(canEdit ? 'secondary' : 'primary')}>
-									Add walk-in
-								</button>
-								{canEdit && (
-									<button type="button" onClick={() => setImporting({})} className={buttonClass('primary')}>
-										Import attendees
-									</button>
-								)}
-							</>
-						}
-					/>
+					canEdit ? <NoAttendees onFile={(file) => setImporting({ file })} /> : <NoAttendeesForTeam />
 				) : (
 					<>
 						{/* Before the night only: once the event starts, the door needs the list, not the tip */}
@@ -224,7 +207,7 @@ export default function AttendeesPage() {
 			{reviewing && duplicates.length > 0 && <DuplicatesDialog event={event} groups={duplicates} onClose={() => setReviewing(false)} />}
 			{importing && (
 				<Suspense fallback={null}>
-					<ImportDialog event={event} done={importing.done} onClose={() => setImporting(null)} onImported={(plan) => setImporting({ done: plan })} />
+					<ImportDialog event={event} done={importing.done} file={importing.file} onClose={() => setImporting(null)} onImported={(plan) => setImporting({ done: plan })} />
 				</Suspense>
 			)}
 		</>
