@@ -2,12 +2,23 @@ Questions for {{{ADDRESS}}} · from {{{INVITER}}}
 
 Thanks for joining the waitlist
 
-We’d love to hear about your group: the events you run, how many people come along, and what you’d like Checkpad to help with.
+Hi there, it’s great to have you here.
+
+Checkpad makes arrivals easy. People scan a QR code and check themselves in, and you watch the room fill up from your laptop or phone.
+
+Every group runs its events a little differently, so we’d love to hear about yours: what you run, how many people come along, and what you’d like Checkpad to help with.
 
 Answer the questions:
 
 {{{LINK}}}
 
-It’s eight quick questions, with no need to sign in. We read every answer, and we’ll email you an invite if Checkpad is a good fit.
+It’s eight quick questions, with no need to sign in. If you’re not sure about one, your best guess is fine.
+
+We read every answer ourselves. If Checkpad is a good fit for your group, we’ll email you an invite to get started.
+
+Thanks again, and we’re looking forward to hearing about your events.
+
+{{{INVITER}}}
+Checkpad
 
 Checkpad helps community groups check people in at their events. Real Checkpad emails come from noreply@checkpad.app and only link to manage.checkpad.app. Didn’t join the waitlist? You can ignore this email.
