@@ -64,7 +64,7 @@ export default function Sidebar({ items, back, screens, event }: SidebarProps) {
 	const transitionTo = useTransitionLinks();
 	const { pathname } = useLocation();
 	return (
-		<aside className="flex h-full w-[232px] shrink-0 flex-col border-r border-line pt-8 pb-4">
+		<aside className="flex h-full w-64 shrink-0 flex-col border-r border-line pt-8 pb-4">
 			{/* Level with the page titles, 32px down (PageHeader). Inside an event it goes back to
 			    Events too, carrying the event's name back to its row */}
 			<Link to="/events" onClick={event ? goBack : undefined} className="mx-6 self-start py-0.5">
