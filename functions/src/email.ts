@@ -19,8 +19,7 @@ export const resendApiKey = defineSecret('RESEND_API_KEY');
 const TEMPLATE_IDS = {
 	'sign-in': '55f20e5c-39dc-4f6d-b441-5dfb0a533835',
 	invite: '429a2401-57d7-4ad2-91e6-0eef0d6e8ee2',
-	// Not in Resend yet: create and publish it, then put its ID here before deploying
-	questions: '',
+	questions: 'd23cae35-8cc4-4798-a418-ce55bbf1f712',
 };
 
 interface TemplateVariables {
