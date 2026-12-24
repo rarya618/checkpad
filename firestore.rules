@@ -229,7 +229,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['slug', 'name', 'description', 'status', 'startsAt', 'endsAt', 'timeZone', 'teamIds',
           'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns', 'walkInTicketTitle', 'walkInVenue',
           'ticketUrl', 'statusChangedBy', 'statusChangedAt', 'legacyId', 'importedQuestions', 'declinesRecordedAt',
-          'autoOpen', 'autoClose', 'autoOpenAt', 'autoCloseAt', 'filterQuestions'])
+          'autoOpen', 'autoClose', 'autoOpenAt', 'autoCloseAt', 'filterQuestions', 'autoDecline'])
         && isSlug(data.slug)
         && isName(data.name)
         && isText(data.description, 500)
@@ -257,6 +257,8 @@ service cloud.firestore {
         && (!('declinesRecordedAt' in data) || data.declinesRecordedAt is timestamp)
         // Registration questions Approvals filters by (requests, below)
         && (!('filterQuestions' in data) || (data.filterQuestions is list && data.filterQuestions.size() <= 20))
+        // Answers that decline someone on Approvals: question → answers
+        && (!('autoDecline' in data) || (data.autoDecline is map && data.autoDecline.size() <= 20))
         // Self check-in on a schedule: minutes before the start and after the end, and the
         // moments still to come, which a function acts on (functions/src/schedule.ts)
         && isAutoMinutes(data.get('autoOpen', null))
@@ -486,7 +488,7 @@ service cloud.firestore {
           && data.requestSeenAt is timestamp
           && data.importedAt is timestamp
           && (!data.keys().hasAny(['decision', 'decidedAt', 'decidedBy'])
-            || (data.get('decision', '') in ['approve', 'decline'] && data.get('decidedAt', null) is timestamp && isEmail(data.get('decidedBy', ''))));
+            || (data.get('decision', '') in ['approve', 'decline', 'review'] && data.get('decidedAt', null) is timestamp && isEmail(data.get('decidedBy', ''))));
       }
 
       match /requests/{ticket} {
@@ -504,7 +506,7 @@ service cloud.firestore {
           && isRequest(ticket, request.resource.data)
           && request.resource.data.importedAt == request.time
           && request.resource.data.importedBy == myEmail();
-        // Approve or decline, as whoever is signed in, now; or undo it
+        // Approve, decline or keep in review whatever they answered, as whoever is signed in, now; or undo it
         allow update: if changes().hasOnly(['decision', 'decidedAt', 'decidedBy'])
           && runsTeam(eventTeams(eventId))
           && isRequest(ticket, request.resource.data)

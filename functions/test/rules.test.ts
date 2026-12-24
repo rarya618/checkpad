@@ -276,6 +276,15 @@ describe('changing events', () => {
 		await assertFails(updateDoc(doc(tom(), 'events/syd'), { filterQuestions: ['Are you a student?'] }));
 	});
 
+	test('organisers choose the answers that decline people on Approvals', async () => {
+		const set = (autoDecline: unknown) => updateDoc(doc(priya(), 'events/syd'), { autoDecline });
+		await assertSucceeds(set({ 'Are you a student?': ['No'] }));
+		await assertSucceeds(set({}));
+		await assertFails(set(['Are you a student?']));
+		await assertFails(set(Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`Q${i}`, ['No']]))));
+		await assertFails(updateDoc(doc(tom(), 'events/syd'), { autoDecline: { 'Are you a student?': ['No'] } }));
+	});
+
 	test('organisers mark when an import first recorded who dropped out', async () => {
 		await assertSucceeds(updateDoc(doc(priya(), 'events/syd'), { declinesRecordedAt: serverTimestamp() }));
 		await assertFails(updateDoc(doc(priya(), 'events/syd'), { declinesRecordedAt: 'yesterday' }));
@@ -734,8 +743,9 @@ describe('approval requests', () => {
 		await assertSucceeds(deleteDoc(ref(boss())));
 	});
 
-	test('a decision is by whoever makes it, now, and one of approve or decline', async () => {
+	test('a decision is by whoever makes it, now, and one of approve, decline or review', async () => {
 		await assertSucceeds(setDoc(ref(priya()), request));
+		await assertSucceeds(decide(priya(), 'review', 'priya@example.com'));
 		await assertFails(decide(priya(), 'approve', 'ada@example.com'));
 		await assertFails(decide(priya(), 'maybe', 'priya@example.com'));
 		await assertFails(updateDoc(ref(priya()), { decision: 'approve', decidedAt: Timestamp.now(), decidedBy: 'priya@example.com' }));
