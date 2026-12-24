@@ -142,10 +142,10 @@ const filters = [
 			<table data-index class="mt-8 w-full max-md:block border-separate border-spacing-0 xl:mt-10">
 				<thead class="max-md:sr-only">
 					<tr class="text-left text-sm font-semibold tracking-tight text-med-blue">
-						<th scope="col" class="w-28 border-b-2 border-light-blue px-3 pb-2">Version</th>
-						<th scope="col" class="w-56 border-b-2 border-light-blue px-3 pb-2">For</th>
-						<th scope="col" class="border-b-2 border-light-blue px-3 pb-2">Change</th>
-						<th scope="col" class="w-36 border-b-2 border-light-blue px-3 pb-2 text-right">Date</th>
+						<th scope="col" class="w-28 px-3">Version</th>
+						<th scope="col" class="w-56 px-3">For</th>
+						<th scope="col" class="px-3">Change</th>
+						<th scope="col" class="w-36 px-3 text-right">Date</th>
 					</tr>
 				</thead>
 				{minors.map((m, i) => [
@@ -185,9 +185,9 @@ const filters = [
 								<tr
 									data-row
 									data-for={row.for.join(' ')}
-									class="max-md:grid max-md:grid-cols-[1fr_auto] max-md:border-b max-md:border-light-blue max-md:py-4 group-target/release:bg-light-blue/40"
+									class="max-md:grid max-md:grid-cols-[1fr_auto] max-md:py-4 group-target/release:bg-light-blue/40"
 								>
-									<td class="align-top max-md:order-1 md:border-b md:border-light-blue md:px-3 md:py-3.5">
+									<td class="align-top max-md:order-1 md:px-3 md:py-4">
 										<span data-lead class="font-display text-lg tabular-nums md:text-xl">
 											<a href={`#v${r.version}`} class="hover:text-med-blue">{r.version}</a>
 											{i === 0 && n === 0 && <span class="sr-only"> (latest)</span>}
@@ -196,7 +196,7 @@ const filters = [
 									{/* Most lines are for organisers, so theirs is the quiet label and the rest stand out */}
 									<td
 										class:list={[
-											'align-top text-sm leading-6 tracking-tight max-md:order-3 max-md:col-span-2 max-md:mt-1 md:border-b md:border-light-blue md:px-3 md:py-4 md:whitespace-nowrap',
+											'align-top text-sm leading-6 tracking-tight max-md:order-3 max-md:col-span-2 max-md:mt-1 md:px-3 md:py-4 md:leading-7 md:whitespace-nowrap',
 											row.for.join() === 'organisers' ? 'text-dark-blue/70' : 'font-semibold text-med-blue',
 										]}
 									>
@@ -205,13 +205,13 @@ const filters = [
 									<td
 										data-text
 										class:list={[
-											'align-top text-base leading-7 max-md:order-4 max-md:col-span-2 md:border-b md:border-light-blue md:px-3 md:py-3.5',
+											'align-top text-base leading-7 max-md:order-4 max-md:col-span-2 md:px-3 md:py-4',
 											row.note ? 'text-dark-blue/70 italic' : 'text-dark-blue/85',
 										]}
 									>
 										{inline(row.text).map((part, k) => (k % 2 ? <code>{part}</code> : part))}
 									</td>
-									<td class="align-top text-right text-sm leading-7 text-dark-blue/70 tabular-nums max-md:order-2 max-md:self-baseline md:border-b md:border-light-blue md:px-3 md:py-3.5">
+									<td class="align-top text-right text-sm leading-7 text-dark-blue/70 tabular-nums max-md:order-2 max-md:self-baseline md:px-3 md:py-4">
 										<time data-lead datetime={r.iso}>{r.date}</time>
 									</td>
 								</tr>
@@ -243,17 +243,21 @@ const filters = [
 		padding-top: calc(var(--spacing) * 4);
 	}
 
-	/* Rules run between releases; a release's own lines sit closer, without one */
+	/* Space keeps releases apart, so a release's own lines sit closer together */
 	@media (width >= 48rem) {
 		tr:not([hidden]):has(~ tr:not([hidden])) td {
-			border-bottom-color: transparent;
 			padding-bottom: calc(var(--spacing) * 1);
+		}
+		tr:not([hidden]) ~ tr td {
+			padding-top: calc(var(--spacing) * 1);
 		}
 	}
 	@media (width < 48rem) {
 		tr:not([hidden]):has(~ tr:not([hidden])) {
-			border-bottom-color: transparent;
-			padding-bottom: 0;
+			padding-bottom: calc(var(--spacing) * 1);
+		}
+		tr:not([hidden]) ~ tr {
+			padding-top: calc(var(--spacing) * 1);
 		}
 	}
 

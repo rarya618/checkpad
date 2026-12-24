@@ -141,8 +141,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 				<h2 data-reveal class="max-w-3xl font-display text-3xl text-balance xl:text-5xl">From your attendee list to a door with no queue</h2>
 				<ol class="grid gap-8 md:grid-cols-3 md:gap-10">
 					{steps.map((s, i) => (
-						<li data-reveal style={`--reveal-delay: ${i * 120}ms`} class="relative flex flex-col gap-3 pt-6">
-							<span data-rule aria-hidden="true" class="absolute inset-x-0 top-0 h-0.5 bg-light-blue"></span>
+						<li data-reveal style={`--reveal-delay: ${i * 120}ms`} class="flex flex-col gap-3">
 							<span class="font-display text-lg text-med-blue">{i + 1}</span>
 							<h3 class="font-display text-xl">{s.title}</h3>
 							<p class="text-base text-dark-blue/80">{s.body}</p>
@@ -242,7 +241,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 					</article>
 				</div>
 
-				<dl class="grid gap-x-10 gap-y-6 border-t border-light-blue pt-8 md:grid-cols-2">
+				<dl class="grid gap-x-10 gap-y-6 pt-2 md:grid-cols-2">
 					{extras.map((x) => (
 						<div class="flex flex-col gap-1">
 							<dt class="font-display text-lg">{x.title}</dt>
@@ -254,12 +253,12 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 		</section>
 
 		<!-- What a venue needs -->
-		<section id="venues" class="border-t border-light-blue">
+		<section id="venues">
 			<div class={`${container} flex flex-col gap-10 py-20 xl:gap-12 xl:py-28`}>
 				<h2 data-reveal class="max-w-3xl font-display text-3xl text-balance xl:text-5xl">Any venue where people can get online</h2>
 				<dl class="grid gap-8 md:grid-cols-3 md:gap-10">
 					{venueNeeds.map((v, i) => (
-						<div data-reveal style={`--reveal-delay: ${i * 80}ms`} class="flex flex-col gap-2 border-t-2 border-light-blue pt-6">
+						<div data-reveal style={`--reveal-delay: ${i * 80}ms`} class="flex flex-col gap-2">
 							<dt class="font-display text-xl">{v.title}</dt>
 							<dd class="text-base text-dark-blue/80">{v.body}</dd>
 						</div>

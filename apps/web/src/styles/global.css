@@ -175,12 +175,6 @@ html {
 		}
 	}
 
-	@keyframes rule-in {
-		from {
-			scale: 0 1;
-		}
-	}
-
 	@keyframes shot-in {
 		from {
 			translate: 0 48px;
@@ -228,15 +222,6 @@ html {
 
 	[data-revealed] [data-shot] {
 		animation: shot-in 900ms var(--ease-out-soft) calc(var(--reveal-delay, 0ms) + 150ms) backwards;
-	}
-
-	/* How it works: each step's rule draws left to right as the step comes in, one after another */
-	[data-rule] {
-		transform-origin: left;
-	}
-
-	[data-revealed] [data-rule] {
-		animation: rule-in 600ms var(--ease-out-soft) calc(var(--reveal-delay, 0ms) + 100ms) backwards;
 	}
 
 	/* Keep [data-reveal] hidden until it's revealed, but only when the observer can run */

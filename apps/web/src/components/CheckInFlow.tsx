@@ -578,7 +578,7 @@ function OpenedNote() {
 function NameResults({ matches, picking, disabled, onPick }: { matches: NameMatch[]; picking: string | null; disabled: boolean; onPick: (match: NameMatch) => void }) {
 	if (matches.length === 0) return null;
 	return (
-		<ul className="flex w-full flex-col divide-y-2 divide-light-blue rounded-xl border-2 border-light-blue">
+		<ul className="flex w-full flex-col rounded-xl border-2 border-light-blue py-2">
 			{matches.map((match) => (
 				<li key={match.id}>
 					<button

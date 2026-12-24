@@ -80,7 +80,7 @@ export default function NotOpenYet({ event, onOpened, onEnded, onGone }: Props) 
 			)}
 
 			{ticketUrl && (
-				<section aria-labelledby="get-a-ticket" className="flex flex-col gap-6 border-t-2 border-light-blue pt-8">
+				<section aria-labelledby="get-a-ticket" className="flex flex-col gap-6 pt-4">
 					<div className="flex flex-col gap-2">
 						<h2 id="get-a-ticket" className="font-display text-2xl leading-tight">
 							Not registered yet?
