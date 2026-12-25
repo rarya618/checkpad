@@ -69,6 +69,7 @@ const QuestionsPage = lazyPage(() => import('./pages/QuestionsPage'));
 const PrizeDrawPage = lazyPage(() => import('./pages/PrizeDrawPage'));
 const VenueDisplayPage = lazyPage(() => import('./pages/VenueDisplayPage'));
 const WaitlistPage = lazyPage(() => import('./pages/WaitlistPage'));
+const WaitlistAnalyticsPage = lazyPage(() => import('./pages/WaitlistAnalyticsPage'));
 const ProfilePage = lazyPage(() => import('./pages/ProfilePage'));
 
 // Moving between the main pages is a view transition too: the page fades out and the next in
@@ -248,6 +249,14 @@ export default function App() {
 						element={
 							<ForSuperAdmins>
 								<WaitlistPage />
+							</ForSuperAdmins>
+						}
+					/>
+					<Route
+						path="waitlist/analytics"
+						element={
+							<ForSuperAdmins>
+								<WaitlistAnalyticsPage />
 							</ForSuperAdmins>
 						}
 					/>

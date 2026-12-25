@@ -1,6 +1,7 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { formatDate } from '@checkpad/shared/format';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import clipboard from '../assets/clipboard-list.svg';
 import file from '../assets/file.svg';
 import mail from '../assets/mail.svg';
@@ -18,7 +19,7 @@ import { showProblem, showToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/useMediaQuery';
 import { useWaitlist } from '../lib/waitlist';
 import { waitlistCsv, type WaitlistPerson, type WaitlistStatus } from '../lib/waitlistStatus';
-import { usePageArrival } from '../lib/pageTransition';
+import { usePageArrival, useTransitionLink } from '../lib/pageTransition';
 
 // The marketing site's waitlist (not in Figma), one row per email, newest first. A super admin can
 // send someone questions about their events (QuestionsPage), then read the answers and invite or
@@ -34,7 +35,7 @@ export default function WaitlistPage() {
 	const removed = people?.find((p) => p.email === removing);
 	return (
 		<>
-			<PageHeader title="Waitlist" actions={<WaitlistDownload />} />
+			<PageHeader title="Waitlist" actions={<WaitlistActions />} />
 			<div className="flex flex-col gap-5 px-6 pt-3.5 pb-7">
 				<WaitlistTable onInvite={setInviting} onRead={setReading} onRemove={setRemoving} />
 			</div>
@@ -56,17 +57,23 @@ export default function WaitlistPage() {
 
 const SYDNEY = 'Australia/Sydney';
 
-function WaitlistDownload() {
+function WaitlistActions() {
 	const waitlist = useWaitlist(useMe()).people;
+	const analytics = useTransitionLink('/waitlist/analytics');
 	return (
-		<button
-			type="button"
-			disabled={!waitlist?.length}
-			onClick={() => downloadCsv('checkpad-waitlist.csv', waitlistCsv(waitlist!))}
-			className={`${buttonClass('primary')} disabled:opacity-50`}
-		>
-			Download CSV
-		</button>
+		<div className="flex flex-wrap gap-2.5">
+			<Link to="/waitlist/analytics" onClick={analytics} className={buttonClass('secondary')}>
+				Analytics
+			</Link>
+			<button
+				type="button"
+				disabled={!waitlist?.length}
+				onClick={() => downloadCsv('checkpad-waitlist.csv', waitlistCsv(waitlist!))}
+				className={`${buttonClass('primary')} disabled:opacity-50`}
+			>
+				Download CSV
+			</button>
+		</div>
 	);
 }
 

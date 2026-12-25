@@ -374,12 +374,12 @@ export function TicketTypeRows({ types, children }: { types: { name: string; che
 	);
 }
 
-/** One group's check-ins of its total, as a bar: a ticket type or an answer to a question. */
-export function CheckedInRow({ name, checkedIn, total }: { name: string; checkedIn: number; total: number }) {
+/** One group's check-ins of its total, as a bar: a ticket type or an answer to a question. `wrap` shows all of a long name rather than cutting it off. */
+export function CheckedInRow({ name, checkedIn, total, wrap = false }: { name: string; checkedIn: number; total: number; wrap?: boolean }) {
 	return (
 		<div className="flex flex-col gap-1.5">
 			<div className="flex items-start gap-1.5 leading-normal">
-				<p className="min-w-0 flex-1 truncate text-sm font-bold" title={name}>
+				<p className={`min-w-0 flex-1 text-sm font-bold ${wrap ? 'text-pretty wrap-anywhere' : 'truncate'}`} title={wrap ? undefined : name}>
 					{name}
 				</p>
 				<p className="shrink-0 text-xs text-med-blue tabular-nums">
