@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.18.0 (2026-12-25)
+
+- [organisers] The waitlist has an analytics page for super admins: signups over time, where people are up to, what their answers add up to, and who's been invited
+
 ## 1.17.3 (2026-12-25)
 
 - [organisers] The waitlist questions ask what a group's events are like (optional). The answer shows with their others on Waitlist and in the CSV
