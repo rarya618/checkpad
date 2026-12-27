@@ -770,6 +770,20 @@ describe('approval requests', () => {
 		await assertFails(setDoc(ref(priya(), 'gst-2'), { ...request, declineReason: 'No answer' }));
 	});
 
+	test('an approval can keep a reason, which goes when they’re no longer approved', async () => {
+		const reasoned = (decision: string, approveReason: unknown) => updateDoc(ref(priya()), { decision, decidedAt: serverTimestamp(), decidedBy: 'priya@example.com', approveReason });
+		await assertSucceeds(setDoc(ref(priya()), request));
+		await assertFails(reasoned('decline', 'Keen'));
+		await assertFails(reasoned('review', 'Keen'));
+		await assertFails(reasoned('approve', 'a'.repeat(501)));
+		await assertSucceeds(reasoned('approve', 'Keen'));
+		const { requestSeenAt, ...later } = request;
+		await assertFails(updateDoc(ref(priya()), { ...later, approveReason: 'Changed by an import' }));
+		await assertFails(decide(priya(), 'decline', 'priya@example.com'));
+		await assertSucceeds(reasoned('decline', deleteField()));
+		await assertFails(setDoc(ref(priya(), 'gst-2'), { ...request, approveReason: 'Keen' }));
+	});
+
 	test('a later import updates the record, keeping when it was first seen and the decision', async () => {
 		await assertSucceeds(setDoc(ref(priya()), request));
 		await assertSucceeds(decide(priya(), 'approve', 'priya@example.com'));
