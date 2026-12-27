@@ -263,7 +263,7 @@ function detectSource(keys: string[]): ImportSource {
 }
 
 /** "Excel file" for .xlsx, or the extension in capitals. */
-function fileType(name: string) {
+export function fileType(name: string) {
 	const ext = name.split('.').pop()?.toLowerCase() ?? '';
 	if (ext === 'xlsx' || ext === 'xls') return 'Excel file';
 	if (ext === 'numbers') return 'Numbers file';

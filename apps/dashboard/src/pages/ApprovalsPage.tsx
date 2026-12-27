@@ -1,6 +1,6 @@
 import { buttonClass } from '@checkpad/shared/button';
 import { formatDay } from '@checkpad/shared/format';
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import copy from '../assets/copy.svg';
 import download from '../assets/download.svg';
@@ -39,6 +39,9 @@ import { showProblem, showToast } from '../lib/toast';
 // stands out about it. Approving or declining here records the decision; it still has to be made
 // on the platform, so the page hands over the emails, and the next import clears anyone settled
 // there. The waitlist isn't decided here: it's ranked, and the chosen emails copied.
+
+// Opened rarely, and it brings the CSV reader: loaded on first use
+const DecisionImportDialog = lazy(() => import('../components/DecisionImportDialog'));
 
 type View = 'review' | 'approve' | 'decline' | 'waitlist';
 type Sort = 'reliable' | 'registered' | 'name';
@@ -154,6 +157,7 @@ export default function ApprovalsPage() {
 	const [query, setQuery] = useState('');
 	const [choosingQuestions, setChoosingQuestions] = useState(false);
 	const [choosingDeclines, setChoosingDeclines] = useState(false);
+	const [importing, setImporting] = useState(false);
 	// Entries fold to who, their record and the filter questions' answers; Expand all is remembered on this device
 	const [expandAll, setExpandAll] = useState(() => localStorage.getItem(EXPAND_KEY) === '1');
 	const [flipped, setFlipped] = useState<Set<string>>(new Set());
@@ -291,6 +295,15 @@ export default function ApprovalsPage() {
 									</button>
 								))}
 								<div className="flex flex-wrap items-center gap-1 md:ml-auto">
+									{counts.review > 0 && (
+										<button
+											type="button"
+											onClick={() => setImporting(true)}
+											className="rounded-lg px-3 py-2 text-sm leading-normal font-semibold hover:bg-light-blue/50 max-md:min-h-11"
+										>
+											Import decisions
+										</button>
+									)}
 									<button
 										type="button"
 										onClick={() => setChoosingDeclines(true)}
@@ -432,6 +445,11 @@ export default function ApprovalsPage() {
 			</div>
 			{choosingQuestions && <FilterQuestionsDialog event={event} stats={questionStats(candidates.map((c) => c.answers))} onClose={() => setChoosingQuestions(false)} />}
 			{choosingDeclines && <AutoDeclineDialog event={event} requests={requests ?? []} onClose={() => setChoosingDeclines(false)} />}
+			{importing && (
+				<Suspense>
+					<DecisionImportDialog event={event} requests={requests ?? []} onClose={() => setImporting(false)} />
+				</Suspense>
+			)}
 			{person && <PersonDialog person={person} team={team} onClose={() => setPerson(null)} />}
 		</>
 	);
