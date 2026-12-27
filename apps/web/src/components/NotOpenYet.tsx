@@ -147,7 +147,7 @@ function GetReady({ event, heading, started, trouble, email, onEmail }: GetReady
 					name="email"
 					autoComplete="email"
 					enterKeyHint="done"
-					placeholder="jane@example.com"
+					placeholder="e.g. jane@example.com"
 					error={error}
 					value={email}
 					onChange={(e) => {

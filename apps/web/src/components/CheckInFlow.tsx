@@ -312,7 +312,7 @@ export default function CheckInFlow({ event, children }: Props) {
 						autoCorrect="off"
 						spellCheck={false}
 						enterKeyHint="go"
-						placeholder="Jane Doe"
+						placeholder="e.g. Jane Doe"
 						value={query}
 						onChange={(e) => {
 							setQuery(e.target.value);
@@ -361,7 +361,7 @@ export default function CheckInFlow({ event, children }: Props) {
 						autoCapitalize="none"
 						autoCorrect="off"
 						spellCheck={false}
-						placeholder="mkim"
+						placeholder="e.g. mkim"
 						required
 						autoFocus
 						error={hintError}
@@ -396,7 +396,7 @@ export default function CheckInFlow({ event, children }: Props) {
 						type="email"
 						name="email"
 						autoComplete="email"
-						placeholder="jane@example.com"
+						placeholder="e.g. jane@example.com"
 						error={emailError}
 						value={email}
 						onChange={(e) => {
@@ -445,7 +445,7 @@ export default function CheckInFlow({ event, children }: Props) {
 							type="email"
 							name="email"
 							autoComplete="email"
-							placeholder="jane@example.com"
+							placeholder="e.g. jane@example.com"
 							required
 							error={emailError}
 							value={email}
@@ -461,7 +461,7 @@ export default function CheckInFlow({ event, children }: Props) {
 						label="First name"
 						name="firstName"
 						autoComplete="given-name"
-						placeholder="Jane"
+						placeholder="e.g. Jane"
 						required
 						autoFocus
 						value={firstName}
@@ -471,7 +471,7 @@ export default function CheckInFlow({ event, children }: Props) {
 						label="Last name"
 						name="lastName"
 						autoComplete="family-name"
-						placeholder="Doe"
+						placeholder="e.g. Doe"
 						required
 						value={lastName}
 						onChange={(e) => setLastName(e.target.value)}
