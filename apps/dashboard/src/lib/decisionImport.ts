@@ -9,7 +9,7 @@ import type { ApprovalRequest, Decision } from './requests';
 export interface DecisionRow {
 	ticket: string;
 	name: string;
-	/** Why, when the file says: shown before importing, and kept for people it declines. */
+	/** Why, when the file says: shown before importing, and kept with the decision. */
 	reason: string;
 }
 
