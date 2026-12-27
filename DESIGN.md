@@ -239,7 +239,7 @@ A cool, low-saturation navy-and-blue palette on a warm off-white, with a single 
 
 ### Neutral
 - **Paper** (`off-white`): the page ground on every surface, and text on navy.
-- **White** (`white`, Tailwind's own): raised surfaces that sit on Paper: screenshot frames, feature tiles, the light-tone waitlist input, the check-in card.
+- **White** (`white`, Tailwind's own): raised surfaces that sit on Paper: screenshot frames, feature tiles, the light-tone waitlist input, the check-in page's fields and name results.
 - **Alarm Red** (`error`): error text and the invalid-field ring only.
 
 Hover fills are derived, not chosen: each is the base colour mixed in OKLab towards med-blue (navy 25%, light-blue 20%) or, for med-blue itself, towards off-white (15%). The hex values in the frontmatter approximate those `color-mix()` expressions, which remain the source in `theme.css`.
@@ -340,7 +340,7 @@ Solid, compact and confident, with an ExtraBold label.
 - **State:** chips are informational, not interactive.
 
 ### Cards / Containers
-- **Corner Style:** 24px for feature tiles and the closing band, 16px for screenshot frames, 12px for the check-in card.
+- **Corner Style:** 24px for feature tiles and the closing band, 16px for screenshot frames.
 - **Background:** white on the off-white ground; navy for the one dark tile and the closing band.
 - **Shadow Strategy:** feature tile or screenshot frame shadow (see Elevation & Depth).
 - **Border:** 1px light-blue (navy on the dark tile).
@@ -376,8 +376,10 @@ From 768px the dashboard has a quiet column down the left, 256px wide, on the pa
 ### Framed Product Shot (signature)
 The system's imagery: a real screenshot in a white frame with a light-blue hairline, 16px corners and the screenshot frame shadow. In the hero it sits on a light-blue band that starts halfway down, with the attendee's phone overlapping one edge and a navy arrival toast (med-blue check badge, semibold name, light-blue time) floating over it. Inside tiles, screenshots are cropped and zoomed on the relevant part and fade out where the app continues.
 
-### Check-in Card
-The attendee flow centres one white card, 480px max wide, with a 2px med-blue border thickened to 6px along the bottom edge, 12px corners and generous centred spacing. Ticket numbers are set in Geist Mono and print left to right on the confirmation.
+### Check-in page
+The attendee flow is made for phones and has no card: each step sits straight on the page's own ground, in one left-aligned column (448px at most, 20px side margins) with the event's date and name at the top. It starts near the top of the screen rather than in the middle, so nothing moves as names appear and a phone's keyboard covers only empty space, and "powered by checkpad" stays at the foot. "Not open yet" is laid out the same way. Fields are white with 12px corners and a 1px inset ring of navy at 20%, 2px med-blue with focus and 2px error red for a mistake; the names found sit in one white list with the same ring.
+
+Once checked in, the whole screen turns navy, to be held up to an organiser and read from a couple of metres away: a 128px off-white tick, "You're checked in" and the name in display type (3rem, 2.25rem when a word is over 10 letters), centred, in off-white and light blue. A ticket number is set in Geist Mono and prints left to right. Someone already checked in gets the plain page with no tick and the time they checked in, so a second check-in is never mistaken for a new one. Navy means one thing here: this person has just checked in.
 
 ### Events List
 The Events page is shaped by when each event is. **Now** (open, on today, or left open after it ended) gets one card each, built for a glance on the night: status indicator, time and team, the name, then the live count ("41 checked in, of 109"), the check-in bar and "37 pre-registered · 4 walk-ins", and the phase's buttons. The count sits beside the name from 1280px and between the name and the buttons below that. A live event's card is tinted light blue. **Upcoming** and **Past** are rows in one white list with a `line` hairline round it, scanned by a date column (three-letter month in med-blue, the day in display type, the year only when it isn't this one): the name, weekday and times with the team, then how many registered (upcoming) or "38 of 90 attended · 42%" over a thin check-in bar (past). Every card and row opens the event and carries the ⋮ menu.
