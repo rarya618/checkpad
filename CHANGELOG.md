@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.19.5 (2026-12-28)
+
+- [organisers] Allow walk-ins, in an event's settings, can be turned off when only people on the list can come in. Nobody can then be added at the door, by staff or by themselves
+- [attendees] If an event has no walk-ins, check-in says so, instead of saying an organiser will add you
+
 ## 1.19.4 (2026-12-28)
 
 - [attendees] Check-in fills the whole phone screen, with bigger fields, and nothing moves as names appear
