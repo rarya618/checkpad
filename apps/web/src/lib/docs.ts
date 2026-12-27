@@ -216,8 +216,8 @@ const sections: { id: string; title: string; body: Block[] }[] = [
 		id: 'on-the-night',
 		title: 'On the night',
 		body: [
-			'Attendees scan the QR code with their phone camera, or type the link, and enter the email they registered with. They see “You’re checked in” with their ticket number, and your dashboard updates straight away.',
-			'If their email isn’t on the list, what happens depends on the event’s walk-in setting:',
+			'Attendees scan the QR code with their phone camera, or type the link, then type their name and tap it when it appears. They can use the email they registered with instead. They see “You’re checked in”, and your dashboard updates straight away.',
+			'If they aren’t on the list, what happens depends on the event’s walk-in setting:',
 			{
 				list: [
 					'If attendees can add themselves, they add their name and check in as a walk-in.',

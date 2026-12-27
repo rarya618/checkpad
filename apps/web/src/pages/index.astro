@@ -19,7 +19,7 @@ import Layout from '../layouts/Layout.astro';
 // feature grid, what a venue needs, and the close.
 const steps: { title: string; body: string }[] = [
 	{ title: 'Import your list', body: 'Upload the attendee CSV from Bevy, Luma or Humanitix. Checkpad matches people by ticket number, so you can import again when more register.' },
-	{ title: 'Put the QR at the door', body: 'Show the venue QR on a screen or a printed sign. Attendees scan it and type their email.' },
+	{ title: 'Put the QR at the door', body: 'Show the venue QR on a screen or a printed sign. Attendees scan it and type their name.' },
 	{ title: 'Watch arrivals live', body: 'Your dashboard counts who’s in, who hasn’t arrived yet and how many walk-ins you’ve had.' },
 ];
 
@@ -49,7 +49,7 @@ const structuredData = {
 	applicationCategory: 'BusinessApplication',
 	operatingSystem: 'Any (web browser)',
 	description:
-		'Self check-in for community meetups. Organisers import their attendee list from Bevy, Luma or Humanitix; attendees scan a QR code at the door and type their email to check in.',
+		'Self check-in for community meetups. Organisers import their attendee list from Bevy, Luma or Humanitix; attendees scan a QR code at the door and type their name to check in.',
 	featureList: ['QR code self check-in', 'Attendee import from Bevy, Luma and Humanitix', 'Walk-ins', 'Approval requests from Luma', 'Attendee records and notes', 'Live arrivals dashboard', 'Event analytics', 'Prize draw'],
 };
 
@@ -62,7 +62,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 
 <Layout
 	title="Checkpad · Self check-in for community meetups"
-	description="Attendees check themselves in at your meetup with a QR code and their email. You track arrivals and walk-ins on a dashboard. Join the waitlist."
+	description="Attendees check themselves in at your meetup with a QR code and their name. You track arrivals and walk-ins on a dashboard. Join the waitlist."
 >
 	<Analytics slot="head" />
 	<script slot="head" type="application/ld+json" set:html={JSON.stringify(structuredData)} />
@@ -73,7 +73,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 			<div class={`${container} flex flex-col items-center gap-6 pt-10 text-center md:pt-14 xl:pt-12`}>
 				<h1 data-intro class="max-w-4xl font-display text-5xl text-balance md:text-6xl xl:text-7xl">Attendees check themselves in</h1>
 				<p data-intro style="--reveal-delay: 80ms" class="max-w-2xl text-lg text-pretty text-dark-blue/80 xl:text-xl">
-					They scan a QR code when they arrive and type their email. You watch the room fill up from your laptop or phone.
+					They scan a QR code when they arrive and type their name. You watch the room fill up from your laptop or phone.
 				</p>
 				<div data-intro style="--reveal-delay: 160ms" class="flex w-full flex-col items-center gap-3">
 					<WaitlistForm tone="light" client:load />

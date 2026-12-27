@@ -12,7 +12,7 @@ export const GET: APIRoute = () =>
 	markdownResponse(
 		`# Checkpad
 
-> Self check-in for community meetups. Organisers import their attendee list from Bevy, Luma or Humanitix and put a QR code at the door; attendees scan it and type the email they registered with to check in, with no app or account. Organisers review Luma approval requests with each person's record at past events, watch arrivals and add walk-ins on a dashboard, then see analytics and export attendance.
+> Self check-in for community meetups. Organisers import their attendee list from Bevy, Luma or Humanitix and put a QR code at the door; attendees scan it and type their name to check in, with no app or account. Organisers review Luma approval requests with each person's record at past events, watch arrivals and add walk-ins on a dashboard, then see analytics and export attendance.
 
 - The organiser dashboard is at https://manage.checkpad.app. Checkpad isn't open to new organisers yet: they join the waitlist at ${SITE}/#waitlist, or are invited by someone already on it.
 - Each event has a check-in link, ${SITE}/<event-link>, and each team a permanent one, ${SITE}/team/<team-link>. These are for attendees at the event; agents shouldn't check people in on their behalf.
