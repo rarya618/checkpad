@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.19.1 (2026-12-27)
+
+- [organisers] Importing decisions keeps the reason for each decline, and shows it under Declined on Approvals until the platform settles the request
+- [organisers, attendees] The privacy policy says a decision to decline someone can include a reason
+
 ## 1.19.0 (2026-12-27)
 
 - [organisers] Import decisions on Approvals approves and declines people from a CSV, made in a spreadsheet or by an AI tool. You see everyone it decides, with the reason, before anything is saved
