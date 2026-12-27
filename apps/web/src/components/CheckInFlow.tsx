@@ -3,10 +3,11 @@ import { flushSync } from 'react-dom';
 import type { CheckedIn, NameCheckInResponse, NameMatch, PublicEvent } from '@checkpad/shared/api';
 import { buttonClass } from '@checkpad/shared/button';
 import { checkInStatus } from '@checkpad/shared/events';
-import { formatSchedule, formatTime } from '@checkpad/shared/format';
+import { formatTime } from '@checkpad/shared/format';
 import { Spinner } from '@checkpad/shared/spinner';
 import { ApiFailure, checkIn, checkInByName, checkInWalkIn, searchNames } from '../lib/api';
 import { validateEmail } from '../lib/email';
+import EventHeader from './EventHeader';
 import LinkNotFound from './LinkNotFound';
 import NotOpenYet from './NotOpenYet';
 import StatusScreen from './StatusScreen';
@@ -31,12 +32,7 @@ interface Props {
 	children?: ReactNode;
 }
 
-/** The page around the check-in card: centred, with the "powered by" footer under it. */
-const PAGE = 'mx-auto flex min-h-viewport max-w-[480px] flex-col items-center justify-center gap-7.5 px-4 py-12';
-
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 /** Searching waits for two characters, as the API does, and for a pause in typing. */
 const MIN_SEARCH_LENGTH = 2;
@@ -46,26 +42,15 @@ const SEARCH_DELAY_MS = 250;
 const OTHER_WAY = 'min-h-11 self-center text-base text-med-blue underline underline-offset-4';
 
 /**
- * Moves between steps inside one card: the card grows or shrinks to the next step's height and
- * the step slides in from the side it's going (global.css, "Check-in steps"). The event header
- * is the same element throughout, so it holds still.
+ * Moves between steps: the next one slides in from the side it's going (global.css, "Check-in
+ * steps") while the event header, the same element throughout, holds still. Starts back at the
+ * top, since a long list of names or a phone's keyboard can leave the page scrolled down.
  */
 function transition(update: () => void, direction: 'forward' | 'back' = 'forward') {
-	const before = document.querySelector<HTMLElement>('[data-checkin-card]')?.offsetHeight;
 	const main = document.querySelector<HTMLElement>('[data-checkin]');
 	if (main) main.dataset.direction = direction;
+	window.scrollTo({ top: 0, behavior: 'instant' });
 	flushSync(update);
-	const card = document.querySelector<HTMLElement>('[data-checkin-card]');
-	if (!card || !before || reducedMotion()) return;
-	const after = card.offsetHeight;
-	if (after === before) return;
-	card.animate(
-		[
-			{ height: `${before}px`, overflow: 'hidden' },
-			{ height: `${after}px`, overflow: 'hidden' },
-		],
-		{ duration: 340, easing: EASE_OUT },
-	);
 }
 
 /** A small no on the email field when it can't be sent, as well as the message under it. */
@@ -141,12 +126,11 @@ export default function CheckInFlow({ event, children }: Props) {
 
 	if (checkInState === 'not-open') {
 		return (
-			<main data-checkin className={PAGE}>
-				<Announcer text={announcement} />
+			<CheckInPage announcement={announcement} footer={children}>
 				<NotOpenYet
 					event={event}
 					onOpened={(typed) => {
-						// Confident but calm: the card moves on to the email step with Check in focused, a
+						// Confident but calm: the page moves on to the email step with Check in focused, a
 						// screen reader says so, the tab's title says so for anyone in another tab, and a
 						// phone that can gives one short buzz
 						// Anyone who typed an email while waiting carries on with it; anyone else searches by name
@@ -169,8 +153,7 @@ export default function CheckInFlow({ event, children }: Props) {
 					onEnded={() => setClosed(true)}
 					onGone={() => setGone(true)}
 				/>
-				{children}
-			</main>
+			</CheckInPage>
 		);
 	}
 
@@ -303,268 +286,304 @@ export default function CheckInFlow({ event, children }: Props) {
 		});
 	};
 
-	return (
-		<main data-checkin className={PAGE}>
-			<Announcer text={announcement} />
-			{step.name === 'done' ? (
+	if (step.name === 'done' && !step.result.alreadyCheckedIn) {
+		return (
+			<CheckInPage announcement={announcement} footer={children} done>
 				<Confirmation event={event} result={step.result} />
-			) : (
-				// One card, styled like the confirmation's ticket card so the two read as a set: the
-				// event at the top, then the step. Same width too, so nothing shifts between them.
-				// Closer on the email step, where the field follows the event name; the other steps
-				// keep more room, since they open with a heading of their own
-				<div
-					data-checkin-card
-					className={`flex w-full flex-col ${step.name === 'email' || step.name === 'name' ? 'gap-5' : 'gap-8'} rounded-xl border-2 border-b-6 border-med-blue bg-white px-6 py-10 sm:px-8`}
-				>
-					<header className="flex flex-col gap-1">
-						{/* So attendees can see it's tonight's event */}
-						<p className="text-base font-semibold text-med-blue">
-							{formatSchedule(new Date(event.startsAt), new Date(event.endsAt), event.timeZone, { year: false })}
-						</p>
-						<h1 className="font-display text-3xl leading-tight break-words hyphens-auto">{event.name}</h1>
-					</header>
+			</CheckInPage>
+		);
+	}
 
-					{step.name === 'name' ? (
-						<form key="name" data-checkin-step noValidate onSubmit={submitName} className="flex w-full flex-col gap-6">
-							{opened && <OpenedNote />}
-							<TextField
-								label="Your name"
-								hint="Type your first or last name"
-								name="name"
-								autoComplete="name"
-								autoCapitalize="words"
-								autoCorrect="off"
-								spellCheck={false}
-								enterKeyHint="go"
-								placeholder="Jane Doe"
-								value={query}
-								onChange={(e) => {
-									setQuery(e.target.value);
-									setRequestError(null);
-								}}
-								autoFocus={opened !== null}
-							/>
-							{searchable && matches && (
-								<NameResults matches={matches} picking={picking} disabled={submitting} onPick={pickName} />
-							)}
-							{requestError && <RequestError message={requestError} />}
-							{/* With nothing found it's the way on; beside results, a quiet one under them */}
-							{searchable && matches?.length === 0 && (
-								<div className="flex w-full flex-col gap-2">
-									<p className="text-lg text-med-blue">No one by that name is on the list.</p>
-									<button type="button" disabled={submitting} onClick={cantFindName} className={`w-full ${buttonClass('secondary', 'tall')}`}>
-										Can’t find me
-									</button>
-								</div>
-							)}
-							<div className="flex w-full flex-col items-center">
-								{searchable && !!matches?.length && (
-									<button type="button" disabled={submitting} onClick={cantFindName} className={OTHER_WAY}>
-										Can’t find me
-									</button>
-								)}
-								<button type="button" onClick={() => goTo('email')} className={OTHER_WAY}>
-									Use your email instead
-								</button>
-							</div>
-						</form>
-					) : step.name === 'hint' ? (
-						<form key="hint" data-checkin-step noValidate onSubmit={submitHint} className="flex w-full flex-col gap-6">
-							<div className="flex w-full flex-col gap-2">
-								<h2 className="font-display text-2xl leading-tight">
-									There’s more than one <span className="whitespace-nowrap">{step.match.name}</span>
-								</h2>
-								<p className="text-lg text-med-blue">To find you, type the last 4 letters or numbers before the @ in your email.</p>
-							</div>
-							<TextField
-								ref={hintInput}
-								label="End of your email"
-								hint="For sam.kim@gmail.com, it’s mkim"
-								name="hint"
-								autoComplete="off"
-								autoCapitalize="none"
-								autoCorrect="off"
-								spellCheck={false}
-								placeholder="mkim"
-								required
-								autoFocus
-								error={hintError}
-								value={hint}
-								onChange={(e) => {
-									setHint(e.target.value);
-									setHintError(null);
-								}}
-							/>
-							<div className="flex w-full items-center gap-4">
-								<button type="button" disabled={submitting} onClick={() => goTo('name', 'back')} className={buttonClass('secondary', 'tall')}>
-									Back
-								</button>
-								<SubmitButton loading={submitting} size="tall" className="min-w-0 flex-1">
-									Check in
-								</SubmitButton>
-							</div>
-							{requestError && <RequestError message={requestError} />}
-							<button type="button" onClick={() => goTo('email')} className={OTHER_WAY}>
-								Use your email instead
-							</button>
-						</form>
-					) : step.name === 'email' ? (
-						<form key="email" data-checkin-step noValidate onSubmit={submitEmail} className="flex w-full flex-col gap-10">
-							{/* Just opened on someone who waited on "Not open yet": said once, in the card's own
-							    voice, a navy tick and a heading. The live region above announces it. */}
-							{opened && <OpenedNote />}
-							<TextField
-								ref={emailInput}
-								label="Email"
-								hint="The one you registered with"
-								type="email"
-								name="email"
-								autoComplete="email"
-								placeholder="jane@example.com"
-								error={emailError}
-								value={email}
-								onChange={(e) => {
-									setEmail(e.target.value);
-									setEmailError(null);
-								}}
-								autoFocus={opened !== null && !opened.withEmail}
-							/>
-							<SubmitButton loading={submitting} size="tall" className="w-full" autoFocus={opened?.withEmail}>
-								Check in
-							</SubmitButton>
-							{requestError && <RequestError message={requestError} />}
-							<button type="button" onClick={() => goTo('name', 'back')} className={`-mt-6 ${OTHER_WAY}`}>
-								Search by name instead
-							</button>
-						</form>
-					) : step.name === 'not-registered' ? (
-						<section key="not-registered" data-checkin-step aria-live="polite" className="flex w-full flex-col gap-7.5">
-							<EmailSummary email={email} />
-							<div className="flex w-full flex-col gap-2">
-								<h2 className="font-display text-2xl leading-tight">You’re not on the list</h2>
-								<p className="text-lg text-med-blue">
-									Check it’s the email you registered with, or find one of the organisers and they’ll add you.
-								</p>
-							</div>
-							<button type="button" onClick={() => transition(() => setStep({ name: 'email' }), 'back')} className={`w-full ${buttonClass('secondary', 'tall')}`}>
-								Try another email
-							</button>
-							{/* For anyone who registered with an email they don't remember, often not the one autofill offers */}
-							<button type="button" onClick={() => goTo('name', 'back')} className={`-mt-5 ${OTHER_WAY}`}>
-								Search by name instead
-							</button>
-						</section>
-					) : (
-						<form key="walk-in" data-checkin-step onSubmit={submitWalkIn} className="flex w-full flex-col gap-6">
-							{/* Otherwise people not on the list are asked for their name with no reason given */}
-							<div className="flex w-full flex-col gap-2">
-								<h2 className="font-display text-2xl leading-tight">Add your name</h2>
-								<p className="text-lg text-med-blue">You’re not on the list yet, so you’ll check in as a walk-in.</p>
-							</div>
-							{step.askEmail ? (
-								<TextField
-									ref={emailInput}
-									label="Email"
-									hint="If you registered, use that email"
-									type="email"
-									name="email"
-									autoComplete="email"
-									placeholder="jane@example.com"
-									required
-									error={emailError}
-									value={email}
-									onChange={(e) => {
-										setEmail(e.target.value);
-										setEmailError(null);
-									}}
-								/>
-							) : (
-								<EmailSummary email={email} />
-							)}
-							<TextField
-								label="First name"
-								name="firstName"
-								autoComplete="given-name"
-								placeholder="Jane"
-								required
-								autoFocus
-								value={firstName}
-								onChange={(e) => setFirstName(e.target.value)}
-							/>
-							<TextField
-								label="Last name"
-								name="lastName"
-								autoComplete="family-name"
-								placeholder="Doe"
-								required
-								value={lastName}
-								onChange={(e) => setLastName(e.target.value)}
-							/>
-							<div className="flex w-full items-center gap-4">
-								<button
-									type="button"
-									disabled={submitting}
-									onClick={() => goTo(step.askEmail ? 'name' : 'email', 'back')}
-									className={buttonClass('secondary', 'tall')}
-								>
-									Back
-								</button>
-								<SubmitButton loading={submitting} size="tall" className="min-w-0 flex-1">
-									Check in
-								</SubmitButton>
-							</div>
-							{requestError && <RequestError message={requestError} />}
-						</form>
+	return (
+		<CheckInPage announcement={announcement} footer={children}>
+			<EventHeader event={event} />
+
+			{step.name === 'done' ? (
+				<AlreadyCheckedIn event={event} result={step.result} />
+			) : step.name === 'name' ? (
+				<form key="name" data-checkin-step noValidate onSubmit={submitName} className="flex w-full flex-col gap-6">
+					{opened && <OpenedNote />}
+					<TextField
+						label="Your name"
+						hint="Type your first or last name"
+						name="name"
+						autoComplete="name"
+						autoCapitalize="words"
+						autoCorrect="off"
+						spellCheck={false}
+						enterKeyHint="go"
+						placeholder="Jane Doe"
+						value={query}
+						onChange={(e) => {
+							setQuery(e.target.value);
+							setRequestError(null);
+						}}
+						autoFocus={opened !== null}
+					/>
+					{searchable && matches && (
+						<NameResults matches={matches} picking={picking} disabled={submitting} onPick={pickName} />
 					)}
-				</div>
+					{requestError && <RequestError message={requestError} />}
+					{/* With nothing found it's the way on; beside results, a quiet one under them */}
+					{searchable && matches?.length === 0 && (
+						<div className="flex w-full flex-col gap-4">
+							<p className="text-lg text-med-blue">No one by that name is on the list.</p>
+							<button type="button" disabled={submitting} onClick={cantFindName} className={`w-full ${buttonClass('secondary', 'tall')}`}>
+								Can’t find me
+							</button>
+						</div>
+					)}
+					<div className="flex w-full flex-col items-center">
+						{searchable && !!matches?.length && (
+							<button type="button" disabled={submitting} onClick={cantFindName} className={OTHER_WAY}>
+								Can’t find me
+							</button>
+						)}
+						<button type="button" onClick={() => goTo('email')} className={OTHER_WAY}>
+							Use your email instead
+						</button>
+					</div>
+				</form>
+			) : step.name === 'hint' ? (
+				<form key="hint" data-checkin-step noValidate onSubmit={submitHint} className="flex w-full flex-col gap-6">
+					<div className="flex w-full flex-col gap-2">
+						<h2 className="font-display text-2xl leading-tight">
+							There’s more than one <span className="whitespace-nowrap">{step.match.name}</span>
+						</h2>
+						<p className="text-lg text-med-blue">To find you, type the last 4 letters or numbers before the @ in your email.</p>
+					</div>
+					<TextField
+						ref={hintInput}
+						label="End of your email"
+						hint="For sam.kim@gmail.com, it’s mkim"
+						name="hint"
+						autoComplete="off"
+						autoCapitalize="none"
+						autoCorrect="off"
+						spellCheck={false}
+						placeholder="mkim"
+						required
+						autoFocus
+						error={hintError}
+						value={hint}
+						onChange={(e) => {
+							setHint(e.target.value);
+							setHintError(null);
+						}}
+					/>
+					<div className="flex w-full items-center gap-4">
+						<button type="button" disabled={submitting} onClick={() => goTo('name', 'back')} className={buttonClass('secondary', 'tall')}>
+							Back
+						</button>
+						<SubmitButton loading={submitting} size="tall" className="min-w-0 flex-1">
+							Check in
+						</SubmitButton>
+					</div>
+					{requestError && <RequestError message={requestError} />}
+					<button type="button" onClick={() => goTo('email')} className={OTHER_WAY}>
+						Use your email instead
+					</button>
+				</form>
+			) : step.name === 'email' ? (
+				<form key="email" data-checkin-step noValidate onSubmit={submitEmail} className="flex w-full flex-col gap-6">
+					{/* Just opened on someone who waited on "Not open yet": said once, in the page's own
+					    voice, a navy tick and a heading. The live region above announces it. */}
+					{opened && <OpenedNote />}
+					<TextField
+						ref={emailInput}
+						label="Email"
+						hint="The one you registered with"
+						type="email"
+						name="email"
+						autoComplete="email"
+						placeholder="jane@example.com"
+						error={emailError}
+						value={email}
+						onChange={(e) => {
+							setEmail(e.target.value);
+							setEmailError(null);
+						}}
+						autoFocus={opened !== null && !opened.withEmail}
+					/>
+					<SubmitButton loading={submitting} size="tall" className="w-full" autoFocus={opened?.withEmail}>
+						Check in
+					</SubmitButton>
+					{requestError && <RequestError message={requestError} />}
+					<button type="button" onClick={() => goTo('name', 'back')} className={`-mt-2 ${OTHER_WAY}`}>
+						Search by name instead
+					</button>
+				</form>
+			) : step.name === 'not-registered' ? (
+				<section key="not-registered" data-checkin-step aria-live="polite" className="flex w-full flex-col gap-7.5">
+					<EmailSummary email={email} />
+					<div className="flex w-full flex-col gap-2">
+						<h2 className="font-display text-2xl leading-tight">You’re not on the list</h2>
+						<p className="text-lg text-med-blue">
+							Check it’s the email you registered with, or find one of the organisers and they’ll add you.
+						</p>
+					</div>
+					<button type="button" onClick={() => transition(() => setStep({ name: 'email' }), 'back')} className={`w-full ${buttonClass('secondary', 'tall')}`}>
+						Try another email
+					</button>
+					{/* For anyone who registered with an email they don't remember, often not the one autofill offers */}
+					<button type="button" onClick={() => goTo('name', 'back')} className={`-mt-5 ${OTHER_WAY}`}>
+						Search by name instead
+					</button>
+				</section>
+			) : (
+				<form key="walk-in" data-checkin-step onSubmit={submitWalkIn} className="flex w-full flex-col gap-6">
+					{/* Otherwise people not on the list are asked for their name with no reason given */}
+					<div className="flex w-full flex-col gap-2">
+						<h2 className="font-display text-2xl leading-tight">Add your name</h2>
+						<p className="text-lg text-med-blue">You’re not on the list yet, so you’ll check in as a walk-in.</p>
+					</div>
+					{step.askEmail ? (
+						<TextField
+							ref={emailInput}
+							label="Email"
+							hint="If you registered, use that email"
+							type="email"
+							name="email"
+							autoComplete="email"
+							placeholder="jane@example.com"
+							required
+							error={emailError}
+							value={email}
+							onChange={(e) => {
+								setEmail(e.target.value);
+								setEmailError(null);
+							}}
+						/>
+					) : (
+						<EmailSummary email={email} />
+					)}
+					<TextField
+						label="First name"
+						name="firstName"
+						autoComplete="given-name"
+						placeholder="Jane"
+						required
+						autoFocus
+						value={firstName}
+						onChange={(e) => setFirstName(e.target.value)}
+					/>
+					<TextField
+						label="Last name"
+						name="lastName"
+						autoComplete="family-name"
+						placeholder="Doe"
+						required
+						value={lastName}
+						onChange={(e) => setLastName(e.target.value)}
+					/>
+					<div className="flex w-full items-center gap-4">
+						<button
+							type="button"
+							disabled={submitting}
+							onClick={() => goTo(step.askEmail ? 'name' : 'email', 'back')}
+							className={buttonClass('secondary', 'tall')}
+						>
+							Back
+						</button>
+						<SubmitButton loading={submitting} size="tall" className="min-w-0 flex-1">
+							Check in
+						</SubmitButton>
+					</div>
+					{requestError && <RequestError message={requestError} />}
+				</form>
 			)}
-			{children}
+		</CheckInPage>
+	);
+}
+
+/**
+ * The page around every step: one narrow column, starting at the top so nothing moves as results
+ * appear and a phone's keyboard covers only what's below, with the "powered by" footer at the
+ * foot of the screen. Once someone's checked in (`done`) the whole screen turns navy.
+ */
+function CheckInPage({ announcement, footer, done = false, children }: { announcement: string; footer?: ReactNode; done?: boolean; children: ReactNode }) {
+	return (
+		<main
+			data-checkin
+			data-done={done || undefined}
+			className="group flex min-h-viewport flex-col px-5 pt-10 pb-8 data-done:bg-dark-blue data-done:text-off-white sm:pt-20"
+		>
+			<Announcer text={announcement} />
+			<div className="mx-auto flex w-full max-w-md grow flex-col gap-8">{children}</div>
+			<div className="pt-12">{footer}</div>
 		</main>
 	);
 }
 
+/**
+ * Held up to an organiser at the door, so it reads from a couple of metres away: a navy screen,
+ * a big tick and the name. It lands in turn: the tick, the status, the name, then the ticket
+ * prints (global.css).
+ */
 function Confirmation({ event, result }: { event: PublicEvent; result: CheckedIn }) {
-	const { firstName, lastName, ticket, checkedInAt, alreadyCheckedIn } = result;
-	const note = 'Show this to one of the organisers';
+	const { firstName, lastName, ticket } = result;
+	const name = `${firstName} ${lastName}`.trim();
+	// A size down when a word is too long for a phone's width, rather than breaking it in two
+	const longWord = name.split(/[\s-]+/).some((word) => word.length > 10);
 	return (
-		<section
-			aria-live="polite"
-			data-checkin-card
-			className="flex w-full flex-col items-center gap-9 rounded-xl border-2 border-b-6 border-med-blue bg-white px-7 py-10 text-center"
-		>
-			<h2 className="font-display text-3xl">{event.name}</h2>
-			{/* The confirmation lands in turn: the status, the name, then the ticket prints (global.css) */}
-			<div data-checkin-step className="flex w-full flex-col items-center gap-7.5">
-				<div className="flex flex-col items-center gap-1">
-					<p data-confirm="status" className="text-2xl text-med-blue">{alreadyCheckedIn ? 'You’re already checked in' : 'You’re checked in'}</p>
-					<h1 data-confirm="name" className="font-display text-5xl break-words">{`${firstName} ${lastName}`.trim()}</h1>
+		<section aria-live="polite" className="flex w-full grow flex-col items-center gap-10 text-center">
+			<h2 className="w-full font-display text-xl break-words text-light-blue">{event.name}</h2>
+			<div className="flex w-full grow flex-col items-center justify-center gap-8">
+				<span data-confirm="tick" aria-hidden="true" className="flex size-32 shrink-0 items-center justify-center rounded-full bg-off-white text-dark-blue">
+					<Tick size={76} />
+				</span>
+				<div className="flex w-full flex-col items-center gap-2">
+					<p data-confirm="status" className="text-2xl text-light-blue">You’re checked in</p>
+					<h1 data-confirm="name" className={`w-full font-display break-words ${longWord ? 'text-4xl' : 'text-5xl'}`}>{name}</h1>
 				</div>
-				{/* Figma "Checked in with ticket (mobile-first)" */}
 				{ticket && (
-					<div data-confirm="ticket" className="flex flex-col items-center gap-1 rounded-xl bg-off-white px-5 py-3">
-						<p className="text-base text-med-blue">Ticket</p>
-						<p data-confirm="ticket-number" className="font-mono text-xl leading-normal">{ticket}</p>
+					<div data-confirm="ticket" className="flex flex-col items-center gap-1">
+						<p className="text-base text-light-blue">Ticket</p>
+						<p data-confirm="ticket-number" className="font-mono text-2xl">{ticket}</p>
 					</div>
 				)}
-				<p data-confirm="note" className="text-lg tracking-tight text-med-blue">
-					{alreadyCheckedIn
-						? `Checked in at ${formatTime(new Date(checkedInAt), event.timeZone)}. ${note}`
-						: note}
-				</p>
+				<p data-confirm="note" className="text-lg text-light-blue">Show this to one of the organisers</p>
 			</div>
 		</section>
 	);
 }
 
-/** Just opened on someone who waited on "Not open yet": said once, in the card's own voice, a navy tick and a heading. */
+/** On the plain page, with no tick, so a second check-in is never mistaken for a new one. */
+function AlreadyCheckedIn({ event, result }: { event: PublicEvent; result: CheckedIn }) {
+	const { firstName, lastName, ticket, checkedInAt } = result;
+	return (
+		<section key="already" data-checkin-step aria-live="polite" className="flex w-full flex-col gap-6">
+			<div className="flex w-full flex-col gap-2">
+				<p className="text-lg text-med-blue">You’re already checked in</p>
+				<h2 className="font-display text-4xl break-words">{`${firstName} ${lastName}`.trim()}</h2>
+			</div>
+			{ticket && (
+				<div className="flex flex-col gap-1">
+					<p className="text-base text-med-blue">Ticket</p>
+					<p className="font-mono text-xl">{ticket}</p>
+				</div>
+			)}
+			<p className="text-lg text-pretty text-med-blue">
+				{`Checked in at ${formatTime(new Date(checkedInAt), event.timeZone)}. Show this to one of the organisers`}
+			</p>
+		</section>
+	);
+}
+
+function Tick({ size }: { size: number }) {
+	return (
+		<svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+			<path d="M20 6 9 17l-5-5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	);
+}
+
+/** Just opened on someone who waited on "Not open yet": said once, in the page's own voice, a navy tick and a heading. */
 function OpenedNote() {
 	return (
 		<p className="-mb-4 flex items-center gap-3 font-display text-2xl leading-tight">
 			<span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-dark-blue text-off-white">
-				<svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-					<path d="M20 6 9 17l-5-5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-				</svg>
+				<Tick size={16} />
 			</span>
 			Check-in’s open
 		</p>
@@ -578,7 +597,7 @@ function OpenedNote() {
 function NameResults({ matches, picking, disabled, onPick }: { matches: NameMatch[]; picking: string | null; disabled: boolean; onPick: (match: NameMatch) => void }) {
 	if (matches.length === 0) return null;
 	return (
-		<ul className="flex w-full flex-col rounded-xl border-2 border-light-blue py-2">
+		<ul className="flex w-full flex-col rounded-xl bg-white py-2 inset-ring inset-ring-dark-blue/20">
 			{matches.map((match) => (
 				<li key={match.id}>
 					<button
@@ -628,7 +647,7 @@ function EmailSummary({ email }: { email: string }) {
 
 function RequestError({ message }: { message: string }) {
 	return (
-		<p role="alert" data-message className="-mt-4.5 text-center text-base text-error">
+		<p role="alert" data-message className="-mt-2 text-center text-base text-error">
 			{message}
 		</p>
 	);

@@ -232,10 +232,10 @@ html {
 	}
 }
 
-/* Check-in steps (CheckInFlow.tsx). Moving between steps, the card resizes (in the script) and
-   the next step slides in from the side it's going: [data-direction] is set on the page only
-   once someone moves on, so the form doesn't animate on load. The confirmation then lands in
-   turn and the walk-in ticket prints. Quick throughout: people are standing at the door. */
+/* Check-in steps (CheckInFlow.tsx). Moving between steps, the next one slides in from the side
+   it's going: [data-direction] is set on the page only once someone moves on, so the form doesn't
+   animate on load. Once checked in the screen fills with navy and the confirmation lands in turn,
+   the ticket printing last. Quick throughout: people are standing at the door. */
 @keyframes checkin-step-fade {
 	from {
 		opacity: 0;
@@ -244,6 +244,11 @@ html {
 
 [data-checkin][data-direction] [data-checkin-step] {
 	animation: checkin-step-fade 150ms ease-out;
+}
+
+/* The navy confirmation carries on past the page's edges, where a phone's browser overscrolls */
+body:has([data-checkin][data-done]) {
+	background: var(--color-dark-blue);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -262,7 +267,14 @@ html {
 		--step-from: -24px;
 	}
 
-	/* The confirmation: status, then name, then the ticket number prints left to right */
+	/* The confirmation: the tick, status, then name, then the ticket number prints left to right */
+	@keyframes confirm-tick {
+		from {
+			opacity: 0;
+			scale: 0.8;
+		}
+	}
+
 	@keyframes confirm-in {
 		from {
 			opacity: 0;
@@ -278,6 +290,10 @@ html {
 
 	[data-checkin] [data-confirm] {
 		animation: confirm-in 360ms var(--ease-out-quick) var(--confirm-delay, 0ms) backwards;
+	}
+
+	[data-checkin] [data-confirm='tick'] {
+		animation: confirm-tick 360ms var(--ease-out-quick) 40ms backwards;
 	}
 
 	[data-confirm='status'] {
@@ -338,7 +354,7 @@ html {
 
 /* Keyboard focus on the check-in page, as DESIGN.md's Visible Focus Rule: a 2px med-blue ring 2px
    clear of the element, in place of the browser's own. Buttons and links (Check in, Add to
-   calendar, Get a ticket); the email field draws its own (TextField.tsx). */
+   calendar, Get a ticket); the text fields draw their own (TextField.tsx). */
 [data-checkin] :is(a, button):focus-visible {
 	outline: 2px solid var(--color-med-blue);
 	outline-offset: 2px;

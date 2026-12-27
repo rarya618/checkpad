@@ -1,16 +1,19 @@
 ---
 import { Image } from 'astro:assets';
+import logoLight from '@checkpad/shared/checkpad-logo-light.svg';
 import logo from '@checkpad/shared/checkpad-logo.svg';
 ---
 
-<!-- Small, so the form stays the main thing on the page -->
+<!-- Small, so the form stays the main thing on the page. The check-in page turns navy once
+     someone's checked in (data-done, CheckInFlow.tsx), so there it's light, logo and all. -->
 <div class="flex flex-col items-center gap-3">
-	<p class="flex items-center gap-2 text-base text-med-blue">
+	<p class="flex items-center gap-2 text-base text-med-blue group-data-done:text-light-blue">
 		powered by
-		<Image src={logo} alt="checkpad" width={191} height={42} class="h-6 w-auto" />
+		<Image src={logo} alt="checkpad" width={191} height={42} class="h-6 w-auto group-data-done:hidden" />
+		<Image src={logoLight} alt="checkpad" width={191} height={42} class="hidden h-6 w-auto group-data-done:block" />
 	</p>
 	<!-- Attendees type their email on this page, so help and the policy are a tap away -->
-	<p class="flex gap-4 text-sm text-med-blue">
+	<p class="flex gap-4 text-sm text-med-blue group-data-done:text-light-blue">
 		<a href="/help" class="underline">Help</a>
 		<a href="/privacy" class="underline">Privacy</a>
 	</p>

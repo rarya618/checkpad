@@ -20,10 +20,10 @@ export default function TextField({ label, hint, error, ...inputProps }: Props) 
 				id={id}
 				aria-invalid={error ? true : undefined}
 				aria-describedby={note ? noteId : undefined}
-				// Plain text, no box: the label above and the placeholder show where to type, and an
-				// error shows as the message underneath. Focus is DESIGN.md's 2px med-blue ring, held
-				// clear of the text; the placeholder is navy at 55%, 3.5:1 on white.
-				className="w-full rounded-md text-2xl font-bold text-dark-blue outline-none placeholder:text-dark-blue/55 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-med-blue focus-visible:outline-solid"
+				// White on the page's own ground, as the sign-in screens' fields are: a faint navy ring,
+				// 2px med-blue with focus, 2px error red when there's a mistake. The placeholder is navy
+				// at 65%, 4.5:1 on white.
+				className="w-full rounded-xl bg-white px-4 py-3 text-xl font-semibold text-dark-blue caret-med-blue outline-hidden inset-ring inset-ring-dark-blue/20 placeholder:text-dark-blue/65 focus-visible:inset-ring-2 focus-visible:inset-ring-med-blue aria-invalid:inset-ring-2 aria-invalid:inset-ring-error"
 				{...inputProps}
 			/>
 			{note && (
@@ -34,7 +34,7 @@ export default function TextField({ label, hint, error, ...inputProps }: Props) 
 					id={noteId}
 					role={error ? 'alert' : undefined}
 					data-message={error ? '' : undefined}
-					className={`mt-1 text-base ${error ? 'text-error' : 'text-med-blue'}`}
+					className={`text-base ${error ? 'text-error' : 'text-med-blue'}`}
 				>
 					{note}
 				</p>

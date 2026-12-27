@@ -11,7 +11,7 @@ interface Props {
 
 // Full-screen message layout from the Figma "Error handling" frame, also used for
 // the "closed", "link not found" and "team has no event" states. "Not open yet" has its own
-// screen in the check-in card (NotOpenYet.tsx), since it's the event's page before the night.
+// screen, laid out like the check-in steps (NotOpenYet.tsx), since it's the event's page before the night.
 export default function StatusScreen({ title, subtitle, body, homeLink = true }: Props) {
 	return (
 		<main className="mx-auto flex min-h-viewport max-w-[420px] flex-col items-center justify-between gap-9 px-9 py-12 text-center">

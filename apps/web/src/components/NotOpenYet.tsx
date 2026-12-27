@@ -1,11 +1,11 @@
 import type { PublicEvent } from '@checkpad/shared/api';
 import { buttonClass } from '@checkpad/shared/button';
-import { formatSchedule } from '@checkpad/shared/format';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiFailure, getEvent } from '../lib/api';
 import { calendarLink } from '../lib/calendar';
 import { isEventDay, startsIn } from '../lib/countdown';
 import { validateEmail } from '../lib/email';
+import EventHeader from './EventHeader';
 import TextField from './TextField';
 
 interface Props {
@@ -23,7 +23,7 @@ const POLL_MS = 30_000;
 // Failed asks in a row before the page owns up to not reaching the server
 const TROUBLE_AFTER = 2;
 
-// The event link before check-in opens, in the same card the email step uses, so the link always
+// The event link before check-in opens, laid out like the check-in steps, so the link always
 // looks like the event. Two kinds of people open it early: the registered, who need to know when
 // to come back, and people who saw a sign or team link and haven't got a ticket.
 //
@@ -57,11 +57,8 @@ export default function NotOpenYet({ event, onOpened, onEnded, onGone }: Props) 
 	const heading = started ? 'Opens any minute' : startsIn(start, event.timeZone, now);
 
 	return (
-		<div data-checkin-card className="flex w-full flex-col gap-8 rounded-xl border-2 border-b-6 border-med-blue bg-white px-6 py-10 sm:px-8">
-			<header className="flex flex-col gap-1">
-				<p className="text-base font-semibold text-med-blue">{formatSchedule(start, end, event.timeZone, { year: false })}</p>
-				<h1 className="font-display text-3xl leading-tight break-words hyphens-auto">{event.name}</h1>
-			</header>
+		<>
+			<EventHeader event={event} />
 
 			{today ? (
 				<GetReady event={event} heading={heading} started={started} trouble={trouble} email={email} onEmail={setEmail} />
@@ -92,7 +89,7 @@ export default function NotOpenYet({ event, onOpened, onEnded, onGone }: Props) 
 					</a>
 				</section>
 			)}
-		</div>
+		</>
 	);
 }
 
