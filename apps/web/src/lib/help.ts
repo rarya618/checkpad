@@ -22,7 +22,7 @@ export const HELP_SECTIONS: { id: string; title: string; body: HelpBlock[] }[] =
 		title: '“You’re not on the list”',
 		body: [
 			'If your name doesn’t come up, try the name you registered with, or your last name, or choose Can’t find me. By email, Checkpad looks you up by the address you registered with, so try any other address you might have used, such as a work one. Choose Try another email.',
-			'Some events let you check in as a walk-in instead: you’ll be asked to add your name. If the event doesn’t, find one of the organisers and they’ll add you.',
+			'Some events let you check in as a walk-in instead: you’ll be asked to add your name. If the event doesn’t, find one of the organisers. They can add you, unless the event is only for people on the list.',
 		],
 	},
 	{
