@@ -10,7 +10,7 @@ export interface CheckpadEvent {
 	/** The team whose permanent link (checkpad.app/team/<slug>) can open this event. */
 	teamSlug?: string;
 	/** Whether people who aren't on the list can add themselves as walk-ins on the check-in
-	 *  page. Staff can always add walk-ins from the dashboard. */
+	 *  page. */
 	selfWalkIns: boolean;
 	/** The organiser's "Self check-in open" switch in Event settings. Attendees can only
 	 *  check themselves in while it's on; staff can always check people in. */

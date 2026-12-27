@@ -22,8 +22,10 @@ export interface EventDoc {
 	walkInCounter: number;
 	/** Walk-in tickets are this plus four digits: CPWALKIN0005 (older events: GDGWALKIN0005). */
 	walkInTicketPrefix: string;
-	/** Whether people not on the list can add themselves as walk-ins. Staff always can. */
+	/** Whether people not on the list can add themselves as walk-ins; never while allowWalkIns is off. */
 	selfWalkIns: boolean;
+	/** Off when only people on the list get in: staff can't add walk-ins either. Absent (older events) means on. */
+	allowWalkIns?: boolean;
 	legacyId?: string;
 	/** Shown on walk-ins' tickets in the Bevy export. */
 	walkInTicketTitle?: string;

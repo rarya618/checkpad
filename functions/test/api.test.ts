@@ -103,10 +103,12 @@ describe('GET /events/:slug', () => {
 	test('returns only the public details', async () => {
 		const { status, body, cache } = await call('/events/test-meetup');
 		assert.equal(status, 200);
-		assert.deepEqual(Object.keys(body).sort(), ['closedAt', 'description', 'endsAt', 'name', 'open', 'selfWalkIns', 'slug', 'startsAt', 'ticketUrl', 'timeZone']);
+		assert.deepEqual(Object.keys(body).sort(), ['allowWalkIns', 'closedAt', 'description', 'endsAt', 'name', 'open', 'selfWalkIns', 'slug', 'startsAt', 'ticketUrl', 'timeZone']);
 		assert.equal(body.open, true);
 		assert.equal(body.ticketUrl, null);
 		assert.equal(body.closedAt, null);
+		// Events saved before the setting existed take walk-ins
+		assert.equal(body.allowWalkIns, true);
 		assert.match(cache ?? '', /s-maxage=15/);
 	});
 

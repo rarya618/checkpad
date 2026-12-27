@@ -14,6 +14,8 @@ export interface PublicEvent {
 	open: boolean;
 	/** Whether people not on the list can add themselves as walk-ins. */
 	selfWalkIns: boolean;
+	/** Whether staff can add them at the door. Off when only people on the list get in. */
+	allowWalkIns: boolean;
 	/** Where to get a ticket, offered while check-in isn't open yet; null for none. */
 	ticketUrl: string | null;
 	/** When an organiser last turned self check-in off, if it's off and was ever on (ISO); null otherwise. */

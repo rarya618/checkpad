@@ -469,6 +469,19 @@ describe('walk-ins', () => {
 		await assertFails(addWalkIn(tom(), 'MELWALKIN0001', 'tom@example.com'));
 	});
 
+	test('nobody adds one, organisers included, once the event has no walk-ins', async () => {
+		await assertSucceeds(updateDoc(doc(priya(), 'events/syd'), { allowWalkIns: false, selfWalkIns: false }));
+		await assertFails(addWalkIn(tom(), 'GDGWALKIN0001', 'tom@example.com'));
+		await assertFails(addWalkIn(priya(), 'GDGWALKIN0001', 'priya@example.com'));
+		await assertSucceeds(updateDoc(doc(priya(), 'events/syd'), { allowWalkIns: true }));
+		await assertSucceeds(addWalkIn(tom(), 'GDGWALKIN0001', 'tom@example.com'));
+	});
+
+	test('attendees can’t add themselves to an event with no walk-ins', async () => {
+		await assertFails(updateDoc(doc(priya(), 'events/syd'), { allowWalkIns: false, selfWalkIns: true }));
+		await assertFails(updateDoc(doc(priya(), 'events/syd'), { allowWalkIns: 'no', selfWalkIns: false }));
+	});
+
 	test('can’t take over an existing ticket', async () => {
 		await assertFails(addWalkIn(tom(), 'GOOGA001', 'tom@example.com'));
 	});

@@ -71,6 +71,7 @@ function toPublicEvent(event: EventDoc): PublicEvent {
 		timeZone: event.timeZone,
 		open: event.status === 'open',
 		selfWalkIns: event.selfWalkIns,
+		allowWalkIns: event.allowWalkIns ?? true,
 		ticketUrl: event.ticketUrl || null,
 		closedAt: event.status === 'closed' && event.statusChangedAt ? event.statusChangedAt.toDate().toISOString() : null,
 	};

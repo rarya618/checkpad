@@ -227,7 +227,7 @@ service cloud.firestore {
       return data.keys().hasAll(['slug', 'name', 'description', 'status', 'startsAt', 'endsAt', 'timeZone', 'teamIds',
           'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns'])
         && data.keys().hasOnly(['slug', 'name', 'description', 'status', 'startsAt', 'endsAt', 'timeZone', 'teamIds',
-          'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns', 'walkInTicketTitle', 'walkInVenue',
+          'ownerTeamId', 'counts', 'walkInCounter', 'walkInTicketPrefix', 'selfWalkIns', 'allowWalkIns', 'walkInTicketTitle', 'walkInVenue',
           'ticketUrl', 'statusChangedBy', 'statusChangedAt', 'legacyId', 'importedQuestions', 'declinesRecordedAt',
           'autoOpen', 'autoClose', 'autoOpenAt', 'autoCloseAt', 'filterQuestions', 'autoDecline'])
         && isSlug(data.slug)
@@ -248,6 +248,9 @@ service cloud.firestore {
         && data.walkInTicketPrefix is string
         && data.walkInTicketPrefix.matches('^[A-Z0-9]{1,20}$')
         && data.selfWalkIns is bool
+        // Off: only people on the list get in, so nobody can add themselves either. Events saved before it have none
+        && data.get('allowWalkIns', true) is bool
+        && (data.get('allowWalkIns', true) || !data.selfWalkIns)
         && isText(data.get('walkInTicketTitle', ''), 100)
         && isText(data.get('walkInVenue', ''), 200)
         && isTicketUrl(data.get('ticketUrl', ''))
@@ -387,8 +390,9 @@ service cloud.firestore {
             || !request.resource.data.keys().hasAny(['leftEarlyAt', 'leftEarlyBy']));
 
         // A walk-in, checked in as they're added, with the event's next walk-in number:
-        // the counter goes up in the same write
+        // the counter goes up in the same write. Not at an event with walk-ins turned off
         allow create: if onTeam(eventTeams(eventId))
+          && get(doc('events', eventId)).data.get('allowWalkIns', true)
           && isAttendee(ticket, request.resource.data)
           && request.resource.data.source == 'walk-in'
           && request.resource.data.checkedInAt == request.time
