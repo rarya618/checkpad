@@ -3,6 +3,7 @@ import { planDecisions, readDecisionFile, type DecisionPlan } from './decisionIm
 import type { ApprovalRequest } from './requests';
 
 vi.mock('./requests', () => ({}));
+vi.mock('./roster', () => ({}));
 
 const request = (ticket: string, overrides: Partial<ApprovalRequest> = {}) => ({ ticket, firstName: 'Pat', lastName: 'Kim', ...overrides }) as ApprovalRequest;
 const plan = (text: string, requests = [request('gst-A'), request('gst-B')]) => planDecisions(text, requests) as DecisionPlan;
