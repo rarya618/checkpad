@@ -4,6 +4,11 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.19.3 (2026-12-27)
+
+- [organisers] The website now shows approvals and attendee records, with up-to-date screenshots of the dashboard and check-in
+- [organisers, attendees] The website and docs now say people check in by typing their name, rather than their email
+
 ## 1.19.2 (2026-12-27)
 
 - [organisers] Importing decisions keeps the reason for each approval too, and shows it under Approved on Approvals until the platform settles the request
