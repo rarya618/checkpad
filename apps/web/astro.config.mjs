@@ -46,6 +46,8 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss(), checkInRewrites()],
     define: { 'import.meta.env.PUBLIC_CHECKPAD_VERSION': JSON.stringify(VERSION) },
+    // For Sentry; no file links to them, and scripts/sourcemaps.mjs keeps them out of the deploy
+    build: { sourcemap: 'hidden' },
     server: {
       proxy: {
         '/api': { target: API_EMULATOR, changeOrigin: true, rewrite: (path) => path.replace(/^\/api/, '') }

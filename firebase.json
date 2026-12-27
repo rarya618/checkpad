@@ -15,8 +15,8 @@
     {
       "target": "dashboard",
       "public": "apps/dashboard/dist",
-      "predeploy": ["npm --prefix \"$PROJECT_DIR\" run build -w @checkpad/dashboard"],
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "predeploy": ["npm --prefix \"$PROJECT_DIR\" run build -w @checkpad/dashboard", "node \"$PROJECT_DIR/scripts/sourcemaps.mjs\" dashboard"],
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
       "rewrites": [
         {
           "source": "/api/**",
@@ -54,8 +54,8 @@
     {
       "target": "web",
       "public": "apps/web/dist",
-      "predeploy": ["npm --prefix \"$PROJECT_DIR\" run build -w @checkpad/web"],
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "predeploy": ["npm --prefix \"$PROJECT_DIR\" run build -w @checkpad/web", "node \"$PROJECT_DIR/scripts/sourcemaps.mjs\" web"],
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
       "trailingSlash": false,
       "rewrites": [
         {

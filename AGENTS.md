@@ -80,6 +80,8 @@ One version for the whole product, SemVer from 1.0.0, in the root `package.json`
 
 Errors go to Sentry from production only, and only once each part has its DSN (Sentry's public project key): `VITE_SENTRY_DSN` in `apps/dashboard/.env.local`, `PUBLIC_SENTRY_DSN` in `apps/web/.env.local`, and `SENTRY_DSN` in `functions/.env.checkpad-app` (deployed with the functions; the emulators load `.env.demo-checkpad` instead, so tests send nothing). Dev servers and test runs never send. Reports carry the error, its stack trace and where it happened, with request bodies, headers, cookies, query strings and user details turned off, because attendees type their email to check in. The setup is in `apps/dashboard/src/lib/errorTracking.ts`, `apps/web/src/components/ErrorTracking.astro` and `functions/src/monitoring.ts`.
 
+Deploying sends both sites' source maps to Sentry (`scripts/sourcemaps.mjs`), which needs the Sentry CLI signed in (`sentry auth login`). Without it the deploy still goes out, with a warning, and errors show minified code. The maps are never published.
+
 ## Documentation
 
 Full Astro documentation: https://docs.astro.build

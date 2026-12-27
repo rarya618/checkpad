@@ -18,6 +18,8 @@ export default defineConfig({
 	plugins: [react(), tailwindcss()],
 	define: { 'import.meta.env.VITE_CHECKPAD_VERSION': JSON.stringify(VERSION) },
 	build: {
+		// For Sentry; no file links to them, and scripts/sourcemaps.mjs keeps them out of the deploy
+		sourcemap: 'hidden',
 		// Firestore alone is about 650KB (190KB compressed), and almost every page needs it
 		chunkSizeWarningLimit: 700,
 		rolldownOptions: {
