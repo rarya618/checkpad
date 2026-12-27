@@ -419,7 +419,9 @@ export default function CheckInFlow({ event, children }: Props) {
 					<div className="flex w-full flex-col gap-2">
 						<h2 className="font-display text-2xl leading-tight">You’re not on the list</h2>
 						<p className="text-lg text-med-blue">
-							Check it’s the email you registered with, or find one of the organisers and they’ll add you.
+							{event.allowWalkIns
+								? 'Check it’s the email you registered with, or find one of the organisers and they’ll add you.'
+								: 'This event has no walk-ins. Check it’s the email you registered with, or find one of the organisers.'}
 						</p>
 					</div>
 					<button type="button" onClick={() => transition(() => setStep({ name: 'email' }), 'back')} className={`w-full ${buttonClass('secondary', 'tall')}`}>

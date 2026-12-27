@@ -82,6 +82,15 @@ test.describe('checking in', () => {
 		await expect(page.getByLabel('Email')).toBeVisible();
 	});
 
+	test('an event without walk-ins doesn’t promise to add someone', async ({ page }) => {
+		await setDoc('events/checkpad-demo-registered-only', { allowWalkIns: false });
+		await page.goto('/checkpad-demo-registered-only');
+		await checkIn(page, 'stranger@example.com');
+		await expect(page.getByRole('heading', { name: 'You’re not on the list' })).toBeVisible();
+		await expect(page.getByText('This event has no walk-ins.')).toBeVisible();
+		await expect(page.getByText('they’ll add you')).toHaveCount(0);
+	});
+
 	test('someone not on the list by email can search by name instead', async ({ page }) => {
 		await page.goto('/checkpad-demo-registered-only');
 		await checkIn(page, 'stranger@example.com');
@@ -305,6 +314,14 @@ test.describe('open and closed', () => {
 		await page.clock.install({ time: new Date('2030-03-14T09:00:00+11:00') });
 		await page.goto('/gdg-future-meetup');
 		await expect(page.getByText('Not registered? Find one of the organisers at the door.')).toBeVisible();
+	});
+
+	test('on the day of an event without walk-ins, nobody unregistered is sent to the door', async ({ page }) => {
+		await setDoc('events/gdg-future-meetup', { selfWalkIns: false, allowWalkIns: false });
+		await page.clock.install({ time: new Date('2030-03-14T09:00:00+11:00') });
+		await page.goto('/gdg-future-meetup');
+		await expect(page.getByText('This event has no walk-ins')).toBeVisible();
+		await expect(page.getByText('Not registered?')).toHaveCount(0);
 	});
 
 	test('the organiser’s switch opens an event before it starts', async ({ page }) => {

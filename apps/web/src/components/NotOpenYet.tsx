@@ -126,7 +126,9 @@ function GetReady({ event, heading, started, trouble, email, onEmail }: GetReady
 			: { mark: 'waiting', text: 'Waiting for check-in to open' };
 	const help = [
 		started && 'Waiting a while? Find one of the organisers.',
-		!event.selfWalkIns && 'Not registered? Find one of the organisers at the door.',
+		!event.allowWalkIns
+			? 'This event has no walk-ins, so you’ll need to be on the list to get in.'
+			: !event.selfWalkIns && 'Not registered? Find one of the organisers at the door.',
 	].filter(Boolean);
 
 	return (
