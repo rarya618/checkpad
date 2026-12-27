@@ -214,7 +214,7 @@ events/{eventId}/declines/{ticket}   firstName, lastName, email, source, status 
 events/{eventId}/requests/{ticket}   firstName, lastName, email, source, ticketType?, answers?, registeredAt?,
                                      requestSeenAt (the first import that found it), importedAt, importedBy,
                                      decision? ('approve' | 'decline' | 'review': put back to
-                                     review, so auto-decline leaves them there), decidedAt?, decidedBy? (organisers only:
+                                     review, so auto-decline leaves them there), decidedAt?, decidedBy?, declineReason? (organisers only:
                                      waiting for approval on the platform; deleted by the import that finds them settled)
 events/{eventId}/approvals/{ticket}  outcome ('approved' | 'declined' | 'waitlisted' | 'withdrew'), settledAt, settledBy
                                      (organisers only, for Analytics: what became of a settled request, without who

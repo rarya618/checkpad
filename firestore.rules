@@ -476,7 +476,7 @@ service cloud.firestore {
       function isRequest(ticket, data) {
         return data.keys().hasAll(['firstName', 'lastName', 'email', 'source', 'requestSeenAt', 'importedAt', 'importedBy'])
           && data.keys().hasOnly(['firstName', 'lastName', 'email', 'source', 'ticketType', 'answers', 'registeredAt',
-            'requestSeenAt', 'importedAt', 'importedBy', 'decision', 'decidedAt', 'decidedBy'])
+            'requestSeenAt', 'importedAt', 'importedBy', 'decision', 'decidedAt', 'decidedBy', 'declineReason'])
           && ticket.size() <= 100
           && isName(data.firstName)
           && isText(data.lastName, 100)
@@ -488,7 +488,9 @@ service cloud.firestore {
           && data.requestSeenAt is timestamp
           && data.importedAt is timestamp
           && (!data.keys().hasAny(['decision', 'decidedAt', 'decidedBy'])
-            || (data.get('decision', '') in ['approve', 'decline', 'review'] && data.get('decidedAt', null) is timestamp && isEmail(data.get('decidedBy', ''))));
+            || (data.get('decision', '') in ['approve', 'decline', 'review'] && data.get('decidedAt', null) is timestamp && isEmail(data.get('decidedBy', ''))))
+          // Why they were declined, from an imported decision: gone once they aren't
+          && (!('declineReason' in data) || (data.get('decision', '') == 'decline' && isText(data.declineReason, 500)));
       }
 
       match /requests/{ticket} {
@@ -496,18 +498,18 @@ service cloud.firestore {
         // First seen by this import, undecided
         allow create: if runsTeam(eventTeams(eventId))
           && isRequest(ticket, request.resource.data)
-          && !request.resource.data.keys().hasAny(['decision', 'decidedAt', 'decidedBy'])
+          && !request.resource.data.keys().hasAny(['decision', 'decidedAt', 'decidedBy', 'declineReason'])
           && request.resource.data.requestSeenAt == request.time
           && request.resource.data.importedAt == request.time
           && request.resource.data.importedBy == myEmail();
         // A later import updates their record, keeping when they were first seen and any decision
-        allow update: if !changes().hasAny(['requestSeenAt', 'decision', 'decidedAt', 'decidedBy'])
+        allow update: if !changes().hasAny(['requestSeenAt', 'decision', 'decidedAt', 'decidedBy', 'declineReason'])
           && runsTeam(eventTeams(eventId))
           && isRequest(ticket, request.resource.data)
           && request.resource.data.importedAt == request.time
           && request.resource.data.importedBy == myEmail();
         // Approve, decline or keep in review whatever they answered, as whoever is signed in, now; or undo it
-        allow update: if changes().hasOnly(['decision', 'decidedAt', 'decidedBy'])
+        allow update: if changes().hasOnly(['decision', 'decidedAt', 'decidedBy', 'declineReason'])
           && runsTeam(eventTeams(eventId))
           && isRequest(ticket, request.resource.data)
           && ((request.resource.data.get('decidedAt', null) == request.time && request.resource.data.get('decidedBy', null) == myEmail())
