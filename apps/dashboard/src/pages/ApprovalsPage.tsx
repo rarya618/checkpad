@@ -61,6 +61,8 @@ interface Candidate {
 	ticketType?: string;
 	decision?: Decision;
 	decidedBy?: string;
+	/** Why they were declined, when an imported decision said. */
+	declineReason?: string;
 	/** The answer that declined them, when no organiser did. */
 	autoDeclined?: AutoDeclineMatch;
 	history: History | null;
@@ -103,6 +105,7 @@ export default function ApprovalsPage() {
 				...(r.answers && { answers: r.answers }),
 				...(r.ticketType && { ticketType: r.ticketType }),
 				...(r.decision && { decision: r.decision, decidedBy: r.decidedBy }),
+				...(r.declineReason && { declineReason: r.declineReason }),
 				...(r.autoDeclined && { autoDeclined: r.autoDeclined }),
 				...known([r.email], name),
 			};
@@ -532,6 +535,11 @@ function CandidateRow({
 					)}
 					<PersonFlags flags={flags} />
 				</div>
+				{c.declineReason && (
+					<p className="pt-1.5 text-sm leading-normal break-words">
+						<span className="text-dark-blue/70">Declined because</span> <span className="font-semibold">{c.declineReason}</span>
+					</p>
+				)}
 				{/* Folded and unfolded content swap in one motion: one closes as the other opens */}
 				{(keyAnswers.length > 0 || hidden > 0) && (
 					<Fold open={!open}>

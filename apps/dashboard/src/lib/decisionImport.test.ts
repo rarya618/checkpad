@@ -15,6 +15,7 @@ describe('planDecisions', () => {
 		expect(p.decline).toEqual([{ ticket: 'gst-B', name: 'Pat Kim', reason: '' }]);
 		expect(p.skipped.size).toBe(0);
 	});
+	test('cuts a long reason to what can be saved', () => expect(plan(`guest_id,decision,reason\ngst-A,decline,${'a'.repeat(600)}`).decline[0].reason).toHaveLength(500));
 	test('finds people whatever the case of their ID, keeping the saved one', () => expect(plan('Ticket,Decision\nGST-a,yes').approve[0].ticket).toBe('gst-A'));
 	test('keeps decisions already made, by an organiser or by their answers', () => {
 		const requests = [request('gst-A', { decision: 'decline' }), request('gst-B', { decision: 'decline', autoDeclined: { question: 'Q', answer: 'No' } })];

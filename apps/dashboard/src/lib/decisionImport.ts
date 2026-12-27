@@ -9,7 +9,7 @@ import type { ApprovalRequest, Decision } from './requests';
 export interface DecisionRow {
 	ticket: string;
 	name: string;
-	/** Why, when the file says: shown before importing, never saved. */
+	/** Why, when the file says: shown before importing, and kept for people it declines. */
 	reason: string;
 }
 
@@ -33,6 +33,8 @@ const decisions: Record<string, Decision> = {
 	approve: 'approve', approved: 'approve', accept: 'approve', accepted: 'approve', yes: 'approve',
 	decline: 'decline', declined: 'decline', reject: 'decline', rejected: 'decline', no: 'decline',
 };
+
+const MAX_REASON = 500; // firestore.rules
 
 const key = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -64,7 +66,7 @@ export function planDecisions(text: string, requests: ApprovalRequest[]): Decisi
 			skip('No guest ID', row);
 			continue;
 		}
-		const entry = { row, decision: key(cells[decisionCol] ?? ''), reason: (cells[reasonCol] ?? '').trim() };
+		const entry = { row, decision: key(cells[decisionCol] ?? ''), reason: (cells[reasonCol] ?? '').trim().slice(0, MAX_REASON) };
 		byGuest.set(ticket, [...(byGuest.get(ticket) ?? []), entry]);
 	}
 

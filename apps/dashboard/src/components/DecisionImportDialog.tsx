@@ -42,7 +42,7 @@ export default function DecisionImportDialog({ event, requests, onClose }: { eve
 
 	function save() {
 		if (total === 0) return showProblem('Tick at least one person to approve or decline.');
-		const saves = [...approve.map((r) => decide(event, r.ticket, 'approve')), ...decline.map((r) => decide(event, r.ticket, 'decline'))];
+		const saves = [...approve.map((r) => decide(event, r.ticket, 'approve')), ...decline.map((r) => decide(event, r.ticket, 'decline', r.reason))];
 		// The page shows them straight away; the toast waits until they're saved
 		Promise.allSettled(saves).then((results) => {
 			const failed = results.filter((r) => r.status === 'rejected').length;
@@ -97,7 +97,7 @@ export default function DecisionImportDialog({ event, requests, onClose }: { eve
 						<ul className="flex list-disc flex-col gap-0.5 pl-4 marker:text-med-blue">
 							<li>guest_id: as in Luma’s guest list, or the ticket number</li>
 							<li>decision: approve or decline</li>
-							<li>reason: optional, shown here but not saved</li>
+							<li>reason: optional, kept with the people it declines</li>
 						</ul>
 					</div>
 				</>

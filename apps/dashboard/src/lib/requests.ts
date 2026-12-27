@@ -31,6 +31,8 @@ export interface ApprovalRequest {
 	decision?: Decision;
 	decidedAt?: Date;
 	decidedBy?: string;
+	/** Why they were declined, when an imported decision said (decisionImport.ts). */
+	declineReason?: string;
 	/** The answer that declined them, when no organiser did (autoDecline.ts). */
 	autoDeclined?: AutoDeclineMatch;
 	/** An organiser put them back to review, so their answers don't decline them again. */
@@ -51,6 +53,7 @@ export function toRequest(d: QueryDocumentSnapshot): ApprovalRequest {
 		requestSeenAt: data.requestSeenAt.toDate(),
 		...(data.decision === 'review' && { keptInReview: true }),
 		...(data.decision && data.decision !== 'review' && { decision: data.decision, decidedAt: data.decidedAt?.toDate(), decidedBy: data.decidedBy }),
+		...(data.decision === 'decline' && data.declineReason && { declineReason: data.declineReason }),
 	};
 }
 
@@ -65,13 +68,13 @@ export function useRequests(event: DashboardEvent | undefined, organiser = true)
 	return useMemo(() => requests && rule && withAutoDecline(requests, rule), [requests, rule]);
 }
 
-/** Approves or declines someone as the signed-in organiser, or undoes it with null; 'review' also stops their answers declining them. */
-export function decide(event: DashboardEvent, ticket: string, decision: Decision | 'review' | null) {
+/** Approves or declines someone as the signed-in organiser, or undoes it with null; 'review' also stops their answers declining them. A decline can keep its reason. */
+export function decide(event: DashboardEvent, ticket: string, decision: Decision | 'review' | null, reason = '') {
 	const ref = doc(db, 'events', event.id, 'requests', ticket);
 	return updateDoc(
 		ref,
 		decision
-			? { decision, decidedAt: serverTimestamp(), decidedBy: myEmail() }
-			: { decision: deleteField(), decidedAt: deleteField(), decidedBy: deleteField() },
+			? { decision, decidedAt: serverTimestamp(), decidedBy: myEmail(), declineReason: (decision === 'decline' && reason) || deleteField() }
+			: { decision: deleteField(), decidedAt: deleteField(), decidedBy: deleteField(), declineReason: deleteField() },
 	);
 }
