@@ -115,4 +115,10 @@ describe('summaryOf and reliability', () => {
 		const flagged = { email: 'good@x.com', note: '', flagged: true, updatedAt: new Date(), updatedBy: '' };
 		expect(reliability(all.get('good@x.com')!, flagged)).toBeLessThan(reliability(all.get('poor@x.com')!));
 	});
+
+	it('weighs turnout by how many places are behind it', () => {
+		const record = (kept: number, places: number) => ({ ...historyOf(all, ['new@x.com']), kept, places, came: kept });
+		const ranked = [record(0, 3), record(1, 1), record(0, 1), record(0, 0), record(4, 6), record(7, 9)].sort((x, y) => reliability(y) - reliability(x));
+		expect(ranked.map((h) => `${h.kept}/${h.places}`)).toEqual(['7/9', '4/6', '1/1', '0/0', '0/1', '0/3']);
+	});
 });

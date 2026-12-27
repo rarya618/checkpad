@@ -268,10 +268,11 @@ export function summaryOf(h: History, formatDay: (d: Date) => string) {
 
 /**
  * Order for choosing who to approve or let off the waitlist: flagged people last, then by how
- * reliably they've come (first-timers counted as even odds, between good and poor records),
- * then by how often they've come.
+ * reliably they've come, then by how often they've come. Everyone starts at even odds, as if
+ * they'd kept 2 of 4 places, so 7 of 9 outranks 1 of 1 and first-timers sit between good and
+ * poor records.
  */
 export function reliability(h: History, note?: PersonNote | null) {
-	const odds = h.turnout ?? 50;
+	const odds = ((h.kept + 2) / (h.places + 4)) * 100;
 	return (note?.flagged ? -1000 : 0) + odds + Math.min(h.came, 20) / 100;
 }
