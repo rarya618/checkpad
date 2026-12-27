@@ -6,6 +6,7 @@
 // with a warning. The maps are deleted from dist/ either way, so the source is never published.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const site = process.argv[2];
@@ -17,9 +18,13 @@ if (!['dashboard', 'web'].includes(site)) {
 const dist = fileURLToPath(new URL(`../apps/${site}/dist/`, import.meta.url));
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
+// The installed CLI, which is signed in. npx puts node_modules/.bin first, where @sentry/node's
+// dependencies leave an older copy that isn't
+const PATH = process.env.PATH.split(delimiter).filter((dir) => !dir.includes('node_modules')).join(delimiter);
+
 // Matches each file to its map with an ID added to both, so the deployed files carry it too
 const { status, error } = spawnSync('sentry', ['sourcemap', 'upload', dist, '--release', `checkpad@${version}`], {
-	env: { ...process.env, SENTRY_ORG: 'russal-arya', SENTRY_PROJECT: `checkpad-${site}` },
+	env: { ...process.env, PATH, SENTRY_ORG: 'russal-arya', SENTRY_PROJECT: `checkpad-${site}` },
 	stdio: 'inherit',
 	timeout: 120_000,
 });
