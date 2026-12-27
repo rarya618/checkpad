@@ -465,4 +465,4 @@ Above the table, on one row from `md` (stacked on phones), a **rail filter** (Ev
 - **Don't** give every section the same card treatment; on the home page only the feature grid uses tiles, and the steps, venue needs and extras are quiet lists set apart by space.
 - **Don't** use arbitrary values for spacing, radius, leading or font size.
 - **Don't** use the accent (med-blue) button on light grounds; it is the main action on navy only.
-- **Don't** use hard offset box-shadows. The check-in card's thicker bottom border is a border treatment specific to that card, not a shadow.
+- **Don't** use hard offset box-shadows.
