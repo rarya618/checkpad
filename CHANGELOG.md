@@ -4,6 +4,12 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.19.4 (2026-12-28)
+
+- [attendees] Check-in fills the whole phone screen, with bigger fields, and nothing moves as names appear
+- [organisers, attendees] Once someone checks in, their screen turns navy with a big tick and their name, easy to read from across the door. Someone already checked in sees a plain page with the time instead
+- [attendees] Examples inside empty fields now look like examples ("e.g. Jane Doe"), not something already typed
+
 ## 1.19.3 (2026-12-27)
 
 - [organisers] The website now shows approvals and attendee records, with up-to-date screenshots of the dashboard and check-in
