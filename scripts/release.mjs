@@ -5,8 +5,8 @@
 // sites show it and send it to Sentry with every error, and the functions do too (the builds read
 // it, see apps/dashboard/vite.config.ts, apps/web/astro.config.mjs, functions/src/monitoring.ts).
 //
-//   patch  fixes and small polish                 1.2.0 → 1.2.1
-//   minor  something new for organisers or attendees  1.2.1 → 1.3.0
+//   patch  fixes, polish and small settings      1.2.0 → 1.2.1
+//   minor  a whole new feature or screen         1.2.1 → 1.3.0
 //   major  a change people have to relearn or redo  1.3.0 → 2.0.0
 //
 // It drafts the new version's CHANGELOG.md entry from the commit messages since the last tag,
