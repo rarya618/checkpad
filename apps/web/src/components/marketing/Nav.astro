@@ -9,6 +9,7 @@ const links = [
 	{ href: '/#how-it-works', label: 'How it works' },
 	{ href: '/#features', label: 'Features' },
 	{ href: '/#walk-ins', label: 'Walk-ins' },
+	{ href: '/#approvals', label: 'Approvals' },
 	{ href: '/#analytics', label: 'Analytics' },
 ];
 ---
@@ -22,7 +23,7 @@ const links = [
 			<Image src={logo} alt="checkpad" width={191} height={42} class="w-[146px] xl:w-[191px]" />
 		</a>
 		<nav aria-label="Main" class="hidden nav:block">
-			<ul class="flex gap-10">
+			<ul class="flex gap-6 min-[80rem]:gap-10">
 				{links.map((l) => (
 					<li><a href={l.href} class="text-base font-medium transition-colors hover:text-med-blue">{l.label}</a></li>
 				))}
