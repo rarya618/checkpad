@@ -4,6 +4,10 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.18.2 (2026-12-27)
+
+- [organisers, attendees] Errors on the dashboard, the check-in site and the check-in API are now reported to us, without attendee details, so we can fix them sooner
+
 ## 1.18.1 (2026-12-27)
 
 - [organisers] Most reliable first on Approvals counts how many events are behind someone's turnout, so 7 of 9 ranks above 1 of 1
