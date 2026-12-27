@@ -34,6 +34,8 @@ export interface DashboardEvent extends CheckpadEvent {
 	teamIds: string[];
 	/** The team whose organisers choose its teams, hand it on and delete it; null with no team. */
 	ownerTeamId: string | null;
+	/** Off when only people on the list get in: nobody can add a walk-in, staff included. */
+	allowWalkIns: boolean;
 	walkInTicketTitle: string;
 	walkInVenue: string;
 	/** Where to get a ticket, offered on the check-in page before check-in opens; '' for none. */
@@ -68,7 +70,7 @@ export interface DashboardEvent extends CheckpadEvent {
 /** What New event and Event settings edit. */
 export type EventInput = Pick<
 	DashboardEvent,
-	'slug' | 'name' | 'description' | 'startsAt' | 'endsAt' | 'timeZone' | 'teamIds' | 'ownerTeamId' | 'walkInTicketTitle' | 'walkInVenue' | 'ticketUrl' | 'selfWalkIns' | 'selfCheckInOpen' | 'autoOpen' | 'autoClose'
+	'slug' | 'name' | 'description' | 'startsAt' | 'endsAt' | 'timeZone' | 'teamIds' | 'ownerTeamId' | 'walkInTicketTitle' | 'walkInVenue' | 'ticketUrl' | 'selfWalkIns' | 'allowWalkIns' | 'selfCheckInOpen' | 'autoOpen' | 'autoClose'
 >;
 
 const iso = (value: Timestamp | null | undefined) => value?.toDate().toISOString() ?? null;
@@ -88,6 +90,8 @@ function toEvent(snap: DocumentSnapshot): DashboardEvent {
 		// migration would have set, so saving settings keeps the team rather than dropping it
 		ownerTeamId: data.ownerTeamId ?? data.teamIds?.[0] ?? null,
 		selfWalkIns: data.selfWalkIns,
+		// Events saved before the setting existed have none
+		allowWalkIns: data.allowWalkIns ?? true,
 		selfCheckInOpen: data.status === 'open',
 		walkInTicketTitle: data.walkInTicketTitle ?? '',
 		walkInVenue: data.walkInVenue ?? '',
@@ -190,6 +194,7 @@ function eventFields(input: EventInput) {
 		walkInVenue: input.walkInVenue,
 		ticketUrl: input.ticketUrl,
 		selfWalkIns: input.selfWalkIns,
+		allowWalkIns: input.allowWalkIns,
 		status: input.selfCheckInOpen ? 'open' : 'closed',
 		autoOpen: input.autoOpen,
 		autoClose: input.autoClose,

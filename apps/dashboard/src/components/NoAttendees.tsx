@@ -77,11 +77,11 @@ export default function NoAttendees({ onFile }: { onFile: (file: File) => void }
 }
 
 /** For team members, who can't import: who does, and what they can do meanwhile. */
-export function NoAttendeesForTeam() {
+export function NoAttendeesForTeam({ walkIns }: { walkIns: boolean }) {
 	return (
 		<section className="flex flex-col gap-2 rounded-xl border border-line bg-white px-6 py-8 md:px-8">
 			<h3 className="font-display text-2xl leading-tight">No attendees yet</h3>
-			<p className="max-w-prose text-base text-pretty text-med-blue">Your team’s organisers import the attendee list, and it shows up here. If someone arrives before then, use Add attendee.</p>
+			<p className="max-w-prose text-base text-pretty text-med-blue">Your team’s organisers import the attendee list, and it shows up here.{walkIns && ' If someone arrives before then, use Add attendee.'}</p>
 		</section>
 	);
 }

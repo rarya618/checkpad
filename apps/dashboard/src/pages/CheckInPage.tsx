@@ -85,7 +85,8 @@ export default function CheckInPage() {
 	const typed = query.trim();
 	const settled = picked !== null || (searched !== null && searched === typed);
 	const result = settled ? lookUp(roster, searched, picked) : lookUpWhileTyping(roster, typed);
-	const ticket = nextWalkInTicket(event);
+	// The ticket a walk-in would get; none at an event that takes no walk-ins
+	const ticket = event.allowWalkIns ? nextWalkInTicket(event) : null;
 
 	function find(e: FormEvent) {
 		e.preventDefault();
@@ -194,13 +195,13 @@ export default function CheckInPage() {
 					<section aria-live="polite" className="flex items-center gap-4 rounded-xl border border-line bg-white px-6 py-5">
 						<div className="flex min-w-0 flex-1 flex-col gap-1">
 							<h3 className="font-display text-xl leading-tight">{notFoundTitle(result.query)}</h3>
-							<p className="text-sm leading-normal text-med-blue">
-								Check the spelling, or add them as a walk-in. They’ll get ticket {ticket}.
-							</p>
+							<p className="text-sm leading-normal text-med-blue">{notFoundHelp(result.query, ticket)}</p>
 						</div>
-						<button type="button" onClick={() => actions.addWalkIn(result.query)} className={buttonClass('secondary')}>
-							Add as walk-in
-						</button>
+						{ticket && (
+							<button type="button" onClick={() => actions.addWalkIn(result.query)} className={buttonClass('secondary')}>
+								Add as walk-in
+							</button>
+						)}
 					</section>
 				)}
 
@@ -227,7 +228,7 @@ export default function CheckInPage() {
 					</ul>
 				</section>
 			</div>
-			{walkInFor !== null && (
+			{ticket && walkInFor !== null && (
 				<WalkInDialog
 					event={event}
 					prefill={walkInFor}
@@ -246,6 +247,12 @@ function notFoundTitle(query: string) {
 	return looksLikeEmail(query) ? 'No one registered with that email' : 'No one by that name or ticket number';
 }
 
+/** What to try next: another spelling or their email, then a walk-in where the event takes them. */
+function notFoundHelp(query: string, ticket: string | null) {
+	if (ticket) return `Check the spelling, or add them as a walk-in. They’ll get ticket ${ticket}.`;
+	return `This event has no walk-ins. ${looksLikeEmail(query) ? 'Try their name, or another email.' : 'Check the spelling, or try their email.'}`;
+}
+
 interface Actions {
 	checkIn: (a: RosterAttendee) => void;
 	undo: (a: RosterAttendee) => void;
@@ -257,7 +264,7 @@ interface Actions {
 /**
  * Several people whose names fit, desktop and phones alike: each in the single result's type, with
  * their email and ticket to tell them apart, and a full-size Check in, or when they arrived. Choosing a name opens their card. Walk-in stays
- * on offer underneath for when none of them is the person at the door.
+ * on offer underneath, where the event takes them, for when none of them is the person at the door.
  */
 function Matches({
 	result,
@@ -266,7 +273,7 @@ function Matches({
 	checkIn,
 	addWalkIn,
 	pick,
-}: { result: Extract<Result, { kind: 'matches' }>; ticket: string; timeZone: string } & Actions) {
+}: { result: Extract<Result, { kind: 'matches' }>; ticket: string | null; timeZone: string } & Actions) {
 	const count = result.attendees.length + result.more;
 	return (
 		<section aria-live="polite" aria-label="Result" className="flex flex-col gap-3 rounded-xl border border-line bg-white p-5 md:px-6">
@@ -306,10 +313,14 @@ function Matches({
 				</p>
 			)}
 			<div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-				<p className="text-sm leading-normal text-med-blue">Not one of them? They’ll get ticket {ticket}.</p>
-				<button type="button" onClick={() => addWalkIn(result.query)} className={buttonClass('secondary')}>
-					Add as walk-in
-				</button>
+				<p className="text-sm leading-normal text-med-blue">
+					{ticket ? `Not one of them? They’ll get ticket ${ticket}.` : 'Not one of them? Try their email. This event has no walk-ins.'}
+				</p>
+				{ticket && (
+					<button type="button" onClick={() => addWalkIn(result.query)} className={buttonClass('secondary')}>
+						Add as walk-in
+					</button>
+				)}
 			</div>
 		</section>
 	);
@@ -370,7 +381,8 @@ interface MobileProps extends Actions {
 	input: RefObject<HTMLInputElement | null>;
 	find: (e: FormEvent) => void;
 	result: Result;
-	ticket: string;
+	/** The ticket a walk-in would get; null at an event that takes none. */
+	ticket: string | null;
 	walkInFor: string | null;
 	closeWalkIn: () => void;
 }
@@ -380,7 +392,7 @@ function MobileCheckIn(p: MobileProps) {
 		<>
 			{p.header}
 			<div className="flex flex-col gap-4 px-6 pb-7">
-				{p.walkInFor !== null ? (
+				{p.ticket && p.walkInFor !== null ? (
 					<WalkInCard event={p.event} prefill={p.walkInFor} onClose={p.closeWalkIn} onFind={p.findEmail} />
 				) : (
 					<>
@@ -408,11 +420,13 @@ function MobileCheckIn(p: MobileProps) {
 							<section aria-live="polite" className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
 								<div className="flex flex-col gap-1">
 									<h2 className="font-display text-xl leading-tight">{notFoundTitle(p.result.query)}</h2>
-									<p className="text-sm leading-normal text-med-blue">Check the spelling, or add them as a walk-in. They’ll get ticket {p.ticket}.</p>
+									<p className="text-sm leading-normal text-med-blue">{notFoundHelp(p.result.query, p.ticket)}</p>
 								</div>
-								<button type="button" onClick={() => p.addWalkIn((p.result as { query: string }).query)} className={`w-full ${buttonClass('secondary')}`}>
-									Add as walk-in
-								</button>
+								{p.ticket && (
+									<button type="button" onClick={() => p.addWalkIn((p.result as { query: string }).query)} className={`w-full ${buttonClass('secondary')}`}>
+										Add as walk-in
+									</button>
+								)}
 							</section>
 						)}
 

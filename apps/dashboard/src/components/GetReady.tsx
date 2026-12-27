@@ -77,11 +77,13 @@ export default function GetReady({ event, roster, canEdit, onImport }: { event: 
 								<li>Check in as someone on this list.</li>
 								<li>Undo it in the table below, so it doesn’t count.</li>
 							</ol>
-							<p>
-								{canEdit
-									? 'Used an email that isn’t on the list? Remove the walk-in it adds from its ⋮\u00a0menu.'
-									: 'Used an email that isn’t on the list? An organiser will need to remove the walk-in it adds.'}
-							</p>
+							{event.selfWalkIns && (
+								<p>
+									{canEdit
+										? 'Used an email that isn’t on the list? Remove the walk-in it adds from its ⋮\u00a0menu.'
+										: 'Used an email that isn’t on the list? An organiser will need to remove the walk-in it adds.'}
+								</p>
+							)}
 						</div>
 					)}
 				</>

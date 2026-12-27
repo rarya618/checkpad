@@ -128,20 +128,22 @@ export default function AttendeesPage() {
 							</div>
 						)}
 						{canEdit && roster.length > 0 && upcoming && (
-							<button type="button" onClick={() => setImporting({})} className={`${buttonClass('secondary')} shrink-0 max-md:hidden`}>
+							<button type="button" onClick={() => setImporting({})} className={`${buttonClass(event.allowWalkIns ? 'secondary' : 'primary')} shrink-0 max-md:hidden`}>
 								Import
 							</button>
 						)}
-						{/* Figma "Attendees – add walk-in". Second to the import while an organiser's list is empty */}
-						<button type="button" onClick={() => setWalkIn('')} className={`${buttonClass(canEdit && roster.length === 0 ? 'secondary' : 'primary')} shrink-0`}>
-							Add attendee
-						</button>
+						{/* Figma "Attendees – add walk-in". Second to the import while an organiser's list is empty; not at an event without walk-ins */}
+						{event.allowWalkIns && (
+							<button type="button" onClick={() => setWalkIn('')} className={`${buttonClass(canEdit && roster.length === 0 ? 'secondary' : 'primary')} shrink-0`}>
+								Add attendee
+							</button>
+						)}
 					</div>
 				}
 			/>
 			<div className="flex flex-col gap-4 px-6 pb-7">
 				{roster.length === 0 ? (
-					canEdit ? <NoAttendees onFile={(file) => setImporting({ file })} /> : <NoAttendeesForTeam />
+					canEdit ? <NoAttendees onFile={(file) => setImporting({ file })} /> : <NoAttendeesForTeam walkIns={event.allowWalkIns} />
 				) : (
 					<>
 						{/* Before the night only: once the event starts, the door needs the list, not the checklist */}
@@ -177,9 +179,11 @@ export default function AttendeesPage() {
 										<button type="button" onClick={() => setQuery('')} className={buttonClass('secondary')}>
 											Clear search
 										</button>
-										<button type="button" onClick={() => setWalkIn(query.trim())} className={buttonClass('primary')}>
-											Add as walk-in
-										</button>
+										{event.allowWalkIns && (
+											<button type="button" onClick={() => setWalkIn(query.trim())} className={buttonClass('primary')}>
+												Add as walk-in
+											</button>
+										)}
 									</>
 								}
 							/>
@@ -194,7 +198,7 @@ export default function AttendeesPage() {
 					</>
 				)}
 			</div>
-			{walkIn !== null && <WalkInDialog
+			{event.allowWalkIns && walkIn !== null && <WalkInDialog
 					event={event}
 					prefill={walkIn}
 					onClose={() => setWalkIn(null)}

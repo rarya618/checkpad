@@ -9,7 +9,7 @@ import FormCard from '../components/FormCard';
 import { Spinner } from '@checkpad/shared/spinner';
 import { SwitchRow } from '../components/Switch';
 import { WEB_HOST } from '../lib/config';
-import { cleanSlug, formIsComplete, formToInput, randomSuffix, selfWalkInsNote, suggestedSlug, type EventForm } from '../lib/eventForm';
+import { allowWalkInsNote, cleanSlug, formIsComplete, formToInput, randomSuffix, selfWalkInsNote, suggestedSlug, type EventForm } from '../lib/eventForm';
 import { createEvent, isSlugTaken, pastVenues, useEvents } from '../lib/events';
 import { useMe } from '../lib/organisers';
 import { useTeams, WALK_IN_PREFIX, type Team } from '../lib/teams';
@@ -30,6 +30,7 @@ const blank: EventForm = {
 	timeZone: '',
 	ownerTeam: '',
 	otherTeams: [],
+	allowWalkIns: true,
 	walkInTicketTitle: 'General admission',
 	walkInVenue: '',
 	selfWalkIns: true,
@@ -200,28 +201,38 @@ export default function NewEventPage() {
 					<FormCard
 						enter={2}
 						title="Walk-ins"
-						description={`Walk-ins get the next ticket number: ${WALK_IN_PREFIX}0001, ${WALK_IN_PREFIX}0002, and so on. Staff can always add them.`}
+						description={form.allowWalkIns ? `Walk-ins get the next ticket number: ${WALK_IN_PREFIX}0001, ${WALK_IN_PREFIX}0002, and so on.` : undefined}
 						className="flex-1"
 					>
-						<TextField
-							label="Ticket title"
-							value={form.walkInTicketTitle}
-							onChange={(e) => update('walkInTicketTitle', e.target.value)}
-							placeholder="e.g. General admission"
-						/>
-						<VenueField
-							label="Venue"
-							value={form.walkInVenue}
-							onChange={(venue) => update('walkInVenue', venue)}
-							venues={pastVenues(events, form.ownerTeam)}
-							placeholder="The venue’s name and address"
-						/>
 						<SwitchRow
-							label="Attendees can add themselves"
-							note={selfWalkInsNote(form.selfWalkIns)}
-							checked={form.selfWalkIns}
-							onChange={(on) => update('selfWalkIns', on)}
+							label="Allow walk-ins"
+							note={allowWalkInsNote(form.allowWalkIns)}
+							checked={form.allowWalkIns}
+							onChange={(on) => update('allowWalkIns', on)}
 						/>
+						{form.allowWalkIns && (
+							<>
+								<TextField
+									label="Ticket title"
+									value={form.walkInTicketTitle}
+									onChange={(e) => update('walkInTicketTitle', e.target.value)}
+									placeholder="e.g. General admission"
+								/>
+								<VenueField
+									label="Venue"
+									value={form.walkInVenue}
+									onChange={(venue) => update('walkInVenue', venue)}
+									venues={pastVenues(events, form.ownerTeam)}
+									placeholder="The venue’s name and address"
+								/>
+								<SwitchRow
+									label="Attendees can add themselves"
+									note={selfWalkInsNote(form.selfWalkIns)}
+									checked={form.selfWalkIns}
+									onChange={(on) => update('selfWalkIns', on)}
+								/>
+							</>
+						)}
 					</FormCard>
 				</div>
 			</div>

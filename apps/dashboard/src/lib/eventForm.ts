@@ -20,6 +20,8 @@ export interface EventForm {
 	ownerTeam: string;
 	/** The other teams that run it, as sorted IDs, so comparing two forms is comparing strings. */
 	otherTeams: string[];
+	/** Off: only people on the list get in, and the other walk-in settings rest, hidden. */
+	allowWalkIns: boolean;
 	walkInTicketTitle: string;
 	walkInVenue: string;
 	selfWalkIns: boolean;
@@ -116,11 +118,17 @@ export function eventToForm(event: DashboardEvent): EventForm {
 		otherTeams: event.teamIds.filter((id) => id !== event.ownerTeamId).sort(),
 		walkInTicketTitle: event.walkInTicketTitle,
 		walkInVenue: event.walkInVenue,
+		allowWalkIns: event.allowWalkIns,
 		selfWalkIns: event.selfWalkIns,
 		selfCheckInOpen: event.selfCheckInOpen,
 		autoOpen: event.autoOpen === null ? '' : String(event.autoOpen),
 		autoClose: event.autoClose === null ? '' : String(event.autoClose),
 	};
+}
+
+/** The note under the "Allow walk-ins" switch. */
+export function allowWalkInsNote(on: boolean) {
+	return on ? 'Staff can add anyone who isn’t on the list' : 'Only people on the list can check in';
 }
 
 /** The note under the "Attendees can add themselves" switch. */
@@ -141,7 +149,9 @@ export function formToInput(form: EventForm, slug: string): EventInput {
 		walkInVenue: form.walkInVenue.trim(),
 		// formIsComplete has already turned away one that isn't a web address
 		ticketUrl: cleanTicketUrl(form.ticketUrl) ?? '',
-		selfWalkIns: form.selfWalkIns,
+		allowWalkIns: form.allowWalkIns,
+		// Its switch is hidden while there are no walk-ins, whatever it was left at
+		selfWalkIns: form.allowWalkIns && form.selfWalkIns,
 		selfCheckInOpen: form.selfCheckInOpen,
 		autoOpen: form.autoOpen === '' ? null : Number(form.autoOpen),
 		autoClose: form.autoClose === '' ? null : Number(form.autoClose),
@@ -247,7 +257,8 @@ const labels: Record<keyof EventForm, string> = {
 	otherTeams: 'teams',
 	walkInTicketTitle: 'walk-in ticket title',
 	walkInVenue: 'walk-in venue',
-	selfWalkIns: 'walk-in switch',
+	allowWalkIns: 'walk-in switch',
+	selfWalkIns: 'self walk-in switch',
 	selfCheckInOpen: 'self check-in switch',
 	autoOpen: 'check-in schedule',
 	autoClose: 'check-in schedule',
