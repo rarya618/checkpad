@@ -104,7 +104,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 						>
 							<Image
 								src={checkInPhone}
-								alt="An attendee’s phone showing the check-in form"
+								alt="An attendee’s phone with Jane D. found by name on the check-in page"
 								widths={[230, 460, 690]}
 								sizes="(min-width: 768px) 230px, 34vw"
 								loading="eager"
@@ -114,14 +114,14 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 							<span aria-hidden="true" class="absolute top-[20%] -left-1 h-[7%] w-1 rounded-l-sm bg-dark-blue"></span>
 							<span aria-hidden="true" class="absolute top-[29%] -left-1 h-[7%] w-1 rounded-l-sm bg-dark-blue"></span>
 							<span aria-hidden="true" class="absolute top-[24%] -right-1 h-[11%] w-1 rounded-r-sm bg-dark-blue"></span>
-							<!-- A tap on the phone's Check in button, just before the arrival appears -->
-							<span data-tap aria-hidden="true" class="absolute top-[58%] left-1/2 -mt-6 -ml-6 size-12 rounded-full border-2 border-med-blue bg-med-blue/20"></span>
-							<!-- What the phone's Check in does, pointing at it: below the button on larger
+							<!-- A tap on the name they found, just before the arrival appears -->
+							<span data-tap aria-hidden="true" class="absolute top-[50.5%] left-1/2 -mt-6 -ml-6 size-12 rounded-full border-2 border-med-blue bg-med-blue/20"></span>
+							<!-- What tapping the name does, pointing at it: below the name on larger
 							     screens, above the phone on small ones -->
 							<p
 								data-intro="arrival"
 								aria-hidden="true"
-								class="absolute right-0 bottom-full mb-4 flex items-center gap-2 rounded-xl bg-dark-blue py-2 pr-3 pl-2 text-left whitespace-nowrap text-off-white shadow-[0_16px_40px_-8px_rgb(17_45_78/0.45)] md:top-[63.5%] md:right-auto md:bottom-auto md:left-[24%] md:mb-0 md:gap-3 md:rounded-2xl md:py-3 md:pr-5 md:pl-3"
+								class="absolute right-0 bottom-full mb-4 flex items-center gap-2 rounded-xl bg-dark-blue py-2 pr-3 pl-2 text-left whitespace-nowrap text-off-white shadow-[0_16px_40px_-8px_rgb(17_45_78/0.45)] md:top-[57.5%] md:right-auto md:bottom-auto md:left-[24%] md:mb-0 md:gap-3 md:rounded-2xl md:py-3 md:pr-5 md:pl-3"
 							>
 								<span aria-hidden="true" class="absolute right-10 -bottom-1.5 size-3 rotate-45 bg-dark-blue md:-top-1.5 md:right-auto md:bottom-auto md:left-6"></span>
 								<span class="relative grid size-7 place-items-center rounded-full bg-med-blue md:size-9">
@@ -129,7 +129,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 								</span>
 								<span class="relative flex flex-col">
 									<span class="text-sm font-semibold md:text-base">Jane Doe checked in</span>
-									<span class="text-xs text-light-blue md:text-sm">Just now · 19:32</span>
+									<span class="text-xs text-light-blue md:text-sm">Just now · 7:32pm</span>
 								</span>
 							</p>
 						</div>
@@ -193,7 +193,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 								widths={[960, 1280, 1600]}
 								sizes="(min-width: 1024px) 1200px, 150vw"
 								data-shot
-								class="aspect-[16/8] w-full origin-[80%_84%] scale-[1.45] object-cover"
+								class="aspect-[16/8] w-full origin-[82%_58%] scale-[1.38] object-cover"
 							/>
 						</div>
 					</article>
@@ -209,7 +209,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 								<Image
 									src={staffCheckInPhone}
 									alt="The staff Check in page on a phone, with Jane Doe found and ready to check in"
-									widths={[256, 420]}
+									widths={[256, 512]}
 									sizes="256px"
 									class="w-full rounded-t-3xl"
 								/>
@@ -272,11 +272,11 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 						<div class={`${crop} fade-crop ml-8 lg:mt-12 lg:w-3/5 xl:mt-14`}>
 							<Image
 								src={eventAnalytics}
-								alt="Event analytics with arrivals every 15 minutes and turnout by ticket type"
+								alt="Event analytics showing who came, the busiest time and arrivals every 15 minutes"
 								widths={[960, 1280, 1600]}
 								sizes="(min-width: 1024px) 1200px, 150vw"
 								data-shot
-								class="aspect-[16/9] w-full origin-[69%_83%] scale-[1.6] object-cover"
+								class="w-full origin-[93%_81%] scale-[1.25]"
 							/>
 						</div>
 					</article>
