@@ -1,5 +1,7 @@
 ---
 import { Image } from 'astro:assets';
+import approvals from '../assets/screens/approvals.png';
+import attendeeRecord from '../assets/screens/attendee-record.png';
 import attendeesDashboard from '../assets/screens/attendees-dashboard.png';
 import checkInPhone from '../assets/screens/check-in-phone.png';
 import eventAnalytics from '../assets/screens/event-analytics.png';
@@ -23,6 +25,7 @@ const steps: { title: string; body: string }[] = [
 
 // Under the feature grid, as a quiet list
 const extras: { title: string; body: string }[] = [
+	{ title: 'Quicker approvals', body: 'Decline requests automatically by their answers to your registration questions, or import decisions from a spreadsheet.' },
 	{ title: 'Prize draw on the projector', body: 'Draw winners from everyone checked in. The projector shows names only, and nobody wins twice.' },
 	{ title: 'Teams and organisers', body: 'A permanent check-in link for each group, co-organisers, and volunteers who can check people in without changing the event.' },
 ];
@@ -47,7 +50,7 @@ const structuredData = {
 	operatingSystem: 'Any (web browser)',
 	description:
 		'Self check-in for community meetups. Organisers import their attendee list from Bevy, Luma or Humanitix; attendees scan a QR code at the door and type their email to check in.',
-	featureList: ['QR code self check-in', 'Attendee import from Bevy, Luma and Humanitix', 'Walk-ins', 'Live arrivals dashboard', 'Event analytics', 'Prize draw'],
+	featureList: ['QR code self check-in', 'Attendee import from Bevy, Luma and Humanitix', 'Walk-ins', 'Approval requests from Luma', 'Attendee records and notes', 'Live arrivals dashboard', 'Event analytics', 'Prize draw'],
 };
 
 const container = 'mx-auto w-full max-w-[1280px] px-6 md:px-12';
@@ -171,12 +174,12 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 			<div class={`${container} flex flex-col gap-10 py-20 xl:gap-14 xl:py-28`}>
 				<div data-reveal class="flex max-w-3xl flex-col gap-4">
 					<h2 class="font-display text-3xl text-balance xl:text-5xl">Everything for meetup night</h2>
-					<p class="text-lg text-dark-blue/80 xl:text-xl">From the first scan to the last walk-in of the night.</p>
+					<p class="text-lg text-dark-blue/80 xl:text-xl">Choose who gets a place, run the door, then see how it went.</p>
 				</div>
 
 				<div class="grid gap-4 lg:grid-cols-6 xl:gap-6">
 					<!-- Walk-ins, zoomed on the "add as walk-in" card and recent check-ins -->
-					<article id="walk-ins" data-reveal="tile" class={`${tile} border-light-blue bg-white lg:col-span-4`}>
+					<article id="walk-ins" data-reveal="tile" class={`${tile} scroll-mt-28 border-light-blue bg-white lg:col-span-4`}>
 						<div class="flex flex-col gap-3 p-8 xl:p-10">
 							<h3 class="font-display text-2xl xl:text-3xl">Walk-ins get a ticket too</h3>
 							<p class="max-w-xl text-base text-dark-blue/80 xl:text-lg">
@@ -214,8 +217,46 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 						</div>
 					</article>
 
+					<!-- One person's record -->
+					<article data-reveal="tile" class={`${tile} border-light-blue bg-white lg:col-span-2`}>
+						<div class="flex flex-col gap-3 p-8 xl:p-10">
+							<h3 class="font-display text-2xl">Know who’s been before</h3>
+							<p class="text-base text-dark-blue/80">See which of your team’s events someone came to or missed, and keep a note for your team’s organisers.</p>
+						</div>
+						<div class={`${crop} fade-crop mt-auto ml-8 md:max-lg:w-96 xl:ml-10`}>
+							<Image
+								src={attendeeRecord}
+								alt="Aisha Wilson’s record: a regular who came to 4 of 5 events, with a note that they offered to help on the door"
+								widths={[378, 756]}
+								sizes="(min-width: 1024px) 400px, 90vw"
+								data-shot
+								class="aspect-[4/5] w-full object-cover object-top"
+							/>
+						</div>
+					</article>
+
+					<!-- Approvals, on the people waiting -->
+					<article id="approvals" data-reveal="tile" style="--reveal-delay: 80ms" class={`${tile} scroll-mt-28 border-light-blue bg-white lg:col-span-4`}>
+						<div class="flex flex-col gap-3 p-8 xl:p-10">
+							<h3 class="font-display text-2xl xl:text-3xl">Decide who gets a place</h3>
+							<p class="max-w-xl text-base text-dark-blue/80 xl:text-lg">
+								When your Luma event needs approval, import the guest list to see everyone waiting, most reliable first. Approve or decline them here, then copy their emails to finish on Luma.
+							</p>
+						</div>
+						<div class={`${crop} fade-crop mt-auto ml-8 xl:ml-10`}>
+							<Image
+								src={approvals}
+								alt="The Approvals page listing five people waiting, each with how many events they came to and labels such as Regular and Repeat no-show"
+								widths={[960, 1280, 1864]}
+								sizes="(min-width: 1024px) 900px, 150vw"
+								data-shot
+								class="aspect-[4/3] w-full object-cover object-left-top md:aspect-[1864/980]"
+							/>
+						</div>
+					</article>
+
 					<!-- Analytics, zoomed on the arrivals chart -->
-					<article id="analytics" data-reveal="tile" class={`${tile} border-light-blue bg-white lg:col-span-6 lg:flex-row`}>
+					<article id="analytics" data-reveal="tile" class={`${tile} scroll-mt-28 border-light-blue bg-white lg:col-span-6 lg:flex-row`}>
 						<div class="flex flex-col gap-3 p-8 lg:w-2/5 lg:justify-center xl:p-12">
 							<h3 class="font-display text-2xl xl:text-3xl">Know how the night went</h3>
 							<p class="text-base text-dark-blue/80 xl:text-lg">See when people arrived, how many walk-ins you had and how turnout compares across your events.</p>
@@ -241,7 +282,7 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 					</article>
 				</div>
 
-				<dl class="grid gap-x-10 gap-y-6 pt-2 md:grid-cols-2">
+				<dl class="grid gap-x-10 gap-y-6 pt-2 md:grid-cols-3">
 					{extras.map((x) => (
 						<div class="flex flex-col gap-1">
 							<dt class="font-display text-lg">{x.title}</dt>

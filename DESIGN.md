@@ -289,7 +289,7 @@ Mobile-first, single column, widening to grids at `md` (48rem) and the desktop l
 
 - **Container:** centred, max 1280px, 24px gutters on phones and 48px from `md`. The header and footer use a wider 1440px container with 120px desktop gutters.
 - **Section rhythm:** 80px vertical padding, 112px at desktop; 40px between a section heading and its content, 56px at desktop.
-- **Grids:** three equal columns for steps and venue needs (gap 32-40px); a six-column bento for features (gap 16px, 24px at desktop) with tiles spanning 4+2 and then the full width.
+- **Grids:** three equal columns for steps and venue needs (gap 32-40px); a six-column bento for features (gap 16px, 24px at desktop) with tiles spanning 4+2, then 2+4, then the full width.
 - **Fixed sizes may be custom:** container widths, screenshot crops, positions, bezel widths and shadows use exact values; spacing, radius, leading and font size never do.
 
 Section anchors carry a `scroll-margin-top` equal to the sticky header's height (85px, 99px at desktop).
