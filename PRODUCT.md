@@ -15,7 +15,7 @@ web
 
 ## Product Purpose
 
-Checkpad lets attendees check themselves in at a meetup, so nobody queues at a staffed door, and gives organisers a live view of who's arrived. The point is that anyone can walk in easily, registered or not, and their details are recorded. Walk-ins are a core path, not an exception, and they count as attendees everywhere, including in turnout. Success on the night is a door that doesn't bottleneck and counts the organiser trusts; afterwards it's knowing how the night went and how it compares with past events.
+Checkpad is attendee management for community events: organisers import their guest list, decide who gets a place, let people check themselves in, and keep a record of who came. At the door, nobody queues, and organisers have a live view of who's arrived. The point is that anyone can walk in easily, registered or not, and their details are recorded. Walk-ins are a core path, not an exception, and they count as attendees everywhere, including in turnout. Success on the night is a door that doesn't bottleneck and counts the organiser trusts; afterwards it's knowing how the night went and how it compares with past events.
 
 Checkpad replaces gdg-check-in, an older app on a different Firebase project (see `docs/migration-plan.md`). It isn't open to new organisers yet: the marketing site collects a waitlist, and super admins invite people from it. They can email someone eight fixed questions first (their name, their group, their events, and what they'd use Checkpad for), then read the answers and invite or decline them; declining emails nobody.
 
@@ -23,6 +23,8 @@ Checkpad replaces gdg-check-in, an older app on a different Firebase project (se
 
 Built for meetup night by volunteer organisers, not as a ticketing platform's afterthought:
 
+- **Attendee management, not only check-in** (owner's decision, 28 December 2026): public pages lead with looking after the people on a guest list across the whole event, for any community organiser, with self check-in as one part. Analytics is a supporting detail, not the pitch.
+- **The waitlist offer:** the owner helps each new organiser set up their first event.
 - **Attendees check themselves in** on their own phones from a venue QR or printed sign. Staff only handle exceptions.
 - **Walk-ins are handled properly:** each gets the next numbered walk-in ticket, with no repeats across devices, and walk-ins are counted separately from registrations.
 - **Meetup-night extras:** a prize draw on the projector, a full-screen venue QR display, permanent team links that keep printed signs working across events, and analytics across events.
