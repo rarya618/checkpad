@@ -57,14 +57,14 @@ body {
 	min-height: calc(100dvh / var(--page-zoom));
 }
 
-/* Keep in-page link targets clear of the sticky header (see Nav.astro) */
+/* The sticky header's height (Nav.astro), which in-page link targets keep clear of */
 :root {
-	--header-height: 85px;
+	--header-height: 68px;
 }
 
 @variant xl {
 	:root {
-		--header-height: 99px;
+		--header-height: 72px;
 	}
 }
 

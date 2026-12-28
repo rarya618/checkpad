@@ -15,11 +15,11 @@ const links = [
 
 <header
 	data-header
-	class="sticky top-0 z-40 border-b border-transparent bg-off-white/90 backdrop-blur-md transition-colors data-scrolled:border-light-blue"
+	class="sticky top-0 z-40 h-(--header-height) border-b border-transparent bg-off-white/90 backdrop-blur-md transition-colors data-scrolled:border-light-blue"
 >
-	<div class="mx-auto flex w-full max-w-[1440px] items-center justify-between py-5 pr-4 pl-6 md:pr-10 md:pl-12 xl:px-30 xl:py-7">
+	<div class="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between pr-4 pl-6 md:pr-10 md:pl-12 xl:px-30">
 		<a href="/" aria-label="checkpad home">
-			<Image src={logo} alt="checkpad" width={191} height={42} class="w-[146px] xl:w-[191px]" />
+			<Image src={logo} alt="checkpad" width={191} height={42} class="w-[146px] xl:w-40" />
 		</a>
 		<nav aria-label="Main" class="hidden nav:block">
 			<ul class="flex gap-6 min-[80rem]:gap-10">
@@ -50,8 +50,8 @@ const links = [
 	aria-label="Menu"
 	class="m-0 h-viewport max-h-none w-full max-w-none flex-col bg-off-white p-0 text-dark-blue open:flex nav:hidden"
 >
-	<div class="flex items-center justify-between py-5 pr-4 pl-6 md:pr-10 md:pl-12 xl:px-30 xl:py-7">
-		<Image src={logo} alt="checkpad" width={191} height={42} class="w-[146px] xl:w-[191px]" />
+	<div class="flex h-(--header-height) shrink-0 items-center justify-between border-b border-transparent pr-4 pl-6 md:pr-10 md:pl-12 xl:px-30">
+		<Image src={logo} alt="checkpad" width={191} height={42} class="w-[146px] xl:w-40" />
 		<button type="button" data-menu-close aria-label="Close menu" class="grid size-11 place-items-center rounded-xl bg-light-blue">
 			<Icon name="x" />
 		</button>
