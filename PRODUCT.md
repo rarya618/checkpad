@@ -55,7 +55,7 @@ Built for meetup night by volunteer organisers, not as a ticketing platform's af
 ## Evidence on Hand
 
 - Real product screenshots in `apps/web/src/assets/screens/`.
-- The old app's history (14 events, about 2,600 attendees, about 1,040 checked in) and GDG Sydney's use are real, but **nothing may be cited publicly yet**: no customer names, logos, usage numbers or testimonials on public pages until the owner says so. There are no testimonials, case studies or press to draw on.
+- **Usage totals may be cited publicly** (owner's go-ahead, 28 December 2026): 1,110 check-ins across 14 events, 965 on the old app and 145 on Checkpad. Call the group "a Sydney developer community", never GDG Sydney, and don't say every check-in was made with Checkpad. DevFest Sydney 2026 (204 checked in) is left out: it isn't in the old app's export and was before Checkpad's check-in went live. Still no customer names, logos or testimonials on public pages until the owner says so. There are no testimonials, case studies or press to draw on.
 
 ## Product Principles
 

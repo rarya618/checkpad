@@ -7,7 +7,7 @@ related_targets: []
 
 # Landing page (checkpad.app home)
 
-Mode: Persuade. Audience: volunteer meetup organisers (GDG first) deciding whether to join the waitlist. Action: join the waitlist (email), in its working form in the first viewport. Proof: real product screenshots only; no customer names, numbers, testimonials or prices. Constraints: keep the logo and the navy/blue palette (shared with the dashboard and check-in page); Bevy and Luma supported, others planned.
+Mode: Persuade. Audience: volunteer meetup organisers (GDG first) deciding whether to join the waitlist. Action: join the waitlist (email), in its working form in the first viewport. Proof: real product screenshots, and one quiet line of usage totals under the hero (wording and limits in PRODUCT.md, Evidence on Hand); no customer names, testimonials or prices. Constraints: keep the logo and the navy/blue palette (shared with the dashboard and check-in page); Bevy and Luma supported, others planned.
 
 Redesign asked to fix: looks like a template, doesn't sell the idea, too long, feels flat. The user chose the category standard on purpose (direction round, 16 Nov 2026), with Luma, Linear and Stripe as the craft bar.
 
