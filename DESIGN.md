@@ -281,7 +281,7 @@ Mobile-first, single column, widening to grids at `md` (48rem) and the desktop l
 - **Grids:** the home page has no card grid: the sample guest list is two edge-to-edge halves, and each section below pairs copy with one screenshot (halves, or 2+3 of five columns) or stacks copy over a full-width one, so neighbours never share a layout.
 - **Fixed sizes may be custom:** container widths, screenshot crops, positions, bezel widths and shadows use exact values; spacing, radius, leading and font size never do.
 
-Section anchors carry a `scroll-margin-top` equal to the sticky header's height (85px, 99px at desktop).
+Section anchors carry a `scroll-margin-top` equal to the sticky header's height (`--header-height`: 68px, 72px at desktop).
 
 ## Elevation & Depth
 
@@ -345,7 +345,7 @@ The event form's calendar opens as wide as its field, up to 28rem, and keeps one
 The time list is an hour to a row and a quarter to a column, whole hours bold. Its top line reads the pointed time in full, with the event's length in the end's list, and "The next day" divides off the times after midnight. Both open above their field where the page ends too soon below it, and never behind the phone tab bar.
 
 ### Navigation
-- **Header:** sticky, off-white at 90% with a medium backdrop blur; its bottom hairline appears only once the page scrolls under it. Logo left, medium-weight 1rem links (hover to med-blue) in the middle, secondary Sign in and primary Join the waitlist buttons right.
+- **Header:** sticky, off-white at 90% with a medium backdrop blur; its bottom hairline appears only once the page scrolls under it. Compact: 68px tall on phones, 72px on desktop, with the logo no taller than the buttons. Logo left (146px wide, 160px on desktop), medium-weight 1rem links (hover to med-blue) in the middle, secondary Sign in and primary Join the waitlist buttons right.
 - **Mobile:** below 72rem a 44px menu button opens a full-screen off-white dialog that unrolls from under the header; links are 1.875rem display text, one to a row, with a med-blue chevron, buttons at the bottom. Page scroll locks while it is open.
 - **Footer:** white at 60% over the ground, logo and one-line description, three link columns headed in small semibold med-blue, a bottom row of small med-blue text.
 
