@@ -309,7 +309,7 @@ The dashboard uses a tighter family on the same navy tint (for example `0 9px 30
 
 ## Shapes
 
-Generously rounded and concentric: the radius grows with the size of the thing. Small controls use 6-8px, inputs and toasts 12px, screenshot frames 16px, and device bezels 32px, and chips and badges are fully round. Borders are 1px light-blue hairlines on white surfaces. Every home-page screenshot shows the app at its real size, so app text is the same size in all of them; phones, tablets and desktops each get a screenshot taken at the width it's shown. The device frame is a solid med-blue bezel, 8px thick, on the navy door band.
+Generously rounded and concentric: the radius grows with the size of the thing. Small controls use 6-8px, inputs and toasts 12px, screenshot frames 16px, and device bezels 32px, and chips and badges are fully round. Borders are 1px light-blue hairlines on white surfaces. Text is the same size in every home-page screenshot: dashboard ones show the app at its real size, and the attendee's phone, whose type is larger, is a 390px screen at 80%; phones, tablets and desktops each get a screenshot taken at the width it's shown. The device frame is a solid med-blue bezel, 8px thick, on the navy door band.
 
 ## Components
 
@@ -438,7 +438,7 @@ Above the table, on one row from `md` (stacked on phones), a **rail filter** (Ev
 - **Do** use only the five pinned colours, white, their derived hover mixes and navy at an opacity.
 - **Do** set headings and button labels in Plus Jakarta Sans ExtraBold (800) with tight tracking, and keep body copy regular at line-height 1.5.
 - **Do** keep spacing, radius, leading and font size on Tailwind's standard scale; only fixed widths, positions, crops and shadows may be custom values.
-- **Do** show the real product: framed, cropped screenshots in light-blue hairline frames with soft navy shadows, all at the app's real size.
+- **Do** show the real product: framed, cropped screenshots in light-blue hairline frames with soft navy shadows, with app text the same size in all of them.
 - **Do** build every button from the shared `buttonClass` variants and sizes so web and dashboard render the same button.
 - **Do** label any import platform that hasn't shipped as "planned", visibly, every time it appears.
 - **Do** write in Australian English (organiser, colour) and end home-page display headings without a full stop.

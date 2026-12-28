@@ -587,7 +587,7 @@
       "**Do** use only the five pinned colours, white, their derived hover mixes and navy at an opacity.",
       "**Do** set headings and button labels in Plus Jakarta Sans ExtraBold (800) with tight tracking, and keep body copy regular at line-height 1.5.",
       "**Do** keep spacing, radius, leading and font size on Tailwind's standard scale; only fixed widths, positions, crops and shadows may be custom values.",
-      "**Do** show the real product: framed, cropped screenshots in light-blue hairline frames with soft navy shadows, all at the app's real size.",
+      "**Do** show the real product: framed, cropped screenshots in light-blue hairline frames with soft navy shadows, with app text the same size in all of them.",
       "**Do** build every button from the shared `buttonClass` variants and sizes so web and dashboard render the same button.",
       "**Do** label any import platform that hasn't shipped as \"planned\", visibly, every time it appears.",
       "**Do** write in Australian English (organiser, colour) and end home-page display headings without a full stop.",
