@@ -1,0 +1,38 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+
+// A product screenshot at the app's real size, so text is the same size in every one. Each was
+// taken in the app at the width it's shown (2x, phones 3x) and is never scaled to fill a space:
+// a narrower layout gets its own screenshot. Only phones under 390px shrink them, all alike.
+interface Props {
+	alt: string;
+	/** Fills the page's width, from the nav breakpoint up. */
+	wide?: ImageMetadata;
+	/** Fits a column, 616px with its border. */
+	column: ImageMetadata;
+	phone: ImageMetadata;
+	/** Off when the screenshot already shows cards of its own. */
+	framed?: boolean;
+}
+
+const { alt, wide, column, phone, framed = true } = Astro.props;
+
+const source = async (src: ImageMetadata, density: number) => {
+	const width = Math.round(src.width / density);
+	const image = await getImage({ src, width, densities: Array.from({ length: density }, (_, i) => i + 1), format: 'webp' });
+	return { srcset: image.srcSet.attribute || image.src, src: image.src, width, height: Math.round(src.height / density) };
+};
+const [wideImage, columnImage, phoneImage] = await Promise.all([wide && source(wide, 2), source(column, 2), source(phone, 3)]);
+---
+
+<picture
+	class:list={[
+		'app-size block w-full max-w-[342px] overflow-hidden min-[42rem]:w-fit min-[42rem]:max-w-none',
+		framed ? 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_-12px_rgb(17_45_78/0.18)]' : 'rounded-2xl',
+	]}
+>
+	{wideImage && <source media="(min-width: 72rem)" srcset={wideImage.srcset} width={wideImage.width} height={wideImage.height} />}
+	<source media="(min-width: 42rem)" srcset={columnImage.srcset} width={columnImage.width} height={columnImage.height} />
+	<img src={phoneImage.src} srcset={phoneImage.srcset} width={phoneImage.width} height={phoneImage.height} alt={alt} loading="lazy" decoding="async" class="h-auto w-full min-[42rem]:w-auto min-[42rem]:max-w-none" />
+</picture>

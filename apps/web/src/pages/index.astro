@@ -1,15 +1,21 @@
 ---
 import { Image } from 'astro:assets';
 import approvals from '../assets/screens/approvals.png';
+import approvalsPhone from '../assets/screens/approvals-phone.png';
+import approvalsWide from '../assets/screens/approvals-wide.png';
+import arrivals from '../assets/screens/arrivals.png';
+import arrivalsPhone from '../assets/screens/arrivals-phone.png';
 import attendeeRecord from '../assets/screens/attendee-record.png';
+import attendeeRecordPhone from '../assets/screens/attendee-record-phone.png';
 import checkInPhone from '../assets/screens/check-in-phone.png';
-import eventResults from '../assets/screens/event-results.png';
 import walkIn from '../assets/screens/walk-in.png';
+import walkInPhone from '../assets/screens/walk-in-phone.png';
 import Analytics from '../components/marketing/Analytics.astro';
 import Footer from '../components/marketing/Footer.astro';
 import GuestList from '../components/marketing/GuestList';
 import Icon from '../components/marketing/Icon.astro';
 import Nav from '../components/marketing/Nav.astro';
+import Shot from '../components/marketing/Shot.astro';
 import WaitlistForm from '../components/marketing/WaitlistForm';
 import Layout from '../layouts/Layout.astro';
 
@@ -50,8 +56,6 @@ const structuredData = {
 const container = 'mx-auto w-full max-w-[1280px] px-6 md:px-12';
 const heading = 'font-display text-3xl text-balance xl:text-5xl';
 const lead = 'text-lg text-pretty xl:text-xl';
-// Wide screenshots keep a readable size on phones, cropped to their left side
-const shot = 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_-12px_rgb(17_45_78/0.18)]';
 ---
 
 <Layout
@@ -115,22 +119,19 @@ const shot = 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_
 						When your Luma event needs approval, see everyone waiting with their answers and your notes. Approve or decline them here, then copy their emails to finish on Luma.
 					</p>
 				</div>
-				<div class={`overflow-hidden ${shot}`}>
-					<Image
-						src={approvals}
-						alt="The Approvals page listing five people waiting for a place, each with buttons to approve or decline"
-						widths={[640, 960, 1280, 1864]}
-						sizes="(min-width: 1280px) 1184px, 150vw"
-						class="w-2xl max-w-none md:w-full"
-					/>
-				</div>
+				<Shot
+					wide={approvalsWide}
+					column={approvals}
+					phone={approvalsPhone}
+					alt="The Approvals page listing people waiting for a place, each with how often they came before and buttons to approve or decline"
+				/>
 			</div>
 		</section>
 
 		<!-- The door -->
 		<section id="check-in" class="overflow-hidden bg-dark-blue text-off-white">
-			<div class={`${container} grid gap-x-16 gap-y-14 py-20 lg:grid-cols-5 xl:py-28`}>
-				<div class="flex min-w-0 flex-col gap-14 lg:col-span-3 xl:gap-20">
+			<div class={`${container} grid gap-x-16 gap-y-14 py-20 nav:grid-cols-5 xl:py-28`}>
+				<div class="flex min-w-0 flex-col gap-14 nav:col-span-3 xl:gap-20">
 					<div class="flex flex-col gap-4">
 						<h2 class={heading}>Let people check themselves in</h2>
 						<p class={`${lead} max-w-xl text-light-blue`}>
@@ -142,24 +143,22 @@ const shot = 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_
 							<h3 class="font-display text-2xl">Not on the list? They can still come in</h3>
 							<p class="max-w-xl text-base text-light-blue xl:text-lg">Staff add them as a walk-in with the next numbered ticket, and they count as an attendee like everyone else.</p>
 						</div>
-						<div class="overflow-hidden rounded-xl">
-							<Image
-								src={walkIn}
-								alt="Staff look up an email that isn’t registered and are offered ‘Add as walk-in’ with ticket CPWALKIN0005"
-								widths={[640, 960, 1280, 1746]}
-								sizes="(min-width: 1024px) 700px, 100vw"
-								class="w-2xl max-w-none bg-off-white md:w-full"
-							/>
-						</div>
+						<Shot
+							column={walkIn}
+							phone={walkInPhone}
+							framed={false}
+							alt="Staff look up an email that isn’t registered and are offered ‘Add as walk-in’ with ticket CPWALKIN0005"
+						/>
 					</div>
 				</div>
-				<div class="flex items-center justify-center lg:col-span-2">
-					<div class="w-72 rounded-4xl bg-med-blue p-2 xl:w-80">
+				<div class="flex min-w-0 items-center nav:col-span-2 nav:justify-center">
+					<!-- 320px of screen in an 8px bezel, at the app's real size like the other screenshots -->
+					<div class="app-size w-[336px] max-w-full rounded-4xl bg-med-blue p-2">
 						<Image
 							src={checkInPhone}
 							alt="An attendee’s phone: they typed Jane and found Jane D. on the check-in page"
-							widths={[320, 640, 960]}
-							sizes="320px"
+							width={320}
+							densities={[1, 2, 3]}
 							class="w-full rounded-3xl"
 						/>
 					</div>
@@ -169,21 +168,19 @@ const shot = 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_
 
 		<!-- One person -->
 		<section id="attendees">
-			<div class={`${container} grid items-center gap-x-20 gap-y-10 py-20 lg:grid-cols-2 xl:py-28`}>
-				<div class="flex flex-col gap-4 lg:order-last">
+			<div class={`${container} grid items-center gap-x-16 gap-y-10 py-20 nav:grid-cols-5 xl:py-28`}>
+				<div class="flex flex-col gap-4 nav:order-last nav:col-span-2">
 					<h2 class={heading}>Remember people between events</h2>
 					<p class={`${lead} text-dark-blue/80`}>
 						Everyone has a record: what they told you when they registered, which events they came to, and notes from your team. Next time, you’ll know who offered to help.
 					</p>
 					<p class="text-base text-dark-blue/80">Only your team’s organisers see notes. Attendees never see each other’s details.</p>
 				</div>
-				<div class={`mx-auto w-full max-w-lg overflow-hidden ${shot}`}>
-					<Image
-						src={attendeeRecord}
+				<div class="nav:col-span-3">
+					<Shot
+						column={attendeeRecord}
+						phone={attendeeRecordPhone}
 						alt="Aisha Wilson’s record, with a note that they offered to help on the door and their registration answers"
-						widths={[378, 756]}
-						sizes="(min-width: 640px) 512px, 90vw"
-						class="aspect-[756/712] w-full object-cover object-top"
 					/>
 				</div>
 			</div>
@@ -191,19 +188,13 @@ const shot = 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_
 
 		<!-- Results -->
 		<section id="analytics">
-			<div class={`${container} grid items-center gap-x-16 gap-y-10 pt-8 pb-20 lg:grid-cols-5 xl:pb-28`}>
-				<div class="flex flex-col gap-4 lg:col-span-2">
+			<div class={`${container} grid items-center gap-x-16 gap-y-10 pt-8 pb-20 nav:grid-cols-5 xl:pb-28`}>
+				<div class="flex flex-col gap-4 nav:col-span-2">
 					<h2 class={heading}>See how it went</h2>
-					<p class={`${lead} text-dark-blue/80`}>Who came, who didn’t and when the door was busiest, ready when the event ends. Useful for ordering food next time.</p>
+					<p class={`${lead} text-dark-blue/80`}>Who came, who didn’t and when the door was busiest, ready when the event ends. Handy for choosing when to start the talks next time.</p>
 				</div>
-				<div class={`overflow-hidden lg:col-span-3 ${shot}`}>
-					<Image
-						src={eventResults}
-						alt="Event results: 41 came, 68 didn’t, and the door was busiest at 6:15pm"
-						widths={[640, 960, 1280, 1944]}
-						sizes="(min-width: 1024px) 740px, 100vw"
-						class="w-2xl max-w-none md:w-full"
-					/>
+				<div class="nav:col-span-3">
+					<Shot column={arrivals} phone={arrivalsPhone} alt="A chart of when people arrived: a few before the start, and the most at 6:15pm" />
 				</div>
 			</div>
 		</section>
