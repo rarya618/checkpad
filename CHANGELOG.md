@@ -4,6 +4,13 @@ Checkpad has one version for the whole product: the dashboard, the check-in site
 
 Each line starts with who the change is for: `[organisers]`, `[attendees]` or `[organisers, attendees]`. The release script drafts lines as `[?]`, and checkpad.app/changelog (apps/web/src/pages/changelog.astro) won't build until each one is tagged.
 
+## 1.19.6 (2026-12-29)
+
+- [organisers] The home page is redesigned around looking after your whole guest list: approving requests, check-in at the door, a record of each person and how the event went
+- [organisers] It shows how many check-ins and events Checkpad has handled, and says we'll help you set up your first event when you join the waitlist
+- [organisers] Screenshots on the home page are new, with text the same size in all of them
+- [organisers] The website's header is shorter
+
 ## 1.19.5 (2026-12-28)
 
 - [organisers] Allow walk-ins, in an event's settings, can be turned off when only people on the list can come in. Nobody can then be added at the door, by staff or by themselves
