@@ -2,42 +2,36 @@
 import { Image } from 'astro:assets';
 import approvals from '../assets/screens/approvals.png';
 import attendeeRecord from '../assets/screens/attendee-record.png';
-import attendeesDashboard from '../assets/screens/attendees-dashboard.png';
 import checkInPhone from '../assets/screens/check-in-phone.png';
-import eventAnalytics from '../assets/screens/event-analytics.png';
-import staffCheckIn from '../assets/screens/staff-check-in.png';
-import staffCheckInPhone from '../assets/screens/staff-check-in-phone.png';
+import eventResults from '../assets/screens/event-results.png';
+import walkIn from '../assets/screens/walk-in.png';
 import Analytics from '../components/marketing/Analytics.astro';
 import Footer from '../components/marketing/Footer.astro';
+import GuestList from '../components/marketing/GuestList';
 import Icon from '../components/marketing/Icon.astro';
 import Nav from '../components/marketing/Nav.astro';
 import WaitlistForm from '../components/marketing/WaitlistForm';
 import Layout from '../layouts/Layout.astro';
 
-// The category-standard product page (apps/web/.impeccable/surfaces/src-pages-index-astro.md):
-// the offer and the waitlist up top with the product working under it, then how it works, one
-// feature grid, what a venue needs, and the close.
-const steps: { title: string; body: string }[] = [
-	{ title: 'Import your list', body: 'Upload the attendee CSV from Bevy, Luma or Humanitix. Checkpad matches people by ticket number, so you can import again when more register.' },
-	{ title: 'Put the QR at the door', body: 'Show the venue QR on a screen or a printed sign. Attendees scan it and type their name.' },
-	{ title: 'Watch arrivals live', body: 'Your dashboard counts who’s in, who hasn’t arrived yet and how many walk-ins you’ve had.' },
-];
-
-// Under the feature grid, as a quiet list
-const extras: { title: string; body: string }[] = [
-	{ title: 'Quicker approvals', body: 'Decline requests automatically by their answers to your registration questions, or import decisions from a spreadsheet.' },
-	{ title: 'Prize draw on the projector', body: 'Draw winners from everyone checked in. The projector shows names only, and nobody wins twice.' },
-	{ title: 'Teams and organisers', body: 'A permanent check-in link for each group, co-organisers, and volunteers who can check people in without changing the event.' },
-];
+// From spreadsheet to people (apps/web/.impeccable/surfaces/src-pages-index-astro.md): the offer and
+// the waitlist, a guest list you can work through, then the same people through the whole event:
+// import, approvals, the door, their record, the results, and the close.
 
 // Bevy's, Luma's and Humanitix's CSV imports are built. Keep the others marked as planned until they ship.
 const supported = ['Bevy', 'Luma', 'Humanitix'];
 const planned = ['Eventbrite', 'Meetup', 'Any CSV file'];
 
-const venueNeeds: { title: string; body: string }[] = [
-	{ title: 'A screen or a printed sign', body: 'Show the QR on a TV or projector, or print it.' },
-	{ title: 'Attendees’ own phones', body: 'They scan with the camera or type the short link, on mobile data or the venue’s Wi-Fi.' },
-	{ title: 'A laptop or phone for staff', body: 'Look people up and add walk-ins in the browser.' },
+const extras: { title: string; body: string }[] = [
+	{ title: 'One link for every event', body: 'Your group’s check-in link opens whichever event is on, so you can print the sign once.' },
+	{ title: 'Volunteers on the door', body: 'Volunteers can check people in and add walk-ins without being able to change the event.' },
+	{ title: 'Prize draw on the projector', body: 'Draw winners from everyone checked in. The projector shows names only, and nobody wins twice.' },
+	{ title: 'Nothing to install', body: 'Attendees use their own phones and staff use a laptop or phone, all in the browser.' },
+];
+
+const joining: { title: string; body: string }[] = [
+	{ title: 'Leave your email', body: 'Checkpad isn’t open to everyone yet, so the waitlist is the way in.' },
+	{ title: 'We’ll invite you', body: 'We may ask a few questions about your group and its events first.' },
+	{ title: 'We set up your first event together', body: 'We’ll help you import your list and get the door ready.' },
 ];
 
 // What Checkpad is, for search engines and agents (schema.org)
@@ -49,244 +43,176 @@ const structuredData = {
 	applicationCategory: 'BusinessApplication',
 	operatingSystem: 'Any (web browser)',
 	description:
-		'Self check-in for community meetups. Organisers import their attendee list from Bevy, Luma or Humanitix; attendees scan a QR code at the door and type their name to check in.',
-	featureList: ['QR code self check-in', 'Attendee import from Bevy, Luma and Humanitix', 'Walk-ins', 'Approval requests from Luma', 'Attendee records and notes', 'Live arrivals dashboard', 'Event analytics', 'Prize draw'],
+		'Attendee management for community events. Organisers import their attendee list from Bevy, Luma or Humanitix, review approval requests, let people check themselves in at the door, and keep a record of who came.',
+	featureList: ['Attendee import from Bevy, Luma and Humanitix', 'Approval requests from Luma', 'QR code self check-in', 'Walk-ins', 'Attendee records and notes', 'Live arrivals dashboard', 'Event analytics', 'Prize draw'],
 };
 
 const container = 'mx-auto w-full max-w-[1280px] px-6 md:px-12';
-const frame = 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_-12px_rgb(17_45_78/0.18)]';
-const tile = 'flex flex-col overflow-hidden rounded-3xl border shadow-[0_16px_40px_-16px_rgb(17_45_78/0.2)]';
-// A screenshot cropped into one corner of a tile, zoomed on the part the tile is about
-const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-light-blue';
+const heading = 'font-display text-3xl text-balance xl:text-5xl';
+const lead = 'text-lg text-pretty xl:text-xl';
+// Wide screenshots keep a readable size on phones, cropped to their left side
+const shot = 'rounded-2xl border border-light-blue bg-white shadow-[0_24px_60px_-12px_rgb(17_45_78/0.18)]';
 ---
 
 <Layout
-	title="Checkpad · Self check-in for community meetups"
-	description="Attendees check themselves in at your meetup with a QR code and their name. You track arrivals and walk-ins on a dashboard. Join the waitlist."
+	title="Checkpad · Attendee management for community events"
+	description="Approve requests, check people in at the door and remember who came, all from one guest list. Join the waitlist and we’ll help you set up your first event."
 >
 	<Analytics slot="head" />
 	<script slot="head" type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 	<Nav />
 	<main>
-		<!-- Hero: the offer and the waitlist, then the product at work -->
-		<section class="relative overflow-hidden">
-			<div class={`${container} flex flex-col items-center gap-6 pt-10 text-center md:pt-14 xl:pt-12`}>
-				<h1 data-intro class="max-w-4xl font-display text-5xl text-balance md:text-6xl xl:text-7xl">Attendees check themselves in</h1>
-				<p data-intro style="--reveal-delay: 80ms" class="max-w-2xl text-lg text-pretty text-dark-blue/80 xl:text-xl">
-					They scan a QR code when they arrive and type their name. You watch the room fill up from your laptop or phone.
+		<!-- The offer and the waitlist, then a guest list to work through -->
+		<section>
+			<div class={`${container} flex flex-col items-center gap-5 pt-8 pb-10 text-center md:pt-12 xl:pt-8 xl:pb-12`}>
+				<h1 class="max-w-4xl font-display text-5xl text-balance md:text-6xl xl:text-7xl">Look after everyone on your guest list</h1>
+				<p class="max-w-2xl text-lg text-pretty text-dark-blue/80 xl:text-xl">
+					Checkpad is attendee management for community events. Approve requests, check people in and remember who came.
 				</p>
-				<div data-intro style="--reveal-delay: 160ms" class="flex w-full flex-col items-center gap-3">
+				<div class="flex w-full flex-col items-center gap-3">
 					<WaitlistForm tone="light" client:load />
-					<p class="text-sm text-dark-blue/70">Imports attendee lists from Bevy, Luma and Humanitix. Not open to new organisers yet.</p>
+					<p class="text-base text-pretty text-dark-blue/80">We’ll help you set up your first event.</p>
 				</div>
 			</div>
+			<GuestList client:load />
+		</section>
 
-			<!-- The product on a light-blue band that starts halfway down the dashboard -->
-			<div class="relative mt-10 xl:mt-12">
-				<div aria-hidden="true" class="absolute inset-x-0 top-1/2 bottom-0 bg-light-blue"></div>
-				<div class={`${container} relative pb-14 xl:pb-20`}>
-					<div class="relative mx-auto max-w-[1080px]">
-						<!-- On phones, cropped to the count so the phone and the arrival have room -->
-						<div data-intro="dashboard" class={`overflow-hidden ${frame}`}>
-							<Image
-								src={attendeesDashboard}
-								alt="The Attendees dashboard showing 41 people checked in"
-								widths={[640, 960, 1280, 1600]}
-								sizes="(min-width: 1180px) 1080px, 140vw"
-								loading="eager"
-								class="aspect-[4/3] w-full origin-[97%_100%] scale-[1.3] object-cover md:aspect-auto md:scale-100"
-							/>
-						</div>
-						<!-- The attendee's whole phone screen, and the arrival it makes; on phones it sits bottom right, clear of the count -->
-						<div
-							data-intro="phone"
-							class="absolute -right-1 -bottom-8 w-[34%] max-w-[230px] rounded-3xl bg-dark-blue p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18),0_0_0_1px_rgb(17_45_78/0.5),0_24px_48px_-8px_rgb(17_45_78/0.35)] md:top-[20%] md:right-auto md:bottom-auto md:-left-8 md:w-[30%] md:rounded-4xl md:p-2 xl:-left-16"
-						>
-							<Image
-								src={checkInPhone}
-								alt="An attendee’s phone with Jane D. found by name on the check-in page"
-								widths={[230, 460, 690]}
-								sizes="(min-width: 768px) 230px, 34vw"
-								loading="eager"
-								class="w-full rounded-2xl md:rounded-3xl"
-							/>
-							<!-- The side buttons: volume on the left, power on the right -->
-							<span aria-hidden="true" class="absolute top-[20%] -left-1 h-[7%] w-1 rounded-l-sm bg-dark-blue"></span>
-							<span aria-hidden="true" class="absolute top-[29%] -left-1 h-[7%] w-1 rounded-l-sm bg-dark-blue"></span>
-							<span aria-hidden="true" class="absolute top-[24%] -right-1 h-[11%] w-1 rounded-r-sm bg-dark-blue"></span>
-							<!-- A tap on the name they found, just before the arrival appears -->
-							<span data-tap aria-hidden="true" class="absolute top-[39%] left-1/2 -mt-6 -ml-6 size-12 rounded-full border-2 border-med-blue bg-med-blue/20"></span>
-							<!-- What tapping the name does, pointing at it: below the name on larger
-							     screens, above the phone on small ones -->
-							<p
-								data-intro="arrival"
-								aria-hidden="true"
-								class="absolute right-0 bottom-full mb-4 flex items-center gap-2 rounded-xl bg-dark-blue py-2 pr-3 pl-2 text-left whitespace-nowrap text-off-white shadow-[0_16px_40px_-8px_rgb(17_45_78/0.45)] md:top-[45.5%] md:right-auto md:bottom-auto md:left-[24%] md:mb-0 md:gap-3 md:rounded-2xl md:py-3 md:pr-5 md:pl-3"
-							>
-								<span aria-hidden="true" class="absolute right-10 -bottom-1.5 size-3 rotate-45 bg-dark-blue md:-top-1.5 md:right-auto md:bottom-auto md:left-6"></span>
-								<span class="relative grid size-7 place-items-center rounded-full bg-med-blue md:size-9">
-									<Icon name="check" size={18} strokeWidth={3} />
-								</span>
-								<span class="relative flex flex-col">
-									<span class="text-sm font-semibold md:text-base">Jane Doe checked in</span>
-									<span class="text-xs text-light-blue md:text-sm">Just now · 7:32pm</span>
-								</span>
-							</p>
-						</div>
-					</div>
+		<!-- Import -->
+		<section id="import">
+			<div class={`${container} grid gap-x-16 gap-y-8 py-20 lg:grid-cols-2 xl:py-28`}>
+				<h2 class={heading}>Start with the list you already have</h2>
+				<div class="flex flex-col gap-6">
+					<p class={`${lead} text-dark-blue/80`}>
+						Keep taking registrations where you do now. Export the attendee list, import it into Checkpad, and import again when more people register. Nobody is added twice.
+					</p>
+					<ul class="flex flex-wrap gap-2" aria-label="Import platforms">
+						{supported.map((name) => (
+							<li class="flex items-center gap-1.5 rounded-full bg-dark-blue px-3 py-1 text-sm font-semibold text-off-white">
+								<Icon name="check" size={14} strokeWidth={3} />
+								{name}
+							</li>
+						))}
+						{planned.map((name) => (
+							<li class="rounded-full bg-light-blue px-3 py-1 text-sm font-medium">
+								{name} <span class="text-dark-blue/80">· planned</span>
+							</li>
+						))}
+					</ul>
 					<!-- Real totals, updated by hand; PRODUCT.md (Evidence on Hand) says what they count -->
-					<p class="mx-auto mt-16 max-w-2xl text-center text-base text-balance md:mt-12 xl:text-lg">
+					<p class="text-base text-pretty">
 						Built by the organisers of a Sydney developer community, from <strong class="font-semibold">1,110 check-ins</strong> across <strong class="font-semibold">14 events</strong>.
 					</p>
 				</div>
 			</div>
 		</section>
 
-		<!-- How it works -->
-		<section id="how-it-works">
-			<div class={`${container} flex flex-col gap-10 py-20 xl:gap-14 xl:py-28`}>
-				<h2 data-reveal class="max-w-3xl font-display text-3xl text-balance xl:text-5xl">From your attendee list to a door with no queue</h2>
-				<ol class="grid gap-8 md:grid-cols-3 md:gap-10">
-					{steps.map((s, i) => (
-						<li data-reveal style={`--reveal-delay: ${i * 120}ms`} class="flex flex-col gap-3">
-							<span class="font-display text-lg text-med-blue">{i + 1}</span>
-							<h3 class="font-display text-xl">{s.title}</h3>
-							<p class="text-base text-dark-blue/80">{s.body}</p>
-							{i === 0 && (
-								<ul class="mt-1 flex flex-wrap gap-2" aria-label="Import platforms">
-									{supported.map((name) => (
-										<li class="flex items-center gap-1.5 rounded-full bg-dark-blue px-3 py-1 text-sm font-semibold text-off-white">
-											<Icon name="check" size={14} strokeWidth={3} />
-											{name}
-										</li>
-									))}
-									{planned.map((name) => (
-										<li class="rounded-full bg-light-blue px-3 py-1 text-sm font-medium">
-											{name} <span class="text-dark-blue/70">· planned</span>
-										</li>
-									))}
-								</ul>
-							)}
-						</li>
-					))}
-				</ol>
+		<!-- Approvals -->
+		<section id="approvals">
+			<div class={`${container} flex flex-col gap-10 pt-8 pb-20 xl:gap-14 xl:pb-28`}>
+				<div class="flex max-w-3xl flex-col gap-4">
+					<h2 class={heading}>Decide who gets a place</h2>
+					<p class={`${lead} text-dark-blue/80`}>
+						When your Luma event needs approval, see everyone waiting with their answers and your notes. Approve or decline them here, then copy their emails to finish on Luma.
+					</p>
+				</div>
+				<div class={`overflow-hidden ${shot}`}>
+					<Image
+						src={approvals}
+						alt="The Approvals page listing five people waiting for a place, each with buttons to approve or decline"
+						widths={[640, 960, 1280, 1864]}
+						sizes="(min-width: 1280px) 1184px, 150vw"
+						class="w-2xl max-w-none md:w-full"
+					/>
+				</div>
 			</div>
 		</section>
 
-		<!-- Features: the product in mixed-size tiles, then the smaller features as a list -->
-		<section id="features">
-			<div class={`${container} flex flex-col gap-10 py-20 xl:gap-14 xl:py-28`}>
-				<div data-reveal class="flex max-w-3xl flex-col gap-4">
-					<h2 class="font-display text-3xl text-balance xl:text-5xl">Everything for meetup night</h2>
-					<p class="text-lg text-dark-blue/80 xl:text-xl">Choose who gets a place, run the door, then see how it went.</p>
+		<!-- The door -->
+		<section id="check-in" class="overflow-hidden bg-dark-blue text-off-white">
+			<div class={`${container} grid gap-x-16 gap-y-14 py-20 lg:grid-cols-5 xl:py-28`}>
+				<div class="flex min-w-0 flex-col gap-14 lg:col-span-3 xl:gap-20">
+					<div class="flex flex-col gap-4">
+						<h2 class={heading}>Let people check themselves in</h2>
+						<p class={`${lead} max-w-xl text-light-blue`}>
+							They scan the QR code at the door and type their name. You see each arrival as it happens, so you can greet people instead of finding them on a list.
+						</p>
+					</div>
+					<div class="flex flex-col gap-6">
+						<div class="flex flex-col gap-2">
+							<h3 class="font-display text-2xl">Not on the list? They can still come in</h3>
+							<p class="max-w-xl text-base text-light-blue xl:text-lg">Staff add them as a walk-in with the next numbered ticket, and they count as an attendee like everyone else.</p>
+						</div>
+						<div class="overflow-hidden rounded-xl">
+							<Image
+								src={walkIn}
+								alt="Staff look up an email that isn’t registered and are offered ‘Add as walk-in’ with ticket CPWALKIN0005"
+								widths={[640, 960, 1280, 1746]}
+								sizes="(min-width: 1024px) 700px, 100vw"
+								class="w-2xl max-w-none bg-off-white md:w-full"
+							/>
+						</div>
+					</div>
 				</div>
-
-				<div class="grid gap-4 lg:grid-cols-6 xl:gap-6">
-					<!-- Walk-ins, zoomed on the "add as walk-in" card and recent check-ins -->
-					<article id="walk-ins" data-reveal="tile" class={`${tile} scroll-mt-28 border-light-blue bg-white lg:col-span-4`}>
-						<div class="flex flex-col gap-3 p-8 xl:p-10">
-							<h3 class="font-display text-2xl xl:text-3xl">Walk-ins get a ticket too</h3>
-							<p class="max-w-xl text-base text-dark-blue/80 xl:text-lg">
-								Staff look people up by name, email or ticket number. Anyone who didn’t register gets the next numbered walk-in ticket, with no repeats across devices, and shows up separately in your counts.
-							</p>
-						</div>
-						<div class={`${crop} fade-crop mt-auto ml-8 xl:ml-10`}>
-							<Image
-								src={staffCheckIn}
-								alt="The staff Check in page offering to add an unregistered email as walk-in CPWALKIN0005"
-								widths={[960, 1280, 1600]}
-								sizes="(min-width: 1024px) 1200px, 150vw"
-								data-shot
-								class="aspect-[16/8] w-full origin-[82%_58%] scale-[1.38] object-cover"
-							/>
-						</div>
-					</article>
-
-					<!-- Staff on a phone -->
-					<article data-reveal="tile" style="--reveal-delay: 80ms" class={`${tile} border-dark-blue bg-dark-blue text-off-white lg:col-span-2`}>
-						<div class="flex flex-col gap-3 p-8 xl:p-10">
-							<h3 class="font-display text-2xl">Staff can use a phone too</h3>
-							<p class="text-base text-light-blue">Look people up by name, email or ticket number and add walk-ins from a phone, in the browser.</p>
-						</div>
-						<div class="mt-auto flex justify-center px-8 pt-2">
-							<div data-shot class="-mb-24 w-56 rounded-t-4xl border-x-[6px] border-t-[6px] border-med-blue bg-off-white p-1 pb-0 xl:w-64">
-								<Image
-									src={staffCheckInPhone}
-									alt="The staff Check in page on a phone, with Jane Doe found and ready to check in"
-									widths={[256, 512]}
-									sizes="256px"
-									class="w-full rounded-t-3xl"
-								/>
-							</div>
-						</div>
-					</article>
-
-					<!-- One person's record -->
-					<article data-reveal="tile" class={`${tile} border-light-blue bg-white lg:col-span-2`}>
-						<div class="flex flex-col gap-3 p-8 xl:p-10">
-							<h3 class="font-display text-2xl">Know who’s been before</h3>
-							<p class="text-base text-dark-blue/80">See which of your team’s events someone came to or missed, and keep a note for your team’s organisers.</p>
-						</div>
-						<div class={`${crop} fade-crop mt-auto ml-8 md:max-lg:w-96 xl:ml-10`}>
-							<Image
-								src={attendeeRecord}
-								alt="Aisha Wilson’s record: a regular who came to 4 of 5 events, with a note that they offered to help on the door"
-								widths={[378, 756]}
-								sizes="(min-width: 1024px) 400px, 90vw"
-								data-shot
-								class="aspect-[4/5] w-full object-cover object-top"
-							/>
-						</div>
-					</article>
-
-					<!-- Approvals, on the people waiting -->
-					<article id="approvals" data-reveal="tile" style="--reveal-delay: 80ms" class={`${tile} scroll-mt-28 border-light-blue bg-white lg:col-span-4`}>
-						<div class="flex flex-col gap-3 p-8 xl:p-10">
-							<h3 class="font-display text-2xl xl:text-3xl">Decide who gets a place</h3>
-							<p class="max-w-xl text-base text-dark-blue/80 xl:text-lg">
-								When your Luma event needs approval, import the guest list to see everyone waiting, most reliable first. Approve or decline them here, then copy their emails to finish on Luma.
-							</p>
-						</div>
-						<div class={`${crop} fade-crop mt-auto ml-8 xl:ml-10`}>
-							<Image
-								src={approvals}
-								alt="The Approvals page listing five people waiting, each with how many events they came to and labels such as Regular and Repeat no-show"
-								widths={[960, 1280, 1864]}
-								sizes="(min-width: 1024px) 900px, 150vw"
-								data-shot
-								class="aspect-[4/3] w-full object-cover object-left-top md:aspect-[1864/980]"
-							/>
-						</div>
-					</article>
-
-					<!-- Analytics, zoomed on the arrivals chart -->
-					<article id="analytics" data-reveal="tile" class={`${tile} scroll-mt-28 border-light-blue bg-white lg:col-span-6 lg:flex-row`}>
-						<div class="flex flex-col gap-3 p-8 lg:w-2/5 lg:justify-center xl:p-12">
-							<h3 class="font-display text-2xl xl:text-3xl">Know how the night went</h3>
-							<p class="text-base text-dark-blue/80 xl:text-lg">See when people arrived, how many walk-ins you had and how turnout compares across your events.</p>
-							<ul class="mt-2 flex flex-col gap-2 text-base font-medium">
-								{['Arrivals every 15 minutes', 'Turnout by ticket type', 'Trends across every event'].map((p) => (
-									<li class="flex items-center gap-2.5">
-										<Icon name="check" size={20} strokeWidth={2.5} class="shrink-0 text-med-blue" />
-										{p}
-									</li>
-								))}
-							</ul>
-						</div>
-						<div class={`${crop} fade-crop ml-8 lg:mt-12 lg:w-3/5 xl:mt-14`}>
-							<Image
-								src={eventAnalytics}
-								alt="Event analytics showing who came, the busiest time and arrivals every 15 minutes"
-								widths={[960, 1280, 1600]}
-								sizes="(min-width: 1024px) 1200px, 150vw"
-								data-shot
-								class="w-full origin-[93%_81%] scale-[1.25]"
-							/>
-						</div>
-					</article>
+				<div class="flex items-center justify-center lg:col-span-2">
+					<div class="w-72 rounded-4xl bg-med-blue p-2 xl:w-80">
+						<Image
+							src={checkInPhone}
+							alt="An attendee’s phone: they typed Jane and found Jane D. on the check-in page"
+							widths={[320, 640, 960]}
+							sizes="320px"
+							class="w-full rounded-3xl"
+						/>
+					</div>
 				</div>
+			</div>
+		</section>
 
-				<dl class="grid gap-x-10 gap-y-6 pt-2 md:grid-cols-3">
+		<!-- One person -->
+		<section id="attendees">
+			<div class={`${container} grid items-center gap-x-20 gap-y-10 py-20 lg:grid-cols-2 xl:py-28`}>
+				<div class="flex flex-col gap-4 lg:order-last">
+					<h2 class={heading}>Remember people between events</h2>
+					<p class={`${lead} text-dark-blue/80`}>
+						Everyone has a record: what they told you when they registered, which events they came to, and notes from your team. Next time, you’ll know who offered to help.
+					</p>
+					<p class="text-base text-dark-blue/80">Only your team’s organisers see notes. Attendees never see each other’s details.</p>
+				</div>
+				<div class={`mx-auto w-full max-w-lg overflow-hidden ${shot}`}>
+					<Image
+						src={attendeeRecord}
+						alt="Aisha Wilson’s record, with a note that they offered to help on the door and their registration answers"
+						widths={[378, 756]}
+						sizes="(min-width: 640px) 512px, 90vw"
+						class="aspect-[756/712] w-full object-cover object-top"
+					/>
+				</div>
+			</div>
+		</section>
+
+		<!-- Results -->
+		<section id="analytics">
+			<div class={`${container} grid items-center gap-x-16 gap-y-10 pt-8 pb-20 lg:grid-cols-5 xl:pb-28`}>
+				<div class="flex flex-col gap-4 lg:col-span-2">
+					<h2 class={heading}>See how it went</h2>
+					<p class={`${lead} text-dark-blue/80`}>Who came, who didn’t and when the door was busiest, ready when the event ends. Useful for ordering food next time.</p>
+				</div>
+				<div class={`overflow-hidden lg:col-span-3 ${shot}`}>
+					<Image
+						src={eventResults}
+						alt="Event results: 41 came, 68 didn’t, and the door was busiest at 6:15pm"
+						widths={[640, 960, 1280, 1944]}
+						sizes="(min-width: 1024px) 740px, 100vw"
+						class="w-2xl max-w-none md:w-full"
+					/>
+				</div>
+			</div>
+		</section>
+
+		<!-- The smaller things, as a quiet list -->
+		<section id="more">
+			<div class={`${container} grid gap-x-16 gap-y-10 pt-8 pb-20 lg:grid-cols-5 xl:pb-28`}>
+				<h2 class="font-display text-2xl text-balance lg:col-span-2 xl:text-3xl">Made for volunteers with a room to run</h2>
+				<dl class="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:col-span-3">
 					{extras.map((x) => (
 						<div class="flex flex-col gap-1">
 							<dt class="font-display text-lg">{x.title}</dt>
@@ -297,50 +223,27 @@ const crop = 'relative overflow-hidden rounded-tl-2xl border-t border-l border-l
 			</div>
 		</section>
 
-		<!-- What a venue needs -->
-		<section id="venues">
-			<div class={`${container} flex flex-col gap-10 py-20 xl:gap-12 xl:py-28`}>
-				<h2 data-reveal class="max-w-3xl font-display text-3xl text-balance xl:text-5xl">Any venue where people can get online</h2>
-				<dl class="grid gap-8 md:grid-cols-3 md:gap-10">
-					{venueNeeds.map((v, i) => (
-						<div data-reveal style={`--reveal-delay: ${i * 80}ms`} class="flex flex-col gap-2">
-							<dt class="font-display text-xl">{v.title}</dt>
-							<dd class="text-base text-dark-blue/80">{v.body}</dd>
-						</div>
-					))}
-				</dl>
-			</div>
-		</section>
-
-		<!-- Call to action -->
-		<section id="waitlist">
-			<div class={`${container} py-20 xl:py-28`}>
-				<div data-reveal class="flex flex-col items-center gap-5 rounded-3xl bg-dark-blue px-7 py-14 text-center xl:gap-6 xl:rounded-4xl xl:px-20 xl:py-24">
-					<h2 class="font-display text-3xl text-balance text-off-white xl:text-5xl">Use Checkpad at your next meetup</h2>
-					<p class="max-w-2xl text-base text-light-blue xl:text-xl">
-						Checkpad isn’t open to new organisers yet. Leave your email and we’ll let you know when you can set up your first event.
-					</p>
-					<div class="mt-2 flex w-full justify-center xl:mt-4">
-						<WaitlistForm client:visible />
-					</div>
+		<!-- The close: what joining gets you -->
+		<section id="waitlist" class="bg-light-blue">
+			<div class={`${container} grid gap-x-16 gap-y-12 py-20 lg:grid-cols-2 xl:py-28`}>
+				<div class="flex flex-col gap-6">
+					<h2 class={heading}>Bring your next guest list</h2>
+					<p class={lead}>Join the waitlist and we’ll help you set up your first event.</p>
+					<WaitlistForm tone="light" client:visible />
 				</div>
+				<ol class="flex flex-col gap-8">
+					{joining.map((step, i) => (
+						<li class="flex gap-5">
+							<span aria-hidden="true" class="font-display text-xl">{i + 1}</span>
+							<div class="flex flex-col gap-1">
+								<h3 class="font-display text-xl">{step.title}</h3>
+								<p class="text-base">{step.body}</p>
+							</div>
+						</li>
+					))}
+				</ol>
 			</div>
 		</section>
 	</main>
 	<Footer />
 </Layout>
-
-<script>
-	// Play each [data-reveal] element's entrance (global.css) once it scrolls into view
-	const observer = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (!entry.isIntersecting) continue;
-				entry.target.toggleAttribute('data-revealed', true);
-				observer.unobserve(entry.target);
-			}
-		},
-		{ rootMargin: '0px 0px -10% 0px' },
-	);
-	document.querySelectorAll('[data-reveal]').forEach((el) => observer.observe(el));
-</script>

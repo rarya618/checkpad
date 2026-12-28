@@ -17,8 +17,8 @@ function validateEmail(email: string) {
 	return null;
 }
 
-// On the marketing page twice: in the hero, on the off-white ground ("light"), and on the dark
-// blue call to action at the end ("dark"). Not in Figma yet.
+// On the marketing page twice, both "light": in the hero, and on the light-blue close at the end.
+// "dark" is for a dark blue ground. Not in Figma yet.
 export default function WaitlistForm({ tone = 'dark' }: { tone?: 'light' | 'dark' }) {
 	const light = tone === 'light';
 	const id = useId();
@@ -48,7 +48,7 @@ export default function WaitlistForm({ tone = 'dark' }: { tone?: 'light' | 'dark
 	if (joined) {
 		return (
 			<p role="status" className={`text-base xl:text-xl ${light ? 'text-dark-blue' : 'text-off-white'}`}>
-				You’re on the list. We’ll email <span className="font-semibold">{joined}</span> when Checkpad opens.
+				You’re on the list. We’ll email <span className="font-semibold">{joined}</span> about setting up your first event.
 			</p>
 		);
 	}

@@ -7,10 +7,9 @@ const columns: { title: string; links: { href: string; label: string }[] }[] = [
 	{
 		title: 'Product',
 		links: [
-			{ href: '/#how-it-works', label: 'How it works' },
-			{ href: '/#features', label: 'Features' },
-			{ href: '/#walk-ins', label: 'Walk-ins' },
 			{ href: '/#approvals', label: 'Approvals' },
+			{ href: '/#check-in', label: 'Check-in' },
+			{ href: '/#attendees', label: 'Attendees' },
 			{ href: '/#analytics', label: 'Analytics' },
 		],
 	},
@@ -42,7 +41,7 @@ const year = new Date().getFullYear();
 				<a href="/" aria-label="checkpad home" class="self-start">
 					<Image src={logo} alt="checkpad" width={191} height={42} class="w-[146px]" />
 				</a>
-				<p class="text-base leading-6 text-dark-blue/85">Self check-in for community meetups. Attendees scan a QR code and you watch the room fill up.</p>
+				<p class="text-base leading-6 text-dark-blue/85">Attendee management for community events, from the guest list to the door and afterwards.</p>
 			</div>
 			<nav aria-label="Footer" class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:gap-x-16">
 				{columns.map((c) => (

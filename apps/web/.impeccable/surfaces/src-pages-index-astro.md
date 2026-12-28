@@ -7,20 +7,20 @@ related_targets: []
 
 # Landing page (checkpad.app home)
 
-Mode: Persuade. Audience: volunteer meetup organisers (GDG first) deciding whether to join the waitlist. Action: join the waitlist (email), in its working form in the first viewport. Proof: real product screenshots, and one quiet line of usage totals under the hero (wording and limits in PRODUCT.md, Evidence on Hand); no customer names, testimonials or prices. Constraints: keep the logo and the navy/blue palette (shared with the dashboard and check-in page); Bevy and Luma supported, others planned.
+Mode: Persuade. Audience: anyone who organises community events (chosen 28 December 2026), deciding whether to join the waitlist. Action: join the waitlist (email), in its working form in the first viewport. Offer: Checkpad isn't open to everyone yet; people who join get help setting up their first event. Positioning: attendee management across the whole event, with self check-in as one part. Proof: the product itself (a working sample list, real screenshots) and one quiet line of usage totals (wording and limits in PRODUCT.md, Evidence on Hand); no customer names, testimonials, prices or timing. Constraints: keep the logo, palette and typeface (shared with the dashboard and check-in page); Bevy, Luma and Humanitix supported, others planned; screenshots must not show a GDG link.
 
-Redesign asked to fix: looks like a template, doesn't sell the idea, too long, feels flat. The user chose the category standard on purpose (direction round, 16 Nov 2026), with Luma, Linear and Stripe as the craft bar.
+Chosen layout: the spreadsheet beside the same people. The user asked whether it leaned too far towards analytics, so attendance history is one detail among several and the list covers the whole event.
 
 ## Direction contract
 
-THESIS: The category-standard product landing page, executed at Luma/Linear/Stripe craft: one strong headline, the waitlist form right there, and the product doing its job underneath. Refuses the current page's spread of seven equal sections, eyebrow pills and icon-tile grids.
+THESIS: A guest list export becomes the people on it, row for row, and those people carry through the whole event. Refuses the centred hero over a floating dashboard screenshot and the bento grid.
 
-OWN-WORLD: Off-white ground, navy type, med-blue for accents and links, light-blue for quiet fields; one navy band for the close. Real dashboard and phone screenshots in thin light-blue frames with soft navy shadows. Mixed-size feature grid (bento) with screenshots inside the large tiles, no icon tiles. Plus Jakarta Sans throughout, extra-bold display.
+OWN-WORLD: Off-white ground, navy type, light-blue raw-data field in Geist Mono against white people rows; one full navy band for the door; Plus Jakarta Sans ExtraBold headings; soft navy shadows under product imagery only.
 
-STORY: Within one viewport a first-time organiser understands attendees check themselves in on their own phone and the organiser watches arrivals live; believes it because the real product is shown working; joins the waitlist from the hero or the close.
+STORY: An organiser recognises their own CSV, sees the same people approved, checked in and remembered in one place, tries it, then joins because someone will help them set up.
 
-FIRST VIEWPORT: Centred stack: headline at 6xl–7xl, one-sentence subcopy, waitlist email field + button inline beneath, a small line naming Bevy and Luma imports. Below, filling the bottom of the viewport and running past it: the attendees dashboard screenshot wide, with the attendee phone overlapping its left edge and a live arrival chip ("checked in" with name and time, sample data) that appears on load.
+FIRST VIEWPORT: Centred headline, one sentence, the waitlist form, the offer beneath it; then edge to edge, the CSV on the left half and the same rows in Checkpad on the right half, lapping over it with a soft shadow. Three tabs (Before the event, At the door, Afterwards) change the right half. Signature interaction: approving, declining and checking in work, and carry between tabs. On load the white sheet wipes across the raw rows once.
 
-FORM: canon (the category standard, chosen by the user). seed:8d6043fd650f3df7
+FORM: From spreadsheet to people, position 7 of 7 in the grounded list, locked by the user. seed:648cd35086418afd
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"

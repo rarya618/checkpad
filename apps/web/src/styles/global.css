@@ -17,12 +17,6 @@
 	color: var(--color-dark-blue);
 }
 
-/* Cropped screenshots on the home page fade out where the app carries on past the crop */
-.fade-crop {
-	mask-image: linear-gradient(to right, black 85%, transparent), linear-gradient(to bottom, black 78%, transparent);
-	mask-composite: intersect;
-}
-
 /* Stop the page scrolling behind the open mobile menu */
 html:has(dialog[open]) {
 	overflow: hidden;
@@ -112,122 +106,31 @@ html {
 	scrollbar-color: color-mix(in oklab, var(--color-dark-blue) 25%, transparent) transparent;
 }
 
-/* Home page motion (index.astro). One authored moment, in the hero: the dashboard lands, the
-   attendee's phone rises, a tap lands on its Check in button and the arrival pops out of it.
-   Below the hero, motion only explains: each step's rule draws in order, and each feature
-   tile's screenshot slides up into its crop. [data-intro] plays on load; [data-reveal] plays
-   when the page's observer marks it [data-revealed]; --reveal-delay staggers a list. Every
-   entrance fills backwards only, so content is in place once it ends, and with reduced motion
-   nothing moves and the tap never shows. */
-[data-tap] {
-	opacity: 0;
-}
-
 @media (prefers-reduced-motion: no-preference) {
 	:root {
 		--ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 		--ease-out-quick: cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
-	@keyframes reveal {
+	/* Home page (GuestList.tsx). One moment, on load: the people wipe across the raw CSV rows,
+	   from the right beside them and from below on phones. The clip stays wide of the sheet at
+	   the end so its shadow isn't cut. */
+	@keyframes sheet-in {
 		from {
-			opacity: 0;
-			translate: var(--reveal-from, 0 16px);
+			clip-path: var(--sheet-from, inset(100% 0 0 0));
+		}
+		to {
+			clip-path: inset(-80px 0 0 -80px);
 		}
 	}
 
-	/* The hero phone slides up into place and fades in as it goes, both starting and ending
-	   together. The fade eases gently: on the slide's steeper easing it would finish almost at
-	   once and flick on. */
-	@keyframes phone-in {
-		from {
-			translate: 0 120px;
-		}
+	[data-intro='sheet'] {
+		animation: sheet-in 1000ms var(--ease-out-soft) 450ms backwards;
 	}
 
-	@keyframes phone-fade {
-		from {
-			opacity: 0;
-		}
-	}
-
-	/* A fingertip on the phone's Check in button: a ring that lands and spreads out */
-	@keyframes tap {
-		0% {
-			opacity: 0;
-			scale: 0.3;
-		}
-		25% {
-			opacity: 0.9;
-			scale: 0.6;
-		}
-		100% {
-			opacity: 0;
-			scale: 1.8;
-		}
-	}
-
-	/* The arrival grows out of its pointer, which sits on the button the tap landed on */
-	@keyframes arrival-in {
-		from {
-			opacity: 0;
-			scale: 0.8;
-		}
-	}
-
-	@keyframes shot-in {
-		from {
-			translate: 0 48px;
-		}
-	}
-
-	[data-intro],
-	[data-revealed] {
-		animation: reveal 700ms var(--ease-out-soft) var(--reveal-delay, 0ms) backwards;
-	}
-
-	/* The product lands under the offer: up from below, not in from the side */
-	[data-intro='dashboard'] {
-		--reveal-from: 0 32px;
-		--reveal-delay: 250ms;
-		animation-duration: 900ms;
-	}
-
-	[data-intro='phone'] {
-		animation:
-			phone-in 900ms var(--ease-out-soft) 600ms backwards,
-			phone-fade 900ms ease-out 600ms backwards;
-	}
-
-	[data-tap] {
-		animation: tap 560ms ease-out 1350ms both;
-	}
-
-	[data-intro='arrival'] {
-		/* The pointer: bottom right of the note on phones, top left from md up */
-		transform-origin: calc(100% - 46px) 100%;
-		animation: arrival-in 420ms var(--ease-out-quick) 1550ms backwards;
-	}
-
-	@media (min-width: 48rem) {
-		[data-intro='arrival'] {
-			transform-origin: 30px 0;
-		}
-	}
-
-	/* Feature tiles fade in without moving; their screenshot is what moves, up into the crop */
-	[data-reveal='tile'] {
-		--reveal-from: 0 0;
-	}
-
-	[data-revealed] [data-shot] {
-		animation: shot-in 900ms var(--ease-out-soft) calc(var(--reveal-delay, 0ms) + 150ms) backwards;
-	}
-
-	/* Keep [data-reveal] hidden until it's revealed, but only when the observer can run */
-	@media (scripting: enabled) {
-		[data-reveal]:not([data-revealed]) {
-			opacity: 0;
+	@media (min-width: 64rem) {
+		[data-intro='sheet'] {
+			--sheet-from: inset(0 0 0 100%);
 		}
 	}
 }
