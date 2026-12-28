@@ -309,7 +309,7 @@ The dashboard uses a tighter family on the same navy tint (for example `0 9px 30
 
 ## Shapes
 
-Generously rounded and concentric: the radius grows with the size of the thing. Small controls use 6-8px, inputs and toasts 12px, screenshot frames 16px, and device bezels 32px, and chips and badges are fully round. Borders are 1px light-blue hairlines on white surfaces. Wide screenshots keep a readable size on phones, cropped to their left side by the frame. The device frame is a solid med-blue bezel, 8px thick, on the navy door band.
+Generously rounded and concentric: the radius grows with the size of the thing. Small controls use 6-8px, inputs and toasts 12px, screenshot frames 16px, and device bezels 32px, and chips and badges are fully round. Borders are 1px light-blue hairlines on white surfaces. Every home-page screenshot shows the app at its real size, so app text is the same size in all of them; phones, tablets and desktops each get a screenshot taken at the width it's shown. The device frame is a solid med-blue bezel, 8px thick, on the navy door band.
 
 ## Components
 
@@ -361,7 +361,7 @@ From 768px the dashboard has a quiet column down the left, 256px wide, on the pa
 - **Badge:** Approvals carries the number of people waiting for a decision, in a small med-blue pill with bold white figures at the item's right end. Nobody waiting shows no badge, and it goes when the event ends. On phones, where Approvals is under More, the pill sits on the More tab's icon too. Waitlist has one too, for people who have answered the questions and are waiting for a decision. Only a page where someone is waiting on the reader gets one, never a plain total.
 
 ### Framed Product Shot (signature)
-The system's imagery: a real screenshot in a white frame with a light-blue hairline, 16px corners and the screenshot frame shadow. Below the sample guest list, each home-page section shows one screenshot, cropped to the part it is about.
+The system's imagery: a real screenshot in a white frame with a light-blue hairline, 16px corners and the screenshot frame shadow. Below the sample guest list, each home-page section shows one or two screenshots, cropped to the part they are about. They go through `Shot.astro`, which never scales one to fill a space: if a screenshot doesn't fit, retake it at the right width. Only phones under 390px shrink them.
 
 ### Check-in page
 The attendee flow is made for phones and has no card: each step sits straight on the page's own ground, in one left-aligned column (448px at most, 20px side margins) with the event's date and name at the top. It starts near the top of the screen rather than in the middle, so nothing moves as names appear and a phone's keyboard covers only empty space, and "powered by checkpad" stays at the foot. "Not open yet" is laid out the same way. Fields are white with 12px corners and a 1px inset ring of navy at 20%, 2px med-blue with focus and 2px error red for a mistake. Typed text is semibold; a placeholder is regular weight, navy at 65%, and starts with "e.g.", because people took bold ones for text already filled in. The names found sit in one white list with the same ring.
@@ -438,7 +438,7 @@ Above the table, on one row from `md` (stacked on phones), a **rail filter** (Ev
 - **Do** use only the five pinned colours, white, their derived hover mixes and navy at an opacity.
 - **Do** set headings and button labels in Plus Jakarta Sans ExtraBold (800) with tight tracking, and keep body copy regular at line-height 1.5.
 - **Do** keep spacing, radius, leading and font size on Tailwind's standard scale; only fixed widths, positions, crops and shadows may be custom values.
-- **Do** show the real product: framed, cropped screenshots in light-blue hairline frames with soft navy shadows.
+- **Do** show the real product: framed, cropped screenshots in light-blue hairline frames with soft navy shadows, all at the app's real size.
 - **Do** build every button from the shared `buttonClass` variants and sizes so web and dashboard render the same button.
 - **Do** label any import platform that hasn't shipped as "planned", visibly, every time it appears.
 - **Do** write in Australian English (organiser, colour) and end home-page display headings without a full stop.
