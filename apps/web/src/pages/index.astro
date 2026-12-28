@@ -152,12 +152,13 @@ const lead = 'text-lg text-pretty xl:text-xl';
 					</div>
 				</div>
 				<div class="flex min-w-0 items-center nav:col-span-2 nav:justify-center">
-					<!-- 320px of screen in an 8px bezel, at the app's real size like the other screenshots -->
-					<div class="app-size w-[336px] max-w-full rounded-4xl bg-med-blue p-2">
+					<!-- A 390px phone at 80% in an 8px bezel. The check-in page's type is larger than the
+					     dashboard's, so at 80% its text matches the other screenshots. -->
+					<div class="app-size w-[328px] max-w-full rounded-4xl bg-med-blue p-2">
 						<Image
 							src={checkInPhone}
 							alt="An attendee’s phone: they typed Jane and found Jane D. on the check-in page"
-							width={320}
+							width={312}
 							densities={[1, 2, 3]}
 							class="w-full rounded-3xl"
 						/>

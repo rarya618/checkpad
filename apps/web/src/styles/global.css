@@ -40,7 +40,7 @@ body {
 }
 
 /* Buttons (buttonClass in @checkpad/shared/button) stay full size, and so do the home page's
-   screenshots (Shot.astro), which show the app at its real size. zoom multiplies down the
+   screenshots (Shot.astro), which are sized to match each other. zoom multiplies down the
    tree, so this cancels the page's zoom out. */
 .button,
 .app-size {
