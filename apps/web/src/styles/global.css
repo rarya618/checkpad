@@ -64,7 +64,7 @@ body {
 
 @variant xl {
 	:root {
-		--header-height: 72px;
+		--header-height: 80px;
 	}
 }
 
