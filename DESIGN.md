@@ -159,16 +159,6 @@ components:
     textColor: "{colors.dark-blue}"
     rounded: "{rounded.full}"
     padding: "4px 12px"
-  feature-tile:
-    backgroundColor: "{colors.white}"
-    textColor: "{colors.dark-blue}"
-    rounded: "{rounded.3xl}"
-    padding: "32px"
-  feature-tile-dark:
-    backgroundColor: "{colors.dark-blue}"
-    textColor: "{colors.off-white}"
-    rounded: "{rounded.3xl}"
-    padding: "32px"
   closing-band:
     backgroundColor: "{colors.dark-blue}"
     textColor: "{colors.off-white}"
@@ -212,7 +202,7 @@ components:
 
 Checkpad's system is one small, fixed palette of navy and blues on an off-white ground, set entirely in Plus Jakarta Sans. It is shared by every surface: the marketing site and the attendee check-in page (`apps/web`) and the organiser dashboard (`apps/dashboard`), all importing the same tokens from `packages/shared/theme.css` and the same button recipe from `packages/shared/src/button.ts`. The home page is the marketing expression of that system; the check-in page is its most pared-back one; the dashboard is its densest.
 
-The mood is calm, plain and capable: a volunteer at a busy venue should read any screen at a glance. Depth is soft and navy-tinted, never grey or hard-edged. The product itself is the imagery: real dashboard and phone screenshots sit in thin light-blue frames, cropped on the part that matters and faded where the app carries on. Navy is used as a solid surface sparingly (one closing band on the home page, one dark feature tile, the sample-arrival toast) so it reads as emphasis.
+The mood is calm, plain and capable: a volunteer at a busy venue should read any screen at a glance. Depth is soft and navy-tinted, never grey or hard-edged. The product itself is the imagery: real dashboard and phone screenshots sit in thin light-blue frames, cropped on the part that matters, and the home page opens on a working sample guest list. Navy is used as a solid surface sparingly (one full-width band on the home page, for the door) so it reads as emphasis.
 
 The user pinned the logo and the five colours; they are not up for reinterpretation.
 
@@ -229,17 +219,17 @@ The user pinned the logo and the five colours; they are not up for reinterpretat
 A cool, low-saturation navy-and-blue palette on a warm off-white, with a single red reserved for errors.
 
 ### Primary
-- **Harbour Navy** (`dark-blue`): the ink of the system. All body text and headings, the primary button fill, solid emphasis surfaces (the closing band, the dark feature tile, the arrival toast, the phone bezel in the hero). Secondary text is the same navy at reduced opacity (80% for supporting copy, 70% for hints and placeholders) rather than a separate grey.
+- **Harbour Navy** (`dark-blue`): the ink of the system. All body text and headings, the primary button fill, solid emphasis surfaces (the home page's door band). Secondary text is the same navy at reduced opacity (80% for supporting copy, 70% for hints and placeholders) rather than a separate grey.
 
 ### Secondary
-- **Signal Blue** (`med-blue`): accents and links. Link hover colour, step ordinals, check marks in lists, the check badge on the arrival toast, footer column headings, the accent button on navy (prize draw), the bezel of the staff phone on the dark tile, focus outlines on light grounds.
+- **Signal Blue** (`med-blue`): accents and links. Link hover colour, step ordinals, the detail under each name in the sample guest list, footer column headings, the accent button on navy (prize draw), the bezel of the phone on the door band, focus outlines on light grounds.
 
 ### Tertiary
-- **Mist Blue** (`light-blue`): quiet fields and lines. Secondary button fill, planned-platform chips, the band behind the hero product shot, every hairline border (frames, tiles, header on scroll), text selection, and secondary text on navy.
+- **Mist Blue** (`light-blue`): quiet fields and lines. Secondary button fill, planned-platform chips, the raw CSV half of the sample guest list, the closing waitlist band, every hairline border (frames, header on scroll), text selection, and secondary text on navy.
 
 ### Neutral
 - **Paper** (`off-white`): the page ground on every surface, and text on navy.
-- **White** (`white`, Tailwind's own): raised surfaces that sit on Paper: screenshot frames, feature tiles, the light-tone waitlist input, the check-in page's fields and name results.
+- **White** (`white`, Tailwind's own): raised surfaces that sit on Paper: the people half of the sample guest list, screenshot frames, the light-tone waitlist input, the check-in page's fields and name results.
 - **Alarm Red** (`error`): error text and the invalid-field ring only.
 
 Hover fills are derived, not chosen: each is the base colour mixed in OKLab towards med-blue (navy 25%, light-blue 20%) or, for med-blue itself, towards off-white (15%). The hex values in the frontmatter approximate those `color-mix()` expressions, which remain the source in `theme.css`.
@@ -260,11 +250,11 @@ Hover fills are derived, not chosen: each is the base colour mixed in OKLab towa
 
 ### Hierarchy
 - **Display** (800, 3rem mobile to 3.75rem tablet to 4.5rem desktop, line-height 1.2, tracking -0.025em): the hero headline only.
-- **Headline** (800, 1.875rem to 3rem, 1.2): section headings and the closing band.
-- **Title** (800, 1.25rem to 1.875rem, 1.5 up to 24px and 1.2 from 30px): feature tile and step headings, list terms, the mobile menu links (1.875rem). Button labels use this weight at their size's text step.
+- **Headline** (800, 1.875rem to 3rem, 1.2): section headings.
+- **Title** (800, 1.25rem to 1.875rem, 1.5 up to 24px and 1.2 from 30px): step headings, list terms, the mobile menu links (1.875rem). Button labels use this weight at their size's text step.
 - **Body lead** (400, 1.125rem to 1.25rem, 1.5): the paragraph under a display or section heading, max about 42rem.
-- **Body** (400, 1rem, 1.5): all running copy; tile copy capped at about 36rem.
-- **Label** (500-600, 0.875rem, 1.5): chips, footer headings, small print under the hero form, toast secondary line (0.75rem on phones).
+- **Body** (400, 1rem, 1.5): all running copy; section leads (1.125rem to 1.25rem) capped at about 48rem.
+- **Label** (500-600, 0.875rem, 1.5): chips, footer headings, status chips in the sample guest list.
 
 ### Dashboard hierarchy
 The dashboard is read in glances, so each role keeps one size everywhere and each heading level sits a visible step below the one above it:
@@ -289,7 +279,7 @@ Mobile-first, single column, widening to grids at `md` (48rem) and the desktop l
 
 - **Container:** centred, max 1280px, 24px gutters on phones and 48px from `md`. The header and footer use a wider 1440px container with 120px desktop gutters.
 - **Section rhythm:** 80px vertical padding, 112px at desktop; 40px between a section heading and its content, 56px at desktop.
-- **Grids:** three equal columns for steps and venue needs (gap 32-40px); a six-column bento for features (gap 16px, 24px at desktop) with tiles spanning 4+2, then 2+4, then the full width.
+- **Grids:** the home page has no card grid: the sample guest list is two edge-to-edge halves, and each section below pairs copy with one screenshot (halves, or 2+3 of five columns) or stacks copy over a full-width one, so neighbours never share a layout.
 - **Fixed sizes may be custom:** container widths, screenshot crops, positions, bezel widths and shadows use exact values; spacing, radius, leading and font size never do.
 
 Section anchors carry a `scroll-margin-top` equal to the sticky header's height (85px, 99px at desktop).
@@ -299,10 +289,9 @@ Section anchors carry a `scroll-margin-top` equal to the sticky header's height 
 A hybrid: surfaces are flat and separated by light-blue hairlines, and only framed product imagery and floating moments lift. Shadows are always long, soft, negatively spread and tinted with navy (`rgb(17 45 78 / …)`), so depth reads as ambient light under the product rather than as an outline.
 
 ### Shadow Vocabulary
-- **Screenshot frame** (`0 24px 60px -12px rgb(17 45 78 / 0.18)`): the hero dashboard frame.
-- **Feature tile** (`0 16px 40px -16px rgb(17 45 78 / 0.2)`): bento tiles.
+- **Screenshot frame** (`0 24px 60px -12px rgb(17 45 78 / 0.18)`): screenshot frames.
+- **Guest sheet** (`-24px 0 60px -12px rgb(17 45 78 / 0.3)`, upwards on phones): the people half of the sample guest list, lying over the raw rows.
 - **Device** (`0 24px 48px -8px rgb(17 45 78 / 0.35)`): the attendee phone over the dashboard.
-- **Floating toast** (`0 16px 40px -8px rgb(17 45 78 / 0.45)`): the navy sample-arrival notification.
 
 The dashboard uses a tighter family on the same navy tint (for example `0 9px 30px rgb(17 45 78 / 0.18)` for popovers and `0 4.5px 12px rgb(17 45 78 / 0.14)` for small raised controls).
 
@@ -321,7 +310,7 @@ The dashboard uses a tighter family on the same navy tint (for example `0 9px 30
 
 ## Shapes
 
-Generously rounded and concentric: the radius grows with the size of the thing. Small controls use 6-8px, inputs and toasts 12px, screenshot frames 16px, tiles and the closing band 24px (32px for the band at desktop and for device bezels), and chips and badges are fully round. Borders are 1px light-blue hairlines on white surfaces. Cropped screenshots round only the corner they enter from (top-left, 16px) and fade out on the right and bottom edges with a mask, so they read as a window into the app. Device frames are solid navy (hero) or med-blue (dark tile) bezels, 5-6px thick.
+Generously rounded and concentric: the radius grows with the size of the thing. Small controls use 6-8px, inputs and toasts 12px, screenshot frames 16px, and device bezels 32px, and chips and badges are fully round. Borders are 1px light-blue hairlines on white surfaces. Wide screenshots keep a readable size on phones, cropped to their left side by the frame. The device frame is a solid med-blue bezel, 8px thick, on the navy door band.
 
 ## Components
 
@@ -329,7 +318,7 @@ Generously rounded and concentric: the radius grows with the size of the thing. 
 Solid, compact and confident, with an ExtraBold label.
 - **Shape:** gently rounded (8px) at the standard and tall sizes, 6px for the small table size, 12px for the large phone size.
 - **Primary:** navy fill, off-white label. The default action on light grounds (Join the waitlist in the header and hero form).
-- **Secondary:** light-blue fill, navy label. Sign in; the waitlist button on the navy closing band.
+- **Secondary:** light-blue fill, navy label. Sign in.
 - **Accent:** med-blue fill, off-white label. Only as the main action on a navy surface (prize draw).
 - **Sizes:** `md` 6px/24px padding at 1rem (default), `sm` 8px/24px at 0.875rem (table rows), `tall` 12px/24px at 1.125rem (attendee check-in, about 50px tall), `lg` 12px/40px at 1.5rem (phone screens).
 - **Hover / Focus:** colour transition to the derived hover fill, only on hover-capable devices and never when disabled. Disabled shows a not-allowed cursor. On the check-in page buttons press in to 97% scale on tap.
@@ -340,11 +329,10 @@ Solid, compact and confident, with an ExtraBold label.
 - **State:** chips are informational, not interactive.
 
 ### Cards / Containers
-- **Corner Style:** 24px for feature tiles and the closing band, 16px for screenshot frames.
-- **Background:** white on the off-white ground; navy for the one dark tile and the closing band.
-- **Shadow Strategy:** feature tile or screenshot frame shadow (see Elevation & Depth).
-- **Border:** 1px light-blue (navy on the dark tile).
-- **Internal Padding:** 32px, 40-48px at desktop; screenshots bleed off the tile's bottom and right edge.
+- **Corner Style:** 16px for screenshot frames.
+- **Background:** white on the off-white ground.
+- **Shadow Strategy:** screenshot frame shadow (see Elevation & Depth).
+- **Border:** 1px light-blue.
 
 ### Inputs / Fields
 - **Style:** 12px radius, 10px/20px padding, 1.125rem text, navy text with 70% navy placeholder. On light grounds: white with a 1px inset ring of 20% navy. On navy: off-white with no ring.
@@ -374,7 +362,7 @@ From 768px the dashboard has a quiet column down the left, 256px wide, on the pa
 - **Badge:** Approvals carries the number of people waiting for a decision, in a small med-blue pill with bold white figures at the item's right end. Nobody waiting shows no badge, and it goes when the event ends. On phones, where Approvals is under More, the pill sits on the More tab's icon too. Waitlist has one too, for people who have answered the questions and are waiting for a decision. Only a page where someone is waiting on the reader gets one, never a plain total.
 
 ### Framed Product Shot (signature)
-The system's imagery: a real screenshot in a white frame with a light-blue hairline, 16px corners and the screenshot frame shadow. In the hero it sits on a light-blue band that starts halfway down, with the attendee's phone overlapping one edge and a navy arrival toast (med-blue check badge, semibold name, light-blue time) floating over it. Inside tiles, screenshots are cropped and zoomed on the relevant part and fade out where the app continues.
+The system's imagery: a real screenshot in a white frame with a light-blue hairline, 16px corners and the screenshot frame shadow. Below the sample guest list, each home-page section shows one screenshot, cropped to the part it is about.
 
 ### Check-in page
 The attendee flow is made for phones and has no card: each step sits straight on the page's own ground, in one left-aligned column (448px at most, 20px side margins) with the event's date and name at the top. It starts near the top of the screen rather than in the middle, so nothing moves as names appear and a phone's keyboard covers only empty space, and "powered by checkpad" stays at the foot. "Not open yet" is laid out the same way. Fields are white with 12px corners and a 1px inset ring of navy at 20%, 2px med-blue with focus and 2px error red for a mistake. Typed text is semibold; a placeholder is regular weight, navy at 65%, and starts with "e.g.", because people took bold ones for text already filled in. The names found sit in one white list with the same ring.
@@ -437,7 +425,7 @@ Minor versions older than the newest two fold to their band once the script runs
 Above the table, on one row from `md` (stacked on phones), a **rail filter** (Everyone, Organisers, Attendees) sits left and the search field right. The filter is a 2px light-blue line, the same rule as under the column heads, under three semibold 1rem labels (24px apart, 32px from `sm`), the chosen one navy over a navy stretch of the line as wide as its label, the rest navy at 70%. Labels are at least 44px tall including the line. The search field (360px from `md`, full width on phones) is white with an 8px radius and a 2px light-blue edge (med-blue at 40% on hover, med-blue on focus), an 18px navy/70 search icon inside its left edge and "Search changes" as its placeholder. Once there's text it shows its own X clear button at the right (the browser's own is hidden), and Escape clears it too. Typing narrows the rows live to changes containing the text, and a version such as 1.4 keeps every line in it; while searching, every band with a match unfolds, the toggles hide, and bands with nothing left drop out. Matched words are marked with the CSS Custom Highlight API: a light-blue fill with a 2px med-blue underline 4px below, in navy. Both choices live in the URL (`?for=organisers`, `?q=import`), which the dashboard's Profile version links to (`?for=organisers#vx.y.z`), and a screen reader hears how many changes are shown. When nothing is left, the table gives way to one line in large navy/85 ("No changes for organisers match “import”.") with a med-blue underlined "Clear search" under it while there's a search. Without JavaScript the filter and search stay hidden, nothing folds, and every change shows.
 
 ### Motion
-- **Marketing entrances:** elements marked to enter on load or on scroll fade in and rise 16px over 700ms on a soft ease-out (`cubic-bezier(0.2, 0.8, 0.2, 1)`), staggered 80-100ms in lists. The hero dashboard slides in from the side, the phone rises 120px, then the arrival toast lands; step connectors draw towards the next step.
+- **Home page:** one moment, on load: the people half of the sample guest list wipes across the raw CSV rows over 1s on a soft ease-out (`cubic-bezier(0.2, 0.8, 0.2, 1)`), from the right at desktop and from below on phones. Nothing animates on scroll.
 - **Check-in:** steps slide 24px in the direction of travel over 300ms on a quick ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`); the confirmation lands in sequence (status, name, ticket, note) and the ticket number prints in 14 steps.
 - **Docs:** moving between docs pages is a cross-document view transition, as the dashboard's page changes are: the header and sidebar stay put (the sidebar sticks exactly where it starts, so it never shifts), the reading column fades out in 90ms and the next page fades in over 160ms, and the sidebar's light-blue fill slides to the page you chose over 220ms on the quick ease-out, under the labels. A title followed from Previous, Next or the index travels to become the new page's heading over 320ms. Only docs pages opt in, so leaving them is an ordinary page load. On phones the "All docs pages" menu unrolls to its height over 320ms on the quick ease-out and rolls up in 200ms.
 - **Changelog filter:** the navy stretch of the line slides to the chosen option over 220ms on the quick ease-out, only once it's in place, so it doesn't grow from nothing on load. Rows the filter or search leaves out hide at once and the table closes up, and matched words are marked as you type. A folded band's changes open and close at once while its chevron turns a quarter over 220ms on the quick ease-out.
@@ -462,7 +450,7 @@ Above the table, on one row from `md` (stacked on phones), a **rail filter** (Ev
 - **Don't** add a new hue, a grey, or a black or grey shadow.
 - **Don't** put an eyebrow or kicker label above a heading.
 - **Don't** use icon tiles or icon-in-a-square feature grids; icons are small inline Lucide strokes inside chips, lists and badges.
-- **Don't** give every section the same card treatment; on the home page only the feature grid uses tiles, and the steps, venue needs and extras are quiet lists set apart by space.
+- **Don't** give every section the same card treatment; the home page has no tiles, and its joining steps and extras are quiet lists set apart by space.
 - **Don't** use arbitrary values for spacing, radius, leading or font size.
 - **Don't** use the accent (med-blue) button on light grounds; it is the main action on navy only.
 - **Don't** use hard offset box-shadows.
