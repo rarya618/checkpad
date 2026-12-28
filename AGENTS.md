@@ -19,7 +19,7 @@ The Firebase project is `checkpad-app` (see `.firebaserc`). Run the CLI as `npx 
 When starting the dev server, use background mode from `apps/web`:
 
 ```
-cd apps/web && npx astro dev --background
+cd apps/web && npx astro dev --background --force
 ```
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
