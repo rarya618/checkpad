@@ -159,10 +159,9 @@ components:
     textColor: "{colors.dark-blue}"
     rounded: "{rounded.full}"
     padding: "4px 12px"
-  closing-band:
+  door-band:
     backgroundColor: "{colors.dark-blue}"
     textColor: "{colors.off-white}"
-    rounded: "{rounded.3xl}"
   dashboard-card:
     backgroundColor: "{colors.white}"
     textColor: "{colors.dark-blue}"

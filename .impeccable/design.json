@@ -213,12 +213,12 @@
       {
         "name": "screenshot-frame",
         "value": "0 24px 60px -12px rgb(17 45 78 / 0.18)",
-        "purpose": "The hero dashboard frame."
+        "purpose": "Screenshot frames."
       },
       {
         "name": "device",
         "value": "0 24px 48px -8px rgb(17 45 78 / 0.35)",
-        "purpose": "The attendee phone overlapping the dashboard."
+        "purpose": "The attendee phone on the home page's door band."
       },
       {
         "name": "floating-toast",
@@ -448,21 +448,6 @@
       "description": "Supported import platforms as navy chips with a check; planned ones as light-blue chips labelled planned.",
       "html": "<ul class=\"ds-chips\"><li class=\"ds-chip ds-chip-on\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7\"/></svg>Bevy</li><li class=\"ds-chip ds-chip-on\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7\"/></svg>Luma</li><li class=\"ds-chip ds-chip-planned\">Eventbrite <span>· planned</span></li><li class=\"ds-chip ds-chip-planned\">Any CSV file <span>· planned</span></li></ul>",
       "css": ".ds-chips { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 12px; font-size: 0.875rem; line-height: 1.5; } .ds-chip-on { background: var(--color-dark-blue, #112d4e); color: var(--color-off-white, #f9f7f7); font-weight: 600; letter-spacing: -0.025em; } .ds-chip-planned { background: var(--color-light-blue, #dbe2ef); color: var(--color-dark-blue, #112d4e); font-weight: 500; } .ds-chip-planned span { color: rgb(17 45 78 / 0.7); }"
-    },
-    {
-      "name": "Arrival Toast",
-      "kind": "custom",
-      "description": "The navy sample-arrival notification floated over the hero dashboard.",
-      "html": "<p class=\"ds-toast\"><span class=\"ds-toast-badge\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7\"/></svg></span><span class=\"ds-toast-text\"><span class=\"ds-toast-name\">Jane Doe checked in</span><span class=\"ds-toast-time\">Just now · 19:32</span></span></p>",
-      "css": ".ds-toast { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; display: inline-flex; align-items: center; gap: 12px; margin: 0; padding: 12px 20px 12px 12px; border-radius: 16px; background: var(--color-dark-blue, #112d4e); color: var(--color-off-white, #f9f7f7); box-shadow: 0 16px 40px -8px rgb(17 45 78 / 0.45); } .ds-toast-badge { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9999px; background: var(--color-med-blue, #3f72af); } .ds-toast-text { display: flex; flex-direction: column; } .ds-toast-name { font-weight: 600; letter-spacing: -0.025em; font-size: 1rem; line-height: 1.5; } .ds-toast-time { font-size: 0.875rem; line-height: 1.5; color: var(--color-light-blue, #dbe2ef); }"
-    },
-    {
-      "name": "Closing Band",
-      "kind": "card",
-      "refersTo": "closing-band",
-      "description": "The one navy band that closes the home page, with the dark-tone waitlist form.",
-      "html": "<section class=\"ds-band\"><h2>Use Checkpad at your next meetup</h2><p>Leave your email and we’ll let you know when you can set up your first event.</p><form class=\"ds-band-form\" onsubmit=\"return false\"><input type=\"email\" placeholder=\"you@example.com\" aria-label=\"Email address\"><button>Join the waitlist</button></form></section>",
-      "css": ".ds-band { font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; padding: 56px 28px; border-radius: 24px; background: var(--color-dark-blue, #112d4e); color: var(--color-off-white, #f9f7f7); } .ds-band h2 { margin: 0; font-size: 1.875rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.025em; } .ds-band p { margin: 0; max-width: 42rem; color: var(--color-light-blue, #dbe2ef); font-size: 1rem; line-height: 1.5; } .ds-band-form { display: flex; gap: 12px; width: 100%; max-width: 520px; } .ds-band-form input { flex: 1; min-width: 0; font: inherit; font-size: 1.125rem; padding: 10px 20px; border: none; border-radius: 12px; background: var(--color-off-white, #f9f7f7); color: var(--color-dark-blue, #112d4e); } .ds-band-form input:focus { outline: 2px solid var(--color-light-blue, #dbe2ef); outline-offset: 2px; } .ds-band-form button { font: inherit; font-weight: 800; letter-spacing: -0.025em; padding: 6px 24px; border: none; border-radius: 8px; background: var(--color-light-blue, #dbe2ef); color: var(--color-dark-blue, #112d4e); cursor: pointer; transition: background-color 150ms; } .ds-band-form button:hover { background: #bbcbe3; } .ds-band-form button:focus-visible { outline: 2px solid var(--color-light-blue, #dbe2ef); outline-offset: 2px; }"
     },
     {
       "name": "Status Indicator",
